@@ -15,7 +15,10 @@ type inbox struct {
 	info map[string]string
 }
 
-func (i *inbox) Submit(_ context.Context, r Report, m Meta) (int, error) { i.r, i.m = r, m; return 1, nil }
+func (i *inbox) Submit(_ context.Context, r Report, m Meta) (int, error) {
+	i.r, i.m = r, m
+	return 1, nil
+}
 func (i *inbox) SubmitUp(_ context.Context, r Report, m Meta, info map[string]string) (int, error) {
 	i.r, i.m, i.info = r, m, info
 	return 2, nil
