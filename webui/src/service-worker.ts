@@ -29,7 +29,8 @@ sw.addEventListener('push', (e) => {
 		sw.registration.showNotification(m.title, {
 			body: m.body,
 			tag: m.tag,
-			icon: '/favicon.svg',
+			icon: '/icon-192.png',
+			badge: '/badge-96.png',
 			data: m,
 			requireInteraction: !!m.draft_id,
 			// Not in every browser's types yet.

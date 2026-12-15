@@ -1,3 +1,5 @@
+<img src="webui/static/favicon.svg" alt="" width="56" height="56">
+
 # mailgate
 
 Lets agents such as Claude read and write your e-mail, while you decide what
