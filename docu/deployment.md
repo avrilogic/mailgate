@@ -54,4 +54,10 @@ ssh -t jean@public.mgmt 'docker exec (docker ps -q -f name=^mailgate-v) /mailgat
 
 - A backup job for the volume `mailgate-db_postgres-data` (like katalab).
 - `MAILGATE_PAGES_DIR` with Jean's imprint and privacy policy.
-- Google sign-in (an own OAuth client) and the postgate key.
+- The postgate key.
+
+Google sign-in: OAuth client in the Google Cloud project `mailgate`
+(mailgate-517813, published), redirect URI
+`https://mailgate.jeanavril.com/auth/google/callback`; client id and secret in
+the edgegate configuration `mailgate` (`mailgate.google_client_id`,
+`mailgate.google_client_secret`).
