@@ -61,7 +61,7 @@
 				<Table.Row>
 					<Table.Head class="w-44">When</Table.Head>
 					<Table.Head>Who</Table.Head>
-					<Table.Head>What</Table.Head>
+					<Table.Head class="w-[40%]">What</Table.Head>
 					<Table.Head class="hidden md:table-cell">Mailbox</Table.Head>
 					<Table.Head class="w-24">Result</Table.Head>
 				</Table.Row>
@@ -72,11 +72,13 @@
 						<Table.Cell class="text-muted-foreground">{when(e.at)}</Table.Cell>
 						<Table.Cell>{e.connectionId ? (names[e.connectionId] ?? 'Agent') : 'You'}</Table.Cell>
 						<Table.Cell class="max-w-0">
-							<span class="font-mono text-sm">{e.action}</span>
-							{#if e.object}<span class="text-muted-foreground"> · {e.object}</span>{/if}
+							<span class="block truncate" title={e.object ? `${e.action} · ${e.object}` : e.action}
+								><span class="font-mono text-sm">{e.action}</span
+								>{#if e.object}<span class="text-sm text-muted-foreground"> · {e.object}</span>{/if}</span
+							>
 							{#if e.detail}<span class="block truncate text-sm text-muted-foreground" title={e.detail}>{e.detail}</span>{/if}
 						</Table.Cell>
-						<Table.Cell class="hidden md:table-cell">{names[e.mailboxId] ?? ''}</Table.Cell>
+						<Table.Cell class="hidden max-w-0 truncate md:table-cell">{names[e.mailboxId] ?? ''}</Table.Cell>
 						<Table.Cell><Badge variant={outcome[e.outcome]?.variant ?? 'outline'}>{outcome[e.outcome]?.label ?? ''}</Badge></Table.Cell>
 					</Table.Row>
 				{/each}
