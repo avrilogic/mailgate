@@ -84,6 +84,10 @@ func TestSendDecision(t *testing.T) {
 		}
 	}
 	// Several recipients: all must be allowed.
+	s.Level = LevelAllowlist
+	if err := m.Change(s, nil, now); err != nil {
+		t.Fatal(err)
+	}
 	if got, _ := m.SendDecision([]string{"anna@friends.test", "boss@work.test"}); got != NeedsApproval {
 		t.Errorf("mixed recipients: %v", got)
 	}
