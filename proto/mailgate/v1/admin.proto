@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+// AdminService shows admins how this installation is set up. The values
+// come from the server's configuration (docu/configuration.md); they are
+// shown here, not changed. Admins only.
+service AdminService {
+  rpc GetPlatform(GetPlatformRequest) returns (GetPlatformResponse);
+}
+
+message GetPlatformRequest {}
+
+message GetPlatformResponse {
+  string public_url = 1;
+  string version = 2;
+  bool open_sign_up = 3;
+  bool google_sign_in = 4;
+  bool push = 5;
+  // The operator's postgate for "Report a problem"; empty if none.
+  string postgate_url = 6;
+  bool upstream_reports = 7;
+  // guests, users or admins
+  string upstream_reporters = 8;
+  repeated string upstream_info = 9;
+  repeated int32 mail_ports = 10;
+  bool mail_private_networks = 11;
+  // Markdown pages shown in the footer.
+  repeated string pages = 12;
+  int32 accounts = 13;
+}

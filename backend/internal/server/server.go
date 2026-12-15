@@ -232,6 +232,7 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		texts.Source = pagefiles.Folder{Dir: cfg.PagesDir}
 	}
 	mailgatev1connect.RegisterPageServiceHandler(rpc, pagesrpc.Handler{Service: texts})
+	mailgatev1connect.RegisterAdminServiceHandler(rpc, admin{cfg: cfg, accounts: accountService, pages: texts, push: pushes.Enabled()})
 	reports := &report.Service{Version: Version, Now: now, NewID: uuid.NewV7, Store: reportstore.NewReports(db),
 		Replied: func(account uuid.UUID, _ string) {
 			hub.Changed(account, live.Report, "")

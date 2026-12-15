@@ -75,8 +75,7 @@
 		{ href: '/', label: 'Mailboxes' },
 		{ href: '/drafts', label: 'Outbox' },
 		{ href: '/connections', label: 'Agents' },
-		{ href: '/activity', label: 'Activity' },
-		...(session.me?.isAdmin ? [{ href: '/accounts', label: 'Accounts' }] : [])
+		{ href: '/activity', label: 'Activity' }
 	]);
 
 	function active(href: string) {
@@ -138,6 +137,10 @@
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item onSelect={() => goto('/account')}>Sign-in</DropdownMenu.Item>
 						<DropdownMenu.Item onSelect={() => goto('/themes')}>Themes</DropdownMenu.Item>
+						{#if session.me.isAdmin}
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item onSelect={() => goto('/admin')}>Administration</DropdownMenu.Item>
+						{/if}
 						{#if canReport}
 							<DropdownMenu.Item onSelect={() => (reporting = true)}>Report a problem</DropdownMenu.Item>
 							<DropdownMenu.Item onSelect={() => goto('/reports')}>My reports</DropdownMenu.Item>

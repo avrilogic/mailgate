@@ -13,7 +13,6 @@
 	import { accounts, errorText } from '#lib/api.js';
 	import { when } from '#lib/format.js';
 	import type { Account } from '#lib/gen/mailgate/v1/account_pb.js';
-	import Invitations from '#lib/account/Invitations.svelte';
 
 	let rows = $state<Account[]>([]);
 	let error = $state('');
@@ -61,7 +60,7 @@
 <svelte:head><title>Accounts · mailgate</title></svelte:head>
 
 <div class="mb-4 flex items-center">
-	<h1 class="mr-auto text-xl font-semibold tracking-tight">Accounts</h1>
+	<h2 class="mr-auto text-lg font-semibold tracking-tight">Accounts</h2>
 	<Button onclick={start}><Plus /> New account</Button>
 </div>
 
@@ -128,4 +127,3 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<Invitations />

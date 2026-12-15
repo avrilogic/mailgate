@@ -3,6 +3,7 @@ import { Code, ConnectError, createClient, type Interceptor } from '@connectrpc/
 import { createConnectTransport } from '@connectrpc/connect-web';
 import { goto } from '$app/navigation';
 import { AccountService } from './gen/mailgate/v1/account_pb.js';
+import { AdminService } from './gen/mailgate/v1/admin_pb.js';
 import { AuditService } from './gen/mailgate/v1/audit_pb.js';
 import { ReportService } from './gen/mailgate/v1/report_pb.js';
 import { LiveService } from './gen/mailgate/v1/live_pb.js';
@@ -31,6 +32,7 @@ const transport = createConnectTransport({
 });
 
 export const accounts = createClient(AccountService, transport);
+export const admin = createClient(AdminService, transport);
 export const mailboxes = createClient(MailboxService, transport);
 export const reports = createClient(ReportService, transport);
 export const live = createClient(LiveService, transport);

@@ -151,5 +151,7 @@ notifications cover that time. The stream answers with
 `src/lib/api.ts` makes the clients; `src/routes/` holds the pages:
 Mailboxes, Outbox (waiting drafts first), Agents (connections and how to
 connect), Activity (audit), the consent page `/oauth/consent`, sign-up and
-sign-in. `src/service-worker.ts` shows push notifications with
+sign-in. Admins find Platform (the configuration, read-only), Accounts and
+Invitations under Administration (`/admin`, in the user menu), never in the
+main navigation. `src/service-worker.ts` shows push notifications with
 "Approve and send" and caches nothing.
