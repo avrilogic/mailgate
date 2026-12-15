@@ -3,6 +3,7 @@ package mail
 import (
 	"context"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 	"uuid"
@@ -63,7 +64,11 @@ func (s *Service) CreateDraft(ctx context.Context, actor kernel.Actor, mailbox u
 // the draft itself is safe in mailgate.
 func (s *Service) copyToDrafts(ctx context.Context, actor kernel.Actor, m *Mailbox, l Login, d *Draft, old Copy) (*Draft, error) {
 	ctx = context.WithoutCancel(ctx)
-	c, err := s.IMAP.Append(ctx, l, m.d.DraftsFolder, d.Compose(m, s.Now()), true)
+	msg, err := s.compose(ctx, actor, m, d)
+	var c Copy
+	if err == nil {
+		c, err = s.IMAP.Append(ctx, l, m.d.DraftsFolder, msg, true)
+	}
 	d.Copied(c, err)
 	if old.UID != 0 {
 		if err := s.IMAP.Remove(ctx, l, m.d.DraftsFolder, old); err != nil {
@@ -71,6 +76,18 @@ func (s *Service) copyToDrafts(ctx context.Context, actor kernel.Actor, m *Mailb
 		}
 	}
 	return s.Drafts.SaveDraft(ctx, actor, d)
+}
+
+// compose builds the message with the bytes of its attachments.
+func (s *Service) compose(ctx context.Context, actor kernel.Actor, m *Mailbox, d *Draft) ([]byte, error) {
+	files := map[uuid.UUID][]byte{}
+	if len(d.d.Attachments) > 0 {
+		var err error
+		if files, err = s.Drafts.DraftFiles(ctx, actor, d.d.ID); err != nil {
+			return nil, err
+		}
+	}
+	return d.Compose(m, s.Now(), files)
 }
 
 func object(d *Draft) string {
@@ -295,8 +312,11 @@ func (s *Service) deliver(ctx context.Context, actor kernel.Actor, m *Mailbox, l
 		return d, err
 	}
 	ctx = context.WithoutCancel(ctx)
-	msg := d.Compose(m, s.Now())
-	if sendErr := s.SMTP.Send(ctx, l, m.d.Address, d.d.Recipients(), msg); sendErr != nil {
+	msg, sendErr := s.compose(ctx, actor, m, d)
+	if sendErr == nil {
+		sendErr = s.SMTP.Send(ctx, l, m.d.Address, d.d.Recipients(), msg)
+	}
+	if sendErr != nil {
 		reason := "the connection broke while sending; the message may or may not have left"
 		if kernel.Is(sendErr, kernel.Precondition) {
 			reason = sendErr.Error()
@@ -325,4 +345,113 @@ func (s *Service) deliver(ctx context.Context, actor kernel.Actor, m *Mailbox, l
 		}
 	}
 	return d, nil
+}
+
+// ReadAttachment returns one attachment of a received message.
+func (s *Service) ReadAttachment(ctx context.Context, actor kernel.Actor, mailbox uuid.UUID, folder string, uid uint32, id string) (f AttachmentFile, err error) {
+	folder = strings.TrimSpace(folder)
+	if folder == "" {
+		folder = "INBOX"
+	}
+	defer func() {
+		s.Audit.Record(ctx, actor, "get_attachment", mailbox, folder+"/"+strconv.FormatUint(uint64(uid), 10)+"/"+id, err)
+	}()
+	if uid == 0 || strings.TrimSpace(id) == "" {
+		return f, kernel.Fail(kernel.Invalid, "uid and attachment_id are required; take them from get_message")
+	}
+	_, l, err := s.open(ctx, actor, mailbox)
+	if err != nil {
+		return f, err
+	}
+	return s.IMAP.Attachment(ctx, l, folder, uid, id, MaxAttachment)
+}
+
+// Attach puts a file on a draft and refreshes its copy in Drafts.
+func (s *Service) Attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, name, contentType string, data []byte) (d *Draft, err error) {
+	defer func() {
+		s.draftChanged(actor, d)
+		s.Audit.Record(ctx, actor, "add_attachment", mailboxOf(d), id.String(), err)
+	}()
+	f, err := NewAttachment(s.NewID(), name, contentType, data)
+	if err != nil {
+		return nil, err
+	}
+	return s.attach(ctx, actor, id, version, f)
+}
+
+// ForwardAttachment puts an attachment of a received message on a draft.
+func (s *Service) ForwardAttachment(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, from uuid.UUID, folder string, uid uint32, attachment string) (d *Draft, err error) {
+	src, err := s.ReadAttachment(ctx, actor, from, folder, uid, attachment)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		s.draftChanged(actor, d)
+		s.Audit.Record(ctx, actor, "forward_attachment", mailboxOf(d), id.String(), err)
+	}()
+	f, err := NewAttachment(s.NewID(), src.Name, src.Type, src.Data)
+	if err != nil {
+		return nil, err
+	}
+	return s.attach(ctx, actor, id, version, f)
+}
+
+func (s *Service) attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, f AttachmentFile) (*Draft, error) {
+	d, err := s.loadDraft(ctx, actor, id, version)
+	if err != nil {
+		return nil, err
+	}
+	m, l, err := s.open(ctx, actor, d.d.MailboxID)
+	if err != nil {
+		return d, err
+	}
+	old := d.d.Copy
+	if err := d.Attach(m, f.AttachmentInfo, s.Now()); err != nil {
+		return d, err
+	}
+	if d, err = s.Drafts.SaveDraftFiles(ctx, actor, d, []AttachmentFile{f}, nil); err != nil {
+		return d, err
+	}
+	return s.copyToDrafts(ctx, actor, m, l, d, old)
+}
+
+// Detach takes a file off a draft.
+func (s *Service) Detach(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, file uuid.UUID) (d *Draft, err error) {
+	defer func() {
+		s.draftChanged(actor, d)
+		s.Audit.Record(ctx, actor, "remove_attachment", mailboxOf(d), id.String(), err)
+	}()
+	if d, err = s.loadDraft(ctx, actor, id, version); err != nil {
+		return d, err
+	}
+	m, l, err := s.open(ctx, actor, d.d.MailboxID)
+	if err != nil {
+		return d, err
+	}
+	old := d.d.Copy
+	if err := d.Detach(m, file, s.Now()); err != nil {
+		return d, err
+	}
+	if d, err = s.Drafts.SaveDraftFiles(ctx, actor, d, nil, []uuid.UUID{file}); err != nil {
+		return d, err
+	}
+	return s.copyToDrafts(ctx, actor, m, l, d, old)
+}
+
+// DraftFile returns one file of a draft, for the owner to look at.
+func (s *Service) DraftFile(ctx context.Context, actor kernel.Actor, id, file uuid.UUID) (AttachmentFile, error) {
+	d, err := s.loadDraft(ctx, actor, id, 0)
+	if err != nil {
+		return AttachmentFile{}, err
+	}
+	for _, a := range d.d.Attachments {
+		if a.ID == file {
+			files, err := s.Drafts.DraftFiles(ctx, actor, id)
+			if err != nil {
+				return AttachmentFile{}, err
+			}
+			return AttachmentFile{AttachmentInfo: a, Data: files[file]}, nil
+		}
+	}
+	return AttachmentFile{}, kernel.Fail(kernel.NotFound, "the draft has no attachment %s", file)
 }

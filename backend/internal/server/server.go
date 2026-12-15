@@ -224,12 +224,13 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 	})
 
 	mux := http.NewServeMux()
-	connecthttp.Mount(mux, rpc, connecthttp.WithReadMaxBytes(1<<20))
+	connecthttp.Mount(mux, rpc, connecthttp.WithReadMaxBytes(1<<20), connecthttp.WithSendMaxBytes(24<<20))
 	web.Mount(mux)
 	if google != nil {
 		google.Mount(mux)
 	}
-	mux.Handle("/mcp", bodyLimit(bearer(agents), 1<<20))
+	// Attachments travel in base64: 15 MB files need room.
+	mux.Handle("/mcp", bodyLimit(bearer(agents), 24<<20))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)

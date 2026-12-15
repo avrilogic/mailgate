@@ -2,6 +2,7 @@ package pg
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 	"uuid"
@@ -14,12 +15,15 @@ import (
 )
 
 // Drafts implements mail.Drafts.
-type Drafts struct{ q *Queries }
+type Drafts struct {
+	db *pgxpool.Pool
+	q  *Queries
+}
 
 var _ mail.Drafts = Drafts{}
 
 // NewDrafts returns a draft store on the pool.
-func NewDrafts(db *pgxpool.Pool) Drafts { return Drafts{q: New(db)} }
+func NewDrafts(db *pgxpool.Pool) Drafts { return Drafts{db: db, q: New(db)} }
 
 func idOrNull(id uuid.UUID) *uuid.UUID {
 	if id == uuid.Nil() {
@@ -36,8 +40,11 @@ func idOrZero(id *uuid.UUID) uuid.UUID {
 }
 
 func restoreDraft(r Draft) *mail.Draft {
+	var files []mail.AttachmentInfo
+	_ = json.Unmarshal(r.Attachments, &files) // written by encodeFiles only
 	return mail.RestoreDraft(mail.DraftData{
-		ID: r.ID, MailboxID: r.MailboxID, AccountID: r.AccountID, Version: r.Version, State: r.State,
+		Attachments: files,
+		ID:          r.ID, MailboxID: r.MailboxID, AccountID: r.AccountID, Version: r.Version, State: r.State,
 		Content: mail.Content{
 			To: r.ToAddresses, Cc: r.CcAddresses, Bcc: r.BccAddresses, Subject: r.Subject, Text: r.Text,
 		},
@@ -65,7 +72,16 @@ func (s Drafts) InsertDraft(ctx context.Context, x *mail.Draft) error {
 		CopyUid: int64(d.Copy.UID), CopyValidity: int64(d.Copy.Validity), CopyError: d.CopyError,
 		Attempts: int32(d.Attempts), LastError: d.LastError,
 		SendingSince: orNull(d.SendingSince), SentAt: orNull(d.SentAt), CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt,
+		Attachments: encodeFiles(d.Attachments),
 	})
+}
+
+func encodeFiles(files []mail.AttachmentInfo) []byte {
+	if files == nil {
+		files = []mail.AttachmentInfo{}
+	}
+	b, _ := json.Marshal(files)
+	return b
 }
 
 // GetDraft reads one draft of the actor.
@@ -82,14 +98,56 @@ func (s Drafts) GetDraft(ctx context.Context, actor kernel.Actor, id uuid.UUID) 
 
 // SaveDraft writes the draft if nobody changed it since it was read.
 func (s Drafts) SaveDraft(ctx context.Context, actor kernel.Actor, x *mail.Draft) (*mail.Draft, error) {
+	return save(ctx, s.q, actor, x)
+}
+
+// SaveDraftFiles saves the draft and its added and removed files together.
+func (s Drafts) SaveDraftFiles(ctx context.Context, actor kernel.Actor, x *mail.Draft, add []mail.AttachmentFile, remove []uuid.UUID) (*mail.Draft, error) {
+	var saved *mail.Draft
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		var err error
+		if saved, err = save(ctx, q, actor, x); err != nil {
+			return err
+		}
+		for _, f := range add {
+			if err := q.InsertDraftFile(ctx, InsertDraftFileParams{ID: f.ID, DraftID: x.Data().ID, AccountID: actor.ID, Data: f.Data}); err != nil {
+				return err
+			}
+		}
+		for _, id := range remove {
+			if err := q.DeleteDraftFile(ctx, DeleteDraftFileParams{ID: id, AccountID: actor.ID}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return saved, err
+}
+
+// DraftFiles returns the bytes of a draft's files.
+func (s Drafts) DraftFiles(ctx context.Context, actor kernel.Actor, draft uuid.UUID) (map[uuid.UUID][]byte, error) {
+	rows, err := s.q.DraftFiles(ctx, DraftFilesParams{DraftID: draft, AccountID: actor.ID})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID][]byte, len(rows))
+	for _, r := range rows {
+		out[r.ID] = r.Data
+	}
+	return out, nil
+}
+
+func save(ctx context.Context, q *Queries, actor kernel.Actor, x *mail.Draft) (*mail.Draft, error) {
 	d := x.Data()
-	r, err := s.q.SaveDraft(ctx, SaveDraftParams{
+	r, err := q.SaveDraft(ctx, SaveDraftParams{
 		ID: d.ID, AccountID: actor.ID, Version: d.Version, State: d.State,
 		ToAddresses: nonNil(d.To), CcAddresses: nonNil(d.Cc), BccAddresses: nonNil(d.Bcc),
 		Subject: d.Subject, Text: d.Text, DecidedAt: orNull(d.DecidedAt), DecisionNote: d.DecisionNote,
 		CopyUid: int64(d.Copy.UID), CopyValidity: int64(d.Copy.Validity), CopyError: d.CopyError,
 		Attempts: int32(d.Attempts), LastError: d.LastError,
 		SendingSince: orNull(d.SendingSince), SentAt: orNull(d.SentAt), UpdatedAt: d.UpdatedAt,
+		Attachments: encodeFiles(d.Attachments),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, draftChanged()

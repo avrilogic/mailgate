@@ -18,6 +18,26 @@ service DraftService {
   // RetryDraft sends a failed or stalled draft again.
   rpc RetryDraft(RetryDraftRequest) returns (RetryDraftResponse);
   rpc DeleteDraft(DeleteDraftRequest) returns (DeleteDraftResponse);
+  // GetDraftAttachment returns one file of a draft, to look at before
+  // approving.
+  rpc GetDraftAttachment(GetDraftAttachmentRequest) returns (GetDraftAttachmentResponse);
+}
+
+message DraftAttachment {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+  int64 size = 4;
+}
+
+message GetDraftAttachmentRequest {
+  string draft_id = 1;
+  string attachment_id = 2;
+}
+
+message GetDraftAttachmentResponse {
+  DraftAttachment attachment = 1;
+  bytes data = 2;
 }
 
 enum DraftState {
@@ -55,6 +75,7 @@ message Draft {
   google.protobuf.Timestamp sent_at = 18;
   google.protobuf.Timestamp created_at = 19;
   google.protobuf.Timestamp updated_at = 20;
+  repeated DraftAttachment attachments = 21;
 }
 
 message ListDraftsRequest {

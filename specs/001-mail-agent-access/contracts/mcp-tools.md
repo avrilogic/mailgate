@@ -19,6 +19,10 @@ Mail content in results is wrapped as
 | `create_draft` | mailbox_id, to, cc, bcc, subject, text, reply_to {folder, uid} | draft | `drafts`+ |
 | `update_draft` | draft_id, version, fields | draft | `drafts`+ |
 | `delete_draft` | draft_id | – | `drafts`+ |
+| `get_attachment` | mailbox_id, folder, uid, attachment_id | image, text or embedded resource (≤ 15 MB) | any |
+| `add_attachment` | draft_id, version, name, content_type, data (base64) | draft | `drafts`+ |
+| `forward_attachment` | draft_id, version, mailbox_id, folder, uid, attachment_id | draft | `drafts`+ |
+| `remove_attachment` | draft_id, version, attachment_id | draft | `drafts`+ |
 | `send_draft` | draft_id, version | draft in `waiting`, `sent` or `failed`, with a sentence what happens next | `approve`/`allowlist` |
 
 Errors are tool results with `isError: true` and a sentence that says what is

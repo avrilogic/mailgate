@@ -6,8 +6,8 @@ Outlook, … with an app password) and offers the mailboxes as an MCP server
 with its own OAuth, so it works as a custom connector in claude.ai and in
 Claude Code.
 
-- **Read:** folders, search, messages with attachment lists.
-- **Write:** drafts, also filed in the mailbox's Drafts folder.
+- **Read:** folders, search, messages, attachments (images, text, PDFs).
+- **Write:** drafts with attachments (own files or forwarded from received mail), also filed in the mailbox's Drafts folder.
 - **Send, guarded:** per mailbox *read only*, *drafts*, *send after
   approval*, *allowlist* or *send directly*, with a daily limit for sends
   without approval. Approval in the web app or from a push

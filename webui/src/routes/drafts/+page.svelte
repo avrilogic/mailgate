@@ -110,6 +110,26 @@
 		await load();
 	}
 
+	function size(n: bigint) {
+		const b = Number(n);
+		return b < 1024 ? `${b} B` : b < 1 << 20 ? `${Math.round(b / 1024)} KB` : `${(b / (1 << 20)).toFixed(1)} MB`;
+	}
+
+	// The file opens in a new tab or downloads, as the browser decides.
+	async function openFile(d: Draft, id: string) {
+		try {
+			const r = await drafts.getDraftAttachment({ draftId: d.id, attachmentId: id });
+			const url = URL.createObjectURL(new Blob([new Uint8Array(r.data)], { type: r.attachment?.type || 'application/octet-stream' }));
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = r.attachment?.name ?? 'attachment';
+			a.click();
+			setTimeout(() => URL.revokeObjectURL(url), 60000);
+		} catch (err) {
+			toast.error(errorText(err));
+		}
+	}
+
 	function who(d: Draft) {
 		return d.connectionId ? (names[d.connectionId] ?? 'An agent') : 'You';
 	}
@@ -148,6 +168,15 @@
 							<dd class="break-all">{d.bcc.join(', ')}</dd>{/if}
 					</dl>
 					<pre class="max-h-96 overflow-auto rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{d.text}</pre>
+					{#if d.attachments.length}
+						<div class="flex flex-wrap gap-2">
+							{#each d.attachments as a (a.id)}
+								<Button variant="outline" size="sm" onclick={() => openFile(d, a.id)}>
+									{a.name} <span class="text-muted-foreground">{size(a.size)}</span>
+								</Button>
+							{/each}
+						</div>
+					{/if}
 				</Card.Content>
 				<Card.Footer class="flex justify-end gap-2">
 					<Button variant="outline" disabled={busy === d.id} onclick={() => (rejecting = d)}>Reject</Button>
@@ -181,6 +210,7 @@
 								{names[d.mailboxId] ?? ''} · {who(d)}
 								{#if d.lastError}· {d.lastError}{/if}
 								{#if d.decisionNote}· “{d.decisionNote}”{/if}
+								{#if d.attachments.length}· {d.attachments.length} attachment{d.attachments.length === 1 ? '' : 's'}{/if}
 							</span>
 						</Table.Cell>
 						<Table.Cell class="hidden max-w-0 truncate sm:table-cell">{d.to.join(', ')}</Table.Cell>

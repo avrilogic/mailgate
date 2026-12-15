@@ -2,9 +2,13 @@ package mail
 
 import (
 	"bytes"
+	"encoding/base64"
 	"fmt"
+	"io"
 	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
+	"net/textproto"
 	"slices"
 	"strings"
 	"time"
@@ -124,6 +128,7 @@ type DraftData struct {
 	Connection   uuid.UUID
 	DecidedAt    time.Time
 	DecisionNote string
+	Attachments  []AttachmentInfo
 	Copy         Copy
 	CopyError    string
 	Attempts     int
@@ -145,6 +150,7 @@ func (x *Draft) Data() DraftData {
 	d := x.d
 	d.To, d.Cc, d.Bcc = slices.Clone(d.To), slices.Clone(d.Cc), slices.Clone(d.Bcc)
 	d.References = slices.Clone(d.References)
+	d.Attachments = slices.Clone(d.Attachments)
 	return d
 }
 
@@ -307,9 +313,11 @@ func (x *Draft) Stalled(now time.Time) bool {
 	return x.d.State == StateSending && now.Sub(x.d.SendingSince) > StallAfter
 }
 
-// Compose builds the message as it is sent and filed: plain text in UTF-8.
-// Bcc is not written; the server gets those addresses as recipients only.
-func (x *Draft) Compose(m *Mailbox, date time.Time) []byte {
+// Compose builds the message as it is sent and filed: plain text in UTF-8,
+// with the files as multipart/mixed. files are the bytes of the draft's
+// attachments; a missing one is an error, not a silent gap. Bcc is not
+// written; the server gets those addresses as recipients only.
+func (x *Draft) Compose(m *Mailbox, date time.Time, files map[uuid.UUID][]byte) ([]byte, error) {
 	d := x.d
 	var b bytes.Buffer
 	header := func(k, v string) {
@@ -326,13 +334,44 @@ func (x *Draft) Compose(m *Mailbox, date time.Time) []byte {
 	header("In-Reply-To", d.InReplyTo)
 	header("References", strings.Join(d.References, " "))
 	header("MIME-Version", "1.0")
-	header("Content-Type", "text/plain; charset=utf-8")
-	header("Content-Transfer-Encoding", "quoted-printable")
 	header("User-Agent", "mailgate")
+	text := func(w io.Writer) {
+		q := quotedprintable.NewWriter(w)
+		_, _ = q.Write([]byte(strings.ReplaceAll(strings.ReplaceAll(d.Text, "\r\n", "\n"), "\n", "\r\n")))
+		_ = q.Close()
+	}
+	if len(d.Attachments) == 0 {
+		header("Content-Type", "text/plain; charset=utf-8")
+		header("Content-Transfer-Encoding", "quoted-printable")
+		b.WriteString("\r\n")
+		text(&b)
+		return b.Bytes(), nil
+	}
+	mw := multipart.NewWriter(&b)
+	header("Content-Type", `multipart/mixed; boundary="`+mw.Boundary()+`"`)
 	b.WriteString("\r\n")
-	w := quotedprintable.NewWriter(&b)
-	text := strings.ReplaceAll(strings.ReplaceAll(d.Text, "\r\n", "\n"), "\n", "\r\n")
-	_, _ = w.Write([]byte(text))
-	_ = w.Close()
-	return b.Bytes()
+	tp, _ := mw.CreatePart(textproto.MIMEHeader{
+		"Content-Type": {"text/plain; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"},
+	})
+	text(tp)
+	for _, a := range d.Attachments {
+		data, ok := files[a.ID]
+		if !ok {
+			return nil, fmt.Errorf("attachment %s of draft %s has no data", a.ID, d.ID)
+		}
+		name := mime.QEncoding.Encode("utf-8", a.Name)
+		ap, _ := mw.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {mime.FormatMediaType(a.Type, map[string]string{"name": name})},
+			"Content-Disposition":       {mime.FormatMediaType("attachment", map[string]string{"filename": a.Name})},
+			"Content-Transfer-Encoding": {"base64"},
+		})
+		enc := base64.StdEncoding.EncodeToString(data)
+		for len(enc) > 76 {
+			_, _ = io.WriteString(ap, enc[:76]+"\r\n")
+			enc = enc[76:]
+		}
+		_, _ = io.WriteString(ap, enc+"\r\n")
+	}
+	_ = mw.Close()
+	return b.Bytes(), nil
 }

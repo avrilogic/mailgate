@@ -36,6 +36,9 @@ const (
 	DraftServiceRetryDraftProcedure = "/mailgate.v1.DraftService/RetryDraft"
 	// DraftServiceDeleteDraftProcedure is the procedure name of the DraftService's DeleteDraft RPC.
 	DraftServiceDeleteDraftProcedure = "/mailgate.v1.DraftService/DeleteDraft"
+	// DraftServiceGetDraftAttachmentProcedure is the procedure name of the DraftService's
+	// GetDraftAttachment RPC.
+	DraftServiceGetDraftAttachmentProcedure = "/mailgate.v1.DraftService/GetDraftAttachment"
 )
 
 var (
@@ -81,6 +84,13 @@ var (
 			Procedure:  DraftServiceDeleteDraftProcedure,
 		}
 	})
+	draftServiceGetDraftAttachmentSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_mailgate_v1_draft_proto.Services().ByName("DraftService").Methods().ByName("GetDraftAttachment"),
+			Procedure:  DraftServiceGetDraftAttachmentProcedure,
+		}
+	})
 )
 
 // DraftServiceClient is a client for the mailgate.v1.DraftService service.
@@ -94,6 +104,9 @@ type DraftServiceClient interface {
 	// RetryDraft sends a failed or stalled draft again.
 	RetryDraft(context.Context, *v1.RetryDraftRequest) (*v1.RetryDraftResponse, error)
 	DeleteDraft(context.Context, *v1.DeleteDraftRequest) (*v1.DeleteDraftResponse, error)
+	// GetDraftAttachment returns one file of a draft, to look at before
+	// approving.
+	GetDraftAttachment(context.Context, *v1.GetDraftAttachmentRequest) (*v1.GetDraftAttachmentResponse, error)
 }
 
 // NewDraftServiceClient constructs a client for the mailgate.v1.DraftService service. Multiple
@@ -113,6 +126,9 @@ type DraftServiceHandler interface {
 	// RetryDraft sends a failed or stalled draft again.
 	RetryDraft(context.Context, *v1.RetryDraftRequest) (*v1.RetryDraftResponse, error)
 	DeleteDraft(context.Context, *v1.DeleteDraftRequest) (*v1.DeleteDraftResponse, error)
+	// GetDraftAttachment returns one file of a draft, to look at before
+	// approving.
+	GetDraftAttachment(context.Context, *v1.GetDraftAttachmentRequest) (*v1.GetDraftAttachmentResponse, error)
 }
 
 // RegisterDraftServiceHandler registers svc as the mailgate.v1.DraftService implementation on
@@ -126,6 +142,7 @@ func RegisterDraftServiceHandler(server *connect.Server, svc DraftServiceHandler
 		connect.Method{Spec: draftServiceRejectDraftSpec(), Handler: adapter.rejectDraft},
 		connect.Method{Spec: draftServiceRetryDraftSpec(), Handler: adapter.retryDraft},
 		connect.Method{Spec: draftServiceDeleteDraftSpec(), Handler: adapter.deleteDraft},
+		connect.Method{Spec: draftServiceGetDraftAttachmentSpec(), Handler: adapter.getDraftAttachment},
 	)
 }
 
@@ -154,6 +171,10 @@ func (UnimplementedDraftServiceHandler) RetryDraft(context.Context, *v1.RetryDra
 
 func (UnimplementedDraftServiceHandler) DeleteDraft(context.Context, *v1.DeleteDraftRequest) (*v1.DeleteDraftResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.DraftService.DeleteDraft is not implemented")
+}
+
+func (UnimplementedDraftServiceHandler) GetDraftAttachment(context.Context, *v1.GetDraftAttachmentRequest) (*v1.GetDraftAttachmentResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.DraftService.GetDraftAttachment is not implemented")
 }
 
 type draftServiceClient struct {
@@ -203,6 +224,14 @@ func (c *draftServiceClient) RetryDraft(ctx context.Context, req *v1.RetryDraftR
 func (c *draftServiceClient) DeleteDraft(ctx context.Context, req *v1.DeleteDraftRequest) (*v1.DeleteDraftResponse, error) {
 	var res v1.DeleteDraftResponse
 	if err := c.client.CallUnary(ctx, draftServiceDeleteDraftSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *draftServiceClient) GetDraftAttachment(ctx context.Context, req *v1.GetDraftAttachmentRequest) (*v1.GetDraftAttachmentResponse, error) {
+	var res v1.GetDraftAttachmentResponse
+	if err := c.client.CallUnary(ctx, draftServiceGetDraftAttachmentSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -276,6 +305,18 @@ func (h draftServiceHandler) deleteDraft(ctx context.Context, _ connect.Spec, st
 		return err
 	}
 	res, err := h.svc.DeleteDraft(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h draftServiceHandler) getDraftAttachment(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetDraftAttachmentRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetDraftAttachment(ctx, &req)
 	if err != nil {
 		return err
 	}

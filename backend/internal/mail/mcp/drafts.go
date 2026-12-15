@@ -48,21 +48,22 @@ func registerDrafts(s *mcp.Server, t tools) {
 }
 
 type draftOut struct {
-	ID           string   `json:"id"`
-	Version      int64    `json:"version"`
-	MailboxID    string   `json:"mailbox_id"`
-	State        string   `json:"state"`
-	To           []string `json:"to"`
-	Cc           []string `json:"cc,omitempty"`
-	Bcc          []string `json:"bcc,omitempty"`
-	Subject      string   `json:"subject"`
-	Text         string   `json:"text"`
-	InReplyTo    string   `json:"in_reply_to,omitempty"`
-	DecisionNote string   `json:"decision_note,omitempty"`
-	LastError    string   `json:"last_error,omitempty"`
-	CopyError    string   `json:"drafts_folder_error,omitempty" jsonschema:"why the copy in the Drafts folder failed; the draft itself is saved"`
-	SentAt       string   `json:"sent_at,omitempty"`
-	Next         string   `json:"next,omitempty" jsonschema:"what happens next, in words"`
+	ID           string    `json:"id"`
+	Version      int64     `json:"version"`
+	MailboxID    string    `json:"mailbox_id"`
+	State        string    `json:"state"`
+	To           []string  `json:"to"`
+	Cc           []string  `json:"cc,omitempty"`
+	Bcc          []string  `json:"bcc,omitempty"`
+	Subject      string    `json:"subject"`
+	Text         string    `json:"text"`
+	InReplyTo    string    `json:"in_reply_to,omitempty"`
+	DecisionNote string    `json:"decision_note,omitempty"`
+	LastError    string    `json:"last_error,omitempty"`
+	CopyError    string    `json:"drafts_folder_error,omitempty" jsonschema:"why the copy in the Drafts folder failed; the draft itself is saved"`
+	Attachments  []fileOut `json:"attachments,omitempty"`
+	SentAt       string    `json:"sent_at,omitempty"`
+	Next         string    `json:"next,omitempty" jsonschema:"what happens next, in words"`
 }
 
 func toDraft(d *mail.Draft) draftOut {
@@ -71,6 +72,9 @@ func toDraft(d *mail.Draft) draftOut {
 		ID: x.ID.String(), Version: x.Version, MailboxID: x.MailboxID.String(), State: string(x.State),
 		To: x.To, Cc: x.Cc, Bcc: x.Bcc, Subject: x.Subject, Text: x.Text, InReplyTo: x.InReplyTo,
 		DecisionNote: x.DecisionNote, LastError: x.LastError, CopyError: x.CopyError,
+	}
+	for _, a := range x.Attachments {
+		out.Attachments = append(out.Attachments, fileOut{ID: a.ID.String(), Name: a.Name, Type: a.Type, Size: a.Size})
 	}
 	if !x.SentAt.IsZero() {
 		out.SentAt = x.SentAt.Format(time.RFC3339)
@@ -86,6 +90,13 @@ func toDraft(d *mail.Draft) draftOut {
 		out.Next = "Sending failed; only the owner can try again."
 	}
 	return out
+}
+
+type fileOut struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+	Size int64  `json:"size"`
 }
 
 func draftID(s string) (uuid.UUID, error) {

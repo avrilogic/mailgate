@@ -28,8 +28,8 @@ SELECT * FROM mailboxes WHERE account_id = $1 ORDER BY lower(name), id;
 -- name: InsertDraft :exec
 INSERT INTO drafts (id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses,
     subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note,
-    copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25);
+    copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at, attachments)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26);
 
 -- name: GetDraft :one
 SELECT * FROM drafts WHERE id = $1 AND account_id = $2;
@@ -40,7 +40,7 @@ UPDATE drafts SET version = version + 1, state = @state, to_addresses = @to_addr
     bcc_addresses = @bcc_addresses, subject = @subject, text = @text, decided_at = @decided_at,
     decision_note = @decision_note, copy_uid = @copy_uid, copy_validity = @copy_validity, copy_error = @copy_error,
     attempts = @attempts, last_error = @last_error, sending_since = @sending_since, sent_at = @sent_at,
-    updated_at = @updated_at
+    updated_at = @updated_at, attachments = @attachments
 WHERE id = @id AND account_id = @account_id AND version = @version
 RETURNING *;
 
@@ -61,3 +61,12 @@ LIMIT @page_size;
 SELECT count(*) FROM drafts
 WHERE account_id = $1 AND mailbox_id = $2 AND state = 'sent' AND sent_at >= $3
     AND decision_note IN ('allowlist', 'direct');
+
+-- name: InsertDraftFile :exec
+INSERT INTO draft_files (id, draft_id, account_id, data) VALUES ($1, $2, $3, $4);
+
+-- name: DeleteDraftFile :exec
+DELETE FROM draft_files WHERE id = $1 AND account_id = $2;
+
+-- name: DraftFiles :many
+SELECT id, data FROM draft_files WHERE draft_id = $1 AND account_id = $2;

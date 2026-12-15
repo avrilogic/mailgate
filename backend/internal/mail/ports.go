@@ -26,6 +26,11 @@ type Drafts interface {
 	GetDraft(ctx context.Context, actor kernel.Actor, id uuid.UUID) (*Draft, error)
 	SaveDraft(ctx context.Context, actor kernel.Actor, d *Draft) (*Draft, error)
 	DeleteDraft(ctx context.Context, actor kernel.Actor, d *Draft) error
+	// SaveDraftFiles saves the draft with its attachments added and removed,
+	// in one transaction (version check as SaveDraft).
+	SaveDraftFiles(ctx context.Context, actor kernel.Actor, d *Draft, add []AttachmentFile, remove []uuid.UUID) (*Draft, error)
+	// DraftFiles returns the bytes of the draft's attachments by id.
+	DraftFiles(ctx context.Context, actor kernel.Actor, draft uuid.UUID) (map[uuid.UUID][]byte, error)
 	// SentWithoutApproval counts the mailbox's drafts sent since then that
 	// needed no approval (allowlist or direct).
 	SentWithoutApproval(ctx context.Context, actor kernel.Actor, mailbox uuid.UUID, since time.Time) (int, error)
@@ -81,6 +86,9 @@ type IMAP interface {
 	Folders(ctx context.Context, l Login) ([]Folder, error)
 	Search(ctx context.Context, l Login, q Query) ([]Summary, error)
 	Message(ctx context.Context, l Login, folder string, uid uint32, maxChars int) (Message, error)
+	// Attachment returns one attachment of a message, by the id Message
+	// lists; kernel.Invalid if it is larger than max.
+	Attachment(ctx context.Context, l Login, folder string, uid uint32, id string, max int64) (AttachmentFile, error)
 	// Append files a message; draft marks it as a draft, otherwise as seen.
 	Append(ctx context.Context, l Login, folder string, msg []byte, draft bool) (Copy, error)
 	// Remove deletes a message filed by Append, if the folder still has it.
@@ -150,8 +158,9 @@ type Summary struct {
 	HasAttachments bool
 }
 
-// Attachment is listed, not returned.
+// Attachment is listed with a message; get_attachment fetches it by ID.
 type Attachment struct {
+	ID   string
 	Name string
 	Type string
 	Size int64

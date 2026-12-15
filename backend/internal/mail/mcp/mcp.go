@@ -38,10 +38,11 @@ func Register(s *mcp.Server, svc *mail.Service) {
 	}, t.search)
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_message",
-		Description: "Read one message by its uid from search_messages: headers, text (HTML converted to plain text) and the list of attachments (not their content). Reading does not mark it as read." + Untrusted,
+		Description: "Read one message by its uid from search_messages: headers, text (HTML converted to plain text) and the list of attachments with their ids (get_attachment fetches one). Reading does not mark it as read." + Untrusted,
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, t.get)
 	registerDrafts(s, t)
+	registerAttachments(s, t)
 }
 
 type tools struct{ svc *mail.Service }
@@ -202,6 +203,7 @@ type getIn struct {
 }
 
 type attachmentOut struct {
+	ID   string `json:"id" jsonschema:"for get_attachment and forward_attachment"`
 	Name string `json:"name"`
 	Type string `json:"type"`
 	Size int64  `json:"size"`

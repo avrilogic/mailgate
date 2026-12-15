@@ -31,6 +31,20 @@ func (q *Queries) DeleteDraft(ctx context.Context, arg DeleteDraftParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const deleteDraftFile = `-- name: DeleteDraftFile :exec
+DELETE FROM draft_files WHERE id = $1 AND account_id = $2
+`
+
+type DeleteDraftFileParams struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+}
+
+func (q *Queries) DeleteDraftFile(ctx context.Context, arg DeleteDraftFileParams) error {
+	_, err := q.db.Exec(ctx, deleteDraftFile, arg.ID, arg.AccountID)
+	return err
+}
+
 const deleteMailbox = `-- name: DeleteMailbox :execrows
 DELETE FROM mailboxes WHERE id = $1 AND account_id = $2 AND version = $3
 `
@@ -49,8 +63,42 @@ func (q *Queries) DeleteMailbox(ctx context.Context, arg DeleteMailboxParams) (i
 	return result.RowsAffected(), nil
 }
 
+const draftFiles = `-- name: DraftFiles :many
+SELECT id, data FROM draft_files WHERE draft_id = $1 AND account_id = $2
+`
+
+type DraftFilesParams struct {
+	DraftID   uuid.UUID
+	AccountID uuid.UUID
+}
+
+type DraftFilesRow struct {
+	ID   uuid.UUID
+	Data []byte
+}
+
+func (q *Queries) DraftFiles(ctx context.Context, arg DraftFilesParams) ([]DraftFilesRow, error) {
+	rows, err := q.db.Query(ctx, draftFiles, arg.DraftID, arg.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DraftFilesRow
+	for rows.Next() {
+		var i DraftFilesRow
+		if err := rows.Scan(&i.ID, &i.Data); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getDraft = `-- name: GetDraft :one
-SELECT id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses, subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note, copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at FROM drafts WHERE id = $1 AND account_id = $2
+SELECT id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses, subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note, copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at, attachments FROM drafts WHERE id = $1 AND account_id = $2
 `
 
 type GetDraftParams struct {
@@ -87,6 +135,7 @@ func (q *Queries) GetDraft(ctx context.Context, arg GetDraftParams) (Draft, erro
 		&i.SentAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Attachments,
 	)
 	return i, err
 }
@@ -134,8 +183,8 @@ func (q *Queries) GetMailbox(ctx context.Context, arg GetMailboxParams) (Mailbox
 const insertDraft = `-- name: InsertDraft :exec
 INSERT INTO drafts (id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses,
     subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note,
-    copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+    copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at, attachments)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
 `
 
 type InsertDraftParams struct {
@@ -164,6 +213,7 @@ type InsertDraftParams struct {
 	SentAt       *time.Time
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	Attachments  []byte
 }
 
 func (q *Queries) InsertDraft(ctx context.Context, arg InsertDraftParams) error {
@@ -193,6 +243,28 @@ func (q *Queries) InsertDraft(ctx context.Context, arg InsertDraftParams) error 
 		arg.SentAt,
 		arg.CreatedAt,
 		arg.UpdatedAt,
+		arg.Attachments,
+	)
+	return err
+}
+
+const insertDraftFile = `-- name: InsertDraftFile :exec
+INSERT INTO draft_files (id, draft_id, account_id, data) VALUES ($1, $2, $3, $4)
+`
+
+type InsertDraftFileParams struct {
+	ID        uuid.UUID
+	DraftID   uuid.UUID
+	AccountID uuid.UUID
+	Data      []byte
+}
+
+func (q *Queries) InsertDraftFile(ctx context.Context, arg InsertDraftFileParams) error {
+	_, err := q.db.Exec(ctx, insertDraftFile,
+		arg.ID,
+		arg.DraftID,
+		arg.AccountID,
+		arg.Data,
 	)
 	return err
 }
@@ -261,7 +333,7 @@ func (q *Queries) InsertMailbox(ctx context.Context, arg InsertMailboxParams) er
 }
 
 const listDrafts = `-- name: ListDrafts :many
-SELECT id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses, subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note, copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at FROM drafts
+SELECT id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses, subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note, copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at, attachments FROM drafts
 WHERE account_id = $1
     AND ($2::uuid IS NULL OR mailbox_id = $2)
     AND (cardinality($3::text[]) = 0 OR state = ANY($3::text[]))
@@ -320,6 +392,7 @@ func (q *Queries) ListDrafts(ctx context.Context, arg ListDraftsParams) ([]Draft
 			&i.SentAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Attachments,
 		); err != nil {
 			return nil, err
 		}
@@ -384,9 +457,9 @@ UPDATE drafts SET version = version + 1, state = $1, to_addresses = $2, cc_addre
     bcc_addresses = $4, subject = $5, text = $6, decided_at = $7,
     decision_note = $8, copy_uid = $9, copy_validity = $10, copy_error = $11,
     attempts = $12, last_error = $13, sending_since = $14, sent_at = $15,
-    updated_at = $16
-WHERE id = $17 AND account_id = $18 AND version = $19
-RETURNING id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses, subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note, copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at
+    updated_at = $16, attachments = $17
+WHERE id = $18 AND account_id = $19 AND version = $20
+RETURNING id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses, subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note, copy_uid, copy_validity, copy_error, attempts, last_error, sending_since, sent_at, created_at, updated_at, attachments
 `
 
 type SaveDraftParams struct {
@@ -406,6 +479,7 @@ type SaveDraftParams struct {
 	SendingSince *time.Time
 	SentAt       *time.Time
 	UpdatedAt    time.Time
+	Attachments  []byte
 	ID           uuid.UUID
 	AccountID    uuid.UUID
 	Version      int64
@@ -430,6 +504,7 @@ func (q *Queries) SaveDraft(ctx context.Context, arg SaveDraftParams) (Draft, er
 		arg.SendingSince,
 		arg.SentAt,
 		arg.UpdatedAt,
+		arg.Attachments,
 		arg.ID,
 		arg.AccountID,
 		arg.Version,
@@ -461,6 +536,7 @@ func (q *Queries) SaveDraft(ctx context.Context, arg SaveDraftParams) (Draft, er
 		&i.SentAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Attachments,
 	)
 	return i, err
 }

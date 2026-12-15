@@ -37,6 +37,7 @@ type Draft struct {
 	SentAt       *time.Time
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	Attachments  []byte
 }
 
 type Mailbox struct {

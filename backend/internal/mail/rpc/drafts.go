@@ -29,7 +29,12 @@ func text(id uuid.UUID) string {
 
 func (h Drafts) toProto(x *mail.Draft) *pb.Draft {
 	d := x.Data()
+	files := make([]*pb.DraftAttachment, len(d.Attachments))
+	for i, a := range d.Attachments {
+		files[i] = &pb.DraftAttachment{Id: a.ID.String(), Name: a.Name, Type: a.Type, Size: a.Size}
+	}
 	return &pb.Draft{
+		Attachments: files,
 		Id: d.ID.String(), Version: d.Version, MailboxId: d.MailboxID.String(), State: draftStates[d.State],
 		To: d.To, Cc: d.Cc, Bcc: d.Bcc, Subject: d.Subject, Text: d.Text, InReplyTo: d.InReplyTo,
 		ConnectionId: text(d.Connection), DecisionNote: d.DecisionNote, LastError: d.LastError, CopyError: d.CopyError,
@@ -120,4 +125,22 @@ func (h Drafts) DeleteDraft(ctx context.Context, r *pb.DeleteDraftRequest) (*pb.
 		return nil, err
 	}
 	return &pb.DeleteDraftResponse{}, h.Service.DeleteDraft(ctx, rpcx.Actor(ctx), id, r.Version)
+}
+
+func (h Drafts) GetDraftAttachment(ctx context.Context, r *pb.GetDraftAttachmentRequest) (*pb.GetDraftAttachmentResponse, error) {
+	id, err := rpcx.ID(r.DraftId)
+	if err != nil {
+		return nil, err
+	}
+	file, err := rpcx.ID(r.AttachmentId)
+	if err != nil {
+		return nil, err
+	}
+	f, err := h.Service.DraftFile(ctx, rpcx.Actor(ctx), id, file)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetDraftAttachmentResponse{
+		Attachment: &pb.DraftAttachment{Id: f.ID.String(), Name: f.Name, Type: f.Type, Size: f.Size}, Data: f.Data,
+	}, nil
 }

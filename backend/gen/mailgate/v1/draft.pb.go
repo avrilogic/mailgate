@@ -86,6 +86,178 @@ func (DraftState) EnumDescriptor() ([]byte, []int) {
 	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{0}
 }
 
+type DraftAttachment struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Size          int64                  `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DraftAttachment) Reset() {
+	*x = DraftAttachment{}
+	mi := &file_mailgate_v1_draft_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DraftAttachment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DraftAttachment) ProtoMessage() {}
+
+func (x *DraftAttachment) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_draft_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DraftAttachment.ProtoReflect.Descriptor instead.
+func (*DraftAttachment) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *DraftAttachment) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *DraftAttachment) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DraftAttachment) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *DraftAttachment) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+type GetDraftAttachmentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DraftId       string                 `protobuf:"bytes,1,opt,name=draft_id,json=draftId,proto3" json:"draft_id,omitempty"`
+	AttachmentId  string                 `protobuf:"bytes,2,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDraftAttachmentRequest) Reset() {
+	*x = GetDraftAttachmentRequest{}
+	mi := &file_mailgate_v1_draft_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDraftAttachmentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDraftAttachmentRequest) ProtoMessage() {}
+
+func (x *GetDraftAttachmentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_draft_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDraftAttachmentRequest.ProtoReflect.Descriptor instead.
+func (*GetDraftAttachmentRequest) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetDraftAttachmentRequest) GetDraftId() string {
+	if x != nil {
+		return x.DraftId
+	}
+	return ""
+}
+
+func (x *GetDraftAttachmentRequest) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+type GetDraftAttachmentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Attachment    *DraftAttachment       `protobuf:"bytes,1,opt,name=attachment,proto3" json:"attachment,omitempty"`
+	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDraftAttachmentResponse) Reset() {
+	*x = GetDraftAttachmentResponse{}
+	mi := &file_mailgate_v1_draft_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDraftAttachmentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDraftAttachmentResponse) ProtoMessage() {}
+
+func (x *GetDraftAttachmentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_draft_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDraftAttachmentResponse.ProtoReflect.Descriptor instead.
+func (*GetDraftAttachmentResponse) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetDraftAttachmentResponse) GetAttachment() *DraftAttachment {
+	if x != nil {
+		return x.Attachment
+	}
+	return nil
+}
+
+func (x *GetDraftAttachmentResponse) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
 type Draft struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -111,13 +283,14 @@ type Draft struct {
 	SentAt        *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Attachments   []*DraftAttachment     `protobuf:"bytes,21,rep,name=attachments,proto3" json:"attachments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Draft) Reset() {
 	*x = Draft{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[0]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -129,7 +302,7 @@ func (x *Draft) String() string {
 func (*Draft) ProtoMessage() {}
 
 func (x *Draft) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[0]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -142,7 +315,7 @@ func (x *Draft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Draft.ProtoReflect.Descriptor instead.
 func (*Draft) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{0}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Draft) GetId() string {
@@ -285,6 +458,13 @@ func (x *Draft) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Draft) GetAttachments() []*DraftAttachment {
+	if x != nil {
+		return x.Attachments
+	}
+	return nil
+}
+
 type ListDraftsRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	MailboxId string                 `protobuf:"bytes,1,opt,name=mailbox_id,json=mailboxId,proto3" json:"mailbox_id,omitempty"`
@@ -298,7 +478,7 @@ type ListDraftsRequest struct {
 
 func (x *ListDraftsRequest) Reset() {
 	*x = ListDraftsRequest{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[1]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -310,7 +490,7 @@ func (x *ListDraftsRequest) String() string {
 func (*ListDraftsRequest) ProtoMessage() {}
 
 func (x *ListDraftsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[1]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -323,7 +503,7 @@ func (x *ListDraftsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDraftsRequest.ProtoReflect.Descriptor instead.
 func (*ListDraftsRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{1}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListDraftsRequest) GetMailboxId() string {
@@ -364,7 +544,7 @@ type ListDraftsResponse struct {
 
 func (x *ListDraftsResponse) Reset() {
 	*x = ListDraftsResponse{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[2]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -376,7 +556,7 @@ func (x *ListDraftsResponse) String() string {
 func (*ListDraftsResponse) ProtoMessage() {}
 
 func (x *ListDraftsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[2]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -389,7 +569,7 @@ func (x *ListDraftsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDraftsResponse.ProtoReflect.Descriptor instead.
 func (*ListDraftsResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{2}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListDraftsResponse) GetDrafts() []*Draft {
@@ -415,7 +595,7 @@ type GetDraftRequest struct {
 
 func (x *GetDraftRequest) Reset() {
 	*x = GetDraftRequest{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[3]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -427,7 +607,7 @@ func (x *GetDraftRequest) String() string {
 func (*GetDraftRequest) ProtoMessage() {}
 
 func (x *GetDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[3]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -440,7 +620,7 @@ func (x *GetDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDraftRequest.ProtoReflect.Descriptor instead.
 func (*GetDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{3}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetDraftRequest) GetId() string {
@@ -459,7 +639,7 @@ type GetDraftResponse struct {
 
 func (x *GetDraftResponse) Reset() {
 	*x = GetDraftResponse{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[4]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -471,7 +651,7 @@ func (x *GetDraftResponse) String() string {
 func (*GetDraftResponse) ProtoMessage() {}
 
 func (x *GetDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[4]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -484,7 +664,7 @@ func (x *GetDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDraftResponse.ProtoReflect.Descriptor instead.
 func (*GetDraftResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{4}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetDraftResponse) GetDraft() *Draft {
@@ -504,7 +684,7 @@ type ApproveDraftRequest struct {
 
 func (x *ApproveDraftRequest) Reset() {
 	*x = ApproveDraftRequest{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[5]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -516,7 +696,7 @@ func (x *ApproveDraftRequest) String() string {
 func (*ApproveDraftRequest) ProtoMessage() {}
 
 func (x *ApproveDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[5]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -529,7 +709,7 @@ func (x *ApproveDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveDraftRequest.ProtoReflect.Descriptor instead.
 func (*ApproveDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{5}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ApproveDraftRequest) GetId() string {
@@ -555,7 +735,7 @@ type ApproveDraftResponse struct {
 
 func (x *ApproveDraftResponse) Reset() {
 	*x = ApproveDraftResponse{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[6]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -567,7 +747,7 @@ func (x *ApproveDraftResponse) String() string {
 func (*ApproveDraftResponse) ProtoMessage() {}
 
 func (x *ApproveDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[6]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -580,7 +760,7 @@ func (x *ApproveDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveDraftResponse.ProtoReflect.Descriptor instead.
 func (*ApproveDraftResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{6}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ApproveDraftResponse) GetDraft() *Draft {
@@ -601,7 +781,7 @@ type RejectDraftRequest struct {
 
 func (x *RejectDraftRequest) Reset() {
 	*x = RejectDraftRequest{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[7]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -613,7 +793,7 @@ func (x *RejectDraftRequest) String() string {
 func (*RejectDraftRequest) ProtoMessage() {}
 
 func (x *RejectDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[7]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -626,7 +806,7 @@ func (x *RejectDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectDraftRequest.ProtoReflect.Descriptor instead.
 func (*RejectDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{7}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RejectDraftRequest) GetId() string {
@@ -659,7 +839,7 @@ type RejectDraftResponse struct {
 
 func (x *RejectDraftResponse) Reset() {
 	*x = RejectDraftResponse{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[8]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -671,7 +851,7 @@ func (x *RejectDraftResponse) String() string {
 func (*RejectDraftResponse) ProtoMessage() {}
 
 func (x *RejectDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[8]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -684,7 +864,7 @@ func (x *RejectDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectDraftResponse.ProtoReflect.Descriptor instead.
 func (*RejectDraftResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{8}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RejectDraftResponse) GetDraft() *Draft {
@@ -704,7 +884,7 @@ type RetryDraftRequest struct {
 
 func (x *RetryDraftRequest) Reset() {
 	*x = RetryDraftRequest{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[9]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -716,7 +896,7 @@ func (x *RetryDraftRequest) String() string {
 func (*RetryDraftRequest) ProtoMessage() {}
 
 func (x *RetryDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[9]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -729,7 +909,7 @@ func (x *RetryDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryDraftRequest.ProtoReflect.Descriptor instead.
 func (*RetryDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{9}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RetryDraftRequest) GetId() string {
@@ -755,7 +935,7 @@ type RetryDraftResponse struct {
 
 func (x *RetryDraftResponse) Reset() {
 	*x = RetryDraftResponse{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[10]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -767,7 +947,7 @@ func (x *RetryDraftResponse) String() string {
 func (*RetryDraftResponse) ProtoMessage() {}
 
 func (x *RetryDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[10]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -780,7 +960,7 @@ func (x *RetryDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryDraftResponse.ProtoReflect.Descriptor instead.
 func (*RetryDraftResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{10}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RetryDraftResponse) GetDraft() *Draft {
@@ -800,7 +980,7 @@ type DeleteDraftRequest struct {
 
 func (x *DeleteDraftRequest) Reset() {
 	*x = DeleteDraftRequest{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[11]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -812,7 +992,7 @@ func (x *DeleteDraftRequest) String() string {
 func (*DeleteDraftRequest) ProtoMessage() {}
 
 func (x *DeleteDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[11]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -825,7 +1005,7 @@ func (x *DeleteDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDraftRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDraftRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{11}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DeleteDraftRequest) GetId() string {
@@ -850,7 +1030,7 @@ type DeleteDraftResponse struct {
 
 func (x *DeleteDraftResponse) Reset() {
 	*x = DeleteDraftResponse{}
-	mi := &file_mailgate_v1_draft_proto_msgTypes[12]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -862,7 +1042,7 @@ func (x *DeleteDraftResponse) String() string {
 func (*DeleteDraftResponse) ProtoMessage() {}
 
 func (x *DeleteDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_draft_proto_msgTypes[12]
+	mi := &file_mailgate_v1_draft_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -875,14 +1055,27 @@ func (x *DeleteDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDraftResponse.ProtoReflect.Descriptor instead.
 func (*DeleteDraftResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{12}
+	return file_mailgate_v1_draft_proto_rawDescGZIP(), []int{15}
 }
 
 var File_mailgate_v1_draft_proto protoreflect.FileDescriptor
 
 const file_mailgate_v1_draft_proto_rawDesc = "" +
 	"\n" +
-	"\x17mailgate/v1/draft.proto\x12\vmailgate.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa3\x05\n" +
+	"\x17mailgate/v1/draft.proto\x12\vmailgate.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"]\n" +
+	"\x0fDraftAttachment\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12\x12\n" +
+	"\x04size\x18\x04 \x01(\x03R\x04size\"[\n" +
+	"\x19GetDraftAttachmentRequest\x12\x19\n" +
+	"\bdraft_id\x18\x01 \x01(\tR\adraftId\x12#\n" +
+	"\rattachment_id\x18\x02 \x01(\tR\fattachmentId\"n\n" +
+	"\x1aGetDraftAttachmentResponse\x12<\n" +
+	"\n" +
+	"attachment\x18\x01 \x01(\v2\x1c.mailgate.v1.DraftAttachmentR\n" +
+	"attachment\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"\xe3\x05\n" +
 	"\x05Draft\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12\x1d\n" +
@@ -910,7 +1103,8 @@ const file_mailgate_v1_draft_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x9f\x01\n" +
+	"updated_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12>\n" +
+	"\vattachments\x18\x15 \x03(\v2\x1c.mailgate.v1.DraftAttachmentR\vattachments\"\x9f\x01\n" +
 	"\x11ListDraftsRequest\x12\x1d\n" +
 	"\n" +
 	"mailbox_id\x18\x01 \x01(\tR\tmailboxId\x12/\n" +
@@ -954,7 +1148,7 @@ const file_mailgate_v1_draft_proto_rawDesc = "" +
 	"\x13DRAFT_STATE_SENDING\x10\x04\x12\x14\n" +
 	"\x10DRAFT_STATE_SENT\x10\x05\x12\x18\n" +
 	"\x14DRAFT_STATE_REJECTED\x10\x06\x12\x16\n" +
-	"\x12DRAFT_STATE_FAILED\x10\a2\xee\x03\n" +
+	"\x12DRAFT_STATE_FAILED\x10\a2\xd5\x04\n" +
 	"\fDraftService\x12M\n" +
 	"\n" +
 	"ListDrafts\x12\x1e.mailgate.v1.ListDraftsRequest\x1a\x1f.mailgate.v1.ListDraftsResponse\x12G\n" +
@@ -963,7 +1157,8 @@ const file_mailgate_v1_draft_proto_rawDesc = "" +
 	"\vRejectDraft\x12\x1f.mailgate.v1.RejectDraftRequest\x1a .mailgate.v1.RejectDraftResponse\x12M\n" +
 	"\n" +
 	"RetryDraft\x12\x1e.mailgate.v1.RetryDraftRequest\x1a\x1f.mailgate.v1.RetryDraftResponse\x12P\n" +
-	"\vDeleteDraft\x12\x1f.mailgate.v1.DeleteDraftRequest\x1a .mailgate.v1.DeleteDraftResponseB\x8f\x01\n" +
+	"\vDeleteDraft\x12\x1f.mailgate.v1.DeleteDraftRequest\x1a .mailgate.v1.DeleteDraftResponse\x12e\n" +
+	"\x12GetDraftAttachment\x12&.mailgate.v1.GetDraftAttachmentRequest\x1a'.mailgate.v1.GetDraftAttachmentResponseB\x8f\x01\n" +
 	"\x0fcom.mailgate.v1B\n" +
 	"DraftProtoP\x01Z#mailgate/gen/mailgate/v1;mailgatev1\xa2\x02\x03MXX\xaa\x02\vMailgate.V1\xca\x02\vMailgate\\V1\xe2\x02\x17Mailgate\\V1\\GPBMetadata\xea\x02\fMailgate::V1b\x06proto3"
 
@@ -980,53 +1175,60 @@ func file_mailgate_v1_draft_proto_rawDescGZIP() []byte {
 }
 
 var file_mailgate_v1_draft_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_mailgate_v1_draft_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_mailgate_v1_draft_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_mailgate_v1_draft_proto_goTypes = []any{
-	(DraftState)(0),               // 0: mailgate.v1.DraftState
-	(*Draft)(nil),                 // 1: mailgate.v1.Draft
-	(*ListDraftsRequest)(nil),     // 2: mailgate.v1.ListDraftsRequest
-	(*ListDraftsResponse)(nil),    // 3: mailgate.v1.ListDraftsResponse
-	(*GetDraftRequest)(nil),       // 4: mailgate.v1.GetDraftRequest
-	(*GetDraftResponse)(nil),      // 5: mailgate.v1.GetDraftResponse
-	(*ApproveDraftRequest)(nil),   // 6: mailgate.v1.ApproveDraftRequest
-	(*ApproveDraftResponse)(nil),  // 7: mailgate.v1.ApproveDraftResponse
-	(*RejectDraftRequest)(nil),    // 8: mailgate.v1.RejectDraftRequest
-	(*RejectDraftResponse)(nil),   // 9: mailgate.v1.RejectDraftResponse
-	(*RetryDraftRequest)(nil),     // 10: mailgate.v1.RetryDraftRequest
-	(*RetryDraftResponse)(nil),    // 11: mailgate.v1.RetryDraftResponse
-	(*DeleteDraftRequest)(nil),    // 12: mailgate.v1.DeleteDraftRequest
-	(*DeleteDraftResponse)(nil),   // 13: mailgate.v1.DeleteDraftResponse
-	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
+	(DraftState)(0),                    // 0: mailgate.v1.DraftState
+	(*DraftAttachment)(nil),            // 1: mailgate.v1.DraftAttachment
+	(*GetDraftAttachmentRequest)(nil),  // 2: mailgate.v1.GetDraftAttachmentRequest
+	(*GetDraftAttachmentResponse)(nil), // 3: mailgate.v1.GetDraftAttachmentResponse
+	(*Draft)(nil),                      // 4: mailgate.v1.Draft
+	(*ListDraftsRequest)(nil),          // 5: mailgate.v1.ListDraftsRequest
+	(*ListDraftsResponse)(nil),         // 6: mailgate.v1.ListDraftsResponse
+	(*GetDraftRequest)(nil),            // 7: mailgate.v1.GetDraftRequest
+	(*GetDraftResponse)(nil),           // 8: mailgate.v1.GetDraftResponse
+	(*ApproveDraftRequest)(nil),        // 9: mailgate.v1.ApproveDraftRequest
+	(*ApproveDraftResponse)(nil),       // 10: mailgate.v1.ApproveDraftResponse
+	(*RejectDraftRequest)(nil),         // 11: mailgate.v1.RejectDraftRequest
+	(*RejectDraftResponse)(nil),        // 12: mailgate.v1.RejectDraftResponse
+	(*RetryDraftRequest)(nil),          // 13: mailgate.v1.RetryDraftRequest
+	(*RetryDraftResponse)(nil),         // 14: mailgate.v1.RetryDraftResponse
+	(*DeleteDraftRequest)(nil),         // 15: mailgate.v1.DeleteDraftRequest
+	(*DeleteDraftResponse)(nil),        // 16: mailgate.v1.DeleteDraftResponse
+	(*timestamppb.Timestamp)(nil),      // 17: google.protobuf.Timestamp
 }
 var file_mailgate_v1_draft_proto_depIdxs = []int32{
-	0,  // 0: mailgate.v1.Draft.state:type_name -> mailgate.v1.DraftState
-	14, // 1: mailgate.v1.Draft.decided_at:type_name -> google.protobuf.Timestamp
-	14, // 2: mailgate.v1.Draft.sent_at:type_name -> google.protobuf.Timestamp
-	14, // 3: mailgate.v1.Draft.created_at:type_name -> google.protobuf.Timestamp
-	14, // 4: mailgate.v1.Draft.updated_at:type_name -> google.protobuf.Timestamp
-	0,  // 5: mailgate.v1.ListDraftsRequest.states:type_name -> mailgate.v1.DraftState
-	1,  // 6: mailgate.v1.ListDraftsResponse.drafts:type_name -> mailgate.v1.Draft
-	1,  // 7: mailgate.v1.GetDraftResponse.draft:type_name -> mailgate.v1.Draft
-	1,  // 8: mailgate.v1.ApproveDraftResponse.draft:type_name -> mailgate.v1.Draft
-	1,  // 9: mailgate.v1.RejectDraftResponse.draft:type_name -> mailgate.v1.Draft
-	1,  // 10: mailgate.v1.RetryDraftResponse.draft:type_name -> mailgate.v1.Draft
-	2,  // 11: mailgate.v1.DraftService.ListDrafts:input_type -> mailgate.v1.ListDraftsRequest
-	4,  // 12: mailgate.v1.DraftService.GetDraft:input_type -> mailgate.v1.GetDraftRequest
-	6,  // 13: mailgate.v1.DraftService.ApproveDraft:input_type -> mailgate.v1.ApproveDraftRequest
-	8,  // 14: mailgate.v1.DraftService.RejectDraft:input_type -> mailgate.v1.RejectDraftRequest
-	10, // 15: mailgate.v1.DraftService.RetryDraft:input_type -> mailgate.v1.RetryDraftRequest
-	12, // 16: mailgate.v1.DraftService.DeleteDraft:input_type -> mailgate.v1.DeleteDraftRequest
-	3,  // 17: mailgate.v1.DraftService.ListDrafts:output_type -> mailgate.v1.ListDraftsResponse
-	5,  // 18: mailgate.v1.DraftService.GetDraft:output_type -> mailgate.v1.GetDraftResponse
-	7,  // 19: mailgate.v1.DraftService.ApproveDraft:output_type -> mailgate.v1.ApproveDraftResponse
-	9,  // 20: mailgate.v1.DraftService.RejectDraft:output_type -> mailgate.v1.RejectDraftResponse
-	11, // 21: mailgate.v1.DraftService.RetryDraft:output_type -> mailgate.v1.RetryDraftResponse
-	13, // 22: mailgate.v1.DraftService.DeleteDraft:output_type -> mailgate.v1.DeleteDraftResponse
-	17, // [17:23] is the sub-list for method output_type
-	11, // [11:17] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	1,  // 0: mailgate.v1.GetDraftAttachmentResponse.attachment:type_name -> mailgate.v1.DraftAttachment
+	0,  // 1: mailgate.v1.Draft.state:type_name -> mailgate.v1.DraftState
+	17, // 2: mailgate.v1.Draft.decided_at:type_name -> google.protobuf.Timestamp
+	17, // 3: mailgate.v1.Draft.sent_at:type_name -> google.protobuf.Timestamp
+	17, // 4: mailgate.v1.Draft.created_at:type_name -> google.protobuf.Timestamp
+	17, // 5: mailgate.v1.Draft.updated_at:type_name -> google.protobuf.Timestamp
+	1,  // 6: mailgate.v1.Draft.attachments:type_name -> mailgate.v1.DraftAttachment
+	0,  // 7: mailgate.v1.ListDraftsRequest.states:type_name -> mailgate.v1.DraftState
+	4,  // 8: mailgate.v1.ListDraftsResponse.drafts:type_name -> mailgate.v1.Draft
+	4,  // 9: mailgate.v1.GetDraftResponse.draft:type_name -> mailgate.v1.Draft
+	4,  // 10: mailgate.v1.ApproveDraftResponse.draft:type_name -> mailgate.v1.Draft
+	4,  // 11: mailgate.v1.RejectDraftResponse.draft:type_name -> mailgate.v1.Draft
+	4,  // 12: mailgate.v1.RetryDraftResponse.draft:type_name -> mailgate.v1.Draft
+	5,  // 13: mailgate.v1.DraftService.ListDrafts:input_type -> mailgate.v1.ListDraftsRequest
+	7,  // 14: mailgate.v1.DraftService.GetDraft:input_type -> mailgate.v1.GetDraftRequest
+	9,  // 15: mailgate.v1.DraftService.ApproveDraft:input_type -> mailgate.v1.ApproveDraftRequest
+	11, // 16: mailgate.v1.DraftService.RejectDraft:input_type -> mailgate.v1.RejectDraftRequest
+	13, // 17: mailgate.v1.DraftService.RetryDraft:input_type -> mailgate.v1.RetryDraftRequest
+	15, // 18: mailgate.v1.DraftService.DeleteDraft:input_type -> mailgate.v1.DeleteDraftRequest
+	2,  // 19: mailgate.v1.DraftService.GetDraftAttachment:input_type -> mailgate.v1.GetDraftAttachmentRequest
+	6,  // 20: mailgate.v1.DraftService.ListDrafts:output_type -> mailgate.v1.ListDraftsResponse
+	8,  // 21: mailgate.v1.DraftService.GetDraft:output_type -> mailgate.v1.GetDraftResponse
+	10, // 22: mailgate.v1.DraftService.ApproveDraft:output_type -> mailgate.v1.ApproveDraftResponse
+	12, // 23: mailgate.v1.DraftService.RejectDraft:output_type -> mailgate.v1.RejectDraftResponse
+	14, // 24: mailgate.v1.DraftService.RetryDraft:output_type -> mailgate.v1.RetryDraftResponse
+	16, // 25: mailgate.v1.DraftService.DeleteDraft:output_type -> mailgate.v1.DeleteDraftResponse
+	3,  // 26: mailgate.v1.DraftService.GetDraftAttachment:output_type -> mailgate.v1.GetDraftAttachmentResponse
+	20, // [20:27] is the sub-list for method output_type
+	13, // [13:20] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_mailgate_v1_draft_proto_init() }
@@ -1040,7 +1242,7 @@ func file_mailgate_v1_draft_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mailgate_v1_draft_proto_rawDesc), len(file_mailgate_v1_draft_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   13,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

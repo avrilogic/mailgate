@@ -16,6 +16,7 @@ import (
 	"mime/quotedprintable"
 	"net"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -400,7 +401,7 @@ func walk(bs imap.BodyStructure) parts {
 			if name == "" {
 				name = "unnamed"
 			}
-			ps.attachments = append(ps.attachments, mail.Attachment{Name: name, Type: mt, Size: int64(sp.Size)})
+			ps.attachments = append(ps.attachments, mail.Attachment{ID: partID(path), Name: name, Type: mt, Size: int64(sp.Size)})
 			return false
 		}
 		return true
@@ -576,4 +577,83 @@ func (cl Client) Remove(ctx context.Context, l mail.Login, folder string, c mail
 		}
 	}
 	return nil
+}
+
+func partID(path []int) string {
+	parts := make([]string, len(path))
+	for i, p := range path {
+		parts[i] = strconv.Itoa(p)
+	}
+	return strings.Join(parts, ".")
+}
+
+// decodeBytes undoes the transfer encoding of a binary part.
+func decodeBytes(raw []byte, encoding string) ([]byte, error) {
+	switch strings.ToLower(encoding) {
+	case "base64":
+		clean := bytes.Map(func(r rune) rune {
+			if r == '\r' || r == '\n' || r == ' ' || r == '\t' {
+				return -1
+			}
+			return r
+		}, raw)
+		return base64.StdEncoding.DecodeString(string(clean))
+	case "quoted-printable":
+		return io.ReadAll(quotedprintable.NewReader(bytes.NewReader(raw)))
+	}
+	return raw, nil
+}
+
+// Attachment fetches one part of a message whole, after checking its size.
+func (cl Client) Attachment(ctx context.Context, l mail.Login, folder string, uid uint32, id string, max int64) (mail.AttachmentFile, error) {
+	s, err := cl.open(ctx, l)
+	if err != nil {
+		return mail.AttachmentFile{}, err
+	}
+	defer s.close()
+	if err := s.open(folder); err != nil {
+		return mail.AttachmentFile{}, err
+	}
+	msgs, err := s.c.Fetch(imap.UIDSetNum(imap.UID(uid)), &imap.FetchOptions{UID: true, BodyStructure: &imap.FetchItemBodyStructure{Extended: true}}).Collect()
+	if err != nil {
+		return mail.AttachmentFile{}, fault("fetching the message failed", err)
+	}
+	if len(msgs) == 0 || msgs[0].BodyStructure == nil {
+		return mail.AttachmentFile{}, kernel.Fail(kernel.NotFound, "there is no message with uid %d in %q", uid, folder)
+	}
+	var found *imap.BodyStructureSinglePart
+	var path []int
+	msgs[0].BodyStructure.Walk(func(p []int, part imap.BodyStructure) bool {
+		if sp, ok := part.(*imap.BodyStructureSinglePart); ok && partID(p) == id {
+			found, path = sp, slices.Clone(p)
+		}
+		return found == nil
+	})
+	if found == nil {
+		return mail.AttachmentFile{}, kernel.Fail(kernel.NotFound, "the message has no attachment %q; get_message lists them", id)
+	}
+	// The encoded size is about 4/3 of the file for base64.
+	if int64(found.Size)*3/4 > max {
+		return mail.AttachmentFile{}, kernel.Fail(kernel.Invalid, "the attachment is larger than %d MB", max>>20)
+	}
+	sec := &imap.FetchItemBodySection{Part: path, Peek: true}
+	got, err := s.c.Fetch(imap.UIDSetNum(imap.UID(uid)), &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{sec}}).Collect()
+	if err != nil {
+		return mail.AttachmentFile{}, fault("fetching the attachment failed", err)
+	}
+	if len(got) == 0 || len(got[0].BodySection) == 0 {
+		return mail.AttachmentFile{}, kernel.Fail(kernel.NotFound, "the attachment %q is empty", id)
+	}
+	data, err := decodeBytes(got[0].BodySection[0].Bytes, found.Encoding)
+	if err != nil {
+		return mail.AttachmentFile{}, kernel.Fail(kernel.Precondition, "the attachment %q cannot be decoded", id)
+	}
+	name := found.Filename()
+	if name == "" {
+		name = "attachment-" + id
+	}
+	return mail.AttachmentFile{
+		AttachmentInfo: mail.AttachmentInfo{Name: name, Type: strings.ToLower(found.MediaType()), Size: int64(len(data))},
+		Data:           data,
+	}, nil
 }
