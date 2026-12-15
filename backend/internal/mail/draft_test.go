@@ -225,3 +225,24 @@ func TestAttachments(t *testing.T) {
 		t.Errorf("a sent draft takes no files: %v", err)
 	}
 }
+
+func TestHTML(t *testing.T) {
+	m := box(t, LevelApprove)
+	if _, err := NewDraft(uuid.NewV7(), m, agent, Content{HTML: "<p>Hi</p>"}, Reply{}, now); !kernel.Is(err, kernel.Invalid) {
+		t.Errorf("HTML without text: %v", err)
+	}
+	d, err := NewDraft(uuid.NewV7(), m, agent, Content{To: []string{"a@b.test"}, Text: "Hi", HTML: "<p>Hi <b>there</b></p>"}, Reply{}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := d.Compose(m, now, nil)
+	msg := string(raw)
+	for _, want := range []string{"multipart/alternative", "Content-Type: text/plain; charset=utf-8", "Content-Type: text/html; charset=utf-8", "<b>there</b>"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("missing %q in\n%s", want, msg)
+		}
+	}
+	if strings.Index(msg, "text/plain; charset") > strings.Index(msg, "text/html") {
+		t.Error("the plain part comes first, HTML last (RFC 2046: last is preferred)")
+	}
+}

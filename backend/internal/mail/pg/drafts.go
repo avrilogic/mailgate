@@ -46,7 +46,7 @@ func restoreDraft(r Draft) *mail.Draft {
 		Attachments: files,
 		ID:          r.ID, MailboxID: r.MailboxID, AccountID: r.AccountID, Version: r.Version, State: r.State,
 		Content: mail.Content{
-			To: r.ToAddresses, Cc: r.CcAddresses, Bcc: r.BccAddresses, Subject: r.Subject, Text: r.Text,
+			To: r.ToAddresses, Cc: r.CcAddresses, Bcc: r.BccAddresses, Subject: r.Subject, Text: r.Text, HTML: r.Html,
 		},
 		InReplyTo: r.InReplyTo, References: r.Refs, MessageID: r.MessageID, Connection: idOrZero(r.ConnectionID),
 		DecidedAt: orZero(r.DecidedAt), DecisionNote: r.DecisionNote,
@@ -72,7 +72,7 @@ func (s Drafts) InsertDraft(ctx context.Context, x *mail.Draft) error {
 		CopyUid: int64(d.Copy.UID), CopyValidity: int64(d.Copy.Validity), CopyError: d.CopyError,
 		Attempts: int32(d.Attempts), LastError: d.LastError,
 		SendingSince: orNull(d.SendingSince), SentAt: orNull(d.SentAt), CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt,
-		Attachments: encodeFiles(d.Attachments),
+		Attachments: encodeFiles(d.Attachments), Html: d.HTML,
 	})
 }
 
@@ -147,7 +147,7 @@ func save(ctx context.Context, q *Queries, actor kernel.Actor, x *mail.Draft) (*
 		CopyUid: int64(d.Copy.UID), CopyValidity: int64(d.Copy.Validity), CopyError: d.CopyError,
 		Attempts: int32(d.Attempts), LastError: d.LastError,
 		SendingSince: orNull(d.SendingSince), SentAt: orNull(d.SentAt), UpdatedAt: d.UpdatedAt,
-		Attachments: encodeFiles(d.Attachments),
+		Attachments: encodeFiles(d.Attachments), Html: d.HTML,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, draftChanged()

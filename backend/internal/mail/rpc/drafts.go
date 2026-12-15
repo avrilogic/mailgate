@@ -36,7 +36,7 @@ func (h Drafts) toProto(x *mail.Draft) *pb.Draft {
 	return &pb.Draft{
 		Attachments: files,
 		Id:          d.ID.String(), Version: d.Version, MailboxId: d.MailboxID.String(), State: draftStates[d.State],
-		To: d.To, Cc: d.Cc, Bcc: d.Bcc, Subject: d.Subject, Text: d.Text, InReplyTo: d.InReplyTo,
+		To: d.To, Cc: d.Cc, Bcc: d.Bcc, Subject: d.Subject, Text: d.Text, Html: d.HTML, InReplyTo: d.InReplyTo,
 		ConnectionId: text(d.Connection), DecisionNote: d.DecisionNote, LastError: d.LastError, CopyError: d.CopyError,
 		Attempts: int32(d.Attempts), Stalled: h.Service.Stalled(x),
 		DecidedAt: rpcx.Time(d.DecidedAt), SentAt: rpcx.Time(d.SentAt),

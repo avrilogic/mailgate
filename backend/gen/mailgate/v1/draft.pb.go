@@ -278,12 +278,14 @@ type Draft struct {
 	CopyError string `protobuf:"bytes,14,opt,name=copy_error,json=copyError,proto3" json:"copy_error,omitempty"`
 	Attempts  int32  `protobuf:"varint,15,opt,name=attempts,proto3" json:"attempts,omitempty"`
 	// The send never finished; whether it arrived is unknown.
-	Stalled       bool                   `protobuf:"varint,16,opt,name=stalled,proto3" json:"stalled,omitempty"`
-	DecidedAt     *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
-	SentAt        *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Attachments   []*DraftAttachment     `protobuf:"bytes,21,rep,name=attachments,proto3" json:"attachments,omitempty"`
+	Stalled     bool                   `protobuf:"varint,16,opt,name=stalled,proto3" json:"stalled,omitempty"`
+	DecidedAt   *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
+	SentAt      *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Attachments []*DraftAttachment     `protobuf:"bytes,21,rep,name=attachments,proto3" json:"attachments,omitempty"`
+	// Optional HTML version of the text.
+	Html          string `protobuf:"bytes,22,opt,name=html,proto3" json:"html,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -463,6 +465,13 @@ func (x *Draft) GetAttachments() []*DraftAttachment {
 		return x.Attachments
 	}
 	return nil
+}
+
+func (x *Draft) GetHtml() string {
+	if x != nil {
+		return x.Html
+	}
+	return ""
 }
 
 type ListDraftsRequest struct {
@@ -1075,7 +1084,7 @@ const file_mailgate_v1_draft_proto_rawDesc = "" +
 	"\n" +
 	"attachment\x18\x01 \x01(\v2\x1c.mailgate.v1.DraftAttachmentR\n" +
 	"attachment\x12\x12\n" +
-	"\x04data\x18\x02 \x01(\fR\x04data\"\xe3\x05\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"\xf7\x05\n" +
 	"\x05Draft\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12\x1d\n" +
@@ -1104,7 +1113,8 @@ const file_mailgate_v1_draft_proto_rawDesc = "" +
 	"created_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12>\n" +
-	"\vattachments\x18\x15 \x03(\v2\x1c.mailgate.v1.DraftAttachmentR\vattachments\"\x9f\x01\n" +
+	"\vattachments\x18\x15 \x03(\v2\x1c.mailgate.v1.DraftAttachmentR\vattachments\x12\x12\n" +
+	"\x04html\x18\x16 \x01(\tR\x04html\"\x9f\x01\n" +
 	"\x11ListDraftsRequest\x12\x1d\n" +
 	"\n" +
 	"mailbox_id\x18\x01 \x01(\tR\tmailboxId\x12/\n" +

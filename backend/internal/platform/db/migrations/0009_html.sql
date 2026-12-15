@@ -1,0 +1,1 @@
+ALTER TABLE drafts ADD COLUMN html text NOT NULL DEFAULT '';

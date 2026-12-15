@@ -110,6 +110,14 @@
 		await load();
 	}
 
+	// The HTML version as the recipient will see it: no scripts, nothing
+	// loaded from elsewhere (images by URL stay blank, which also keeps
+	// trackers out).
+	function preview(html: string) {
+		return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><base target="_blank">${html}`;
+	}
+	let showHtml = $state<Record<string, boolean>>({});
+
 	function size(n: bigint) {
 		const b = Number(n);
 		return b < 1024 ? `${b} B` : b < 1 << 20 ? `${Math.round(b / 1024)} KB` : `${(b / (1 << 20)).toFixed(1)} MB`;
@@ -167,7 +175,22 @@
 						{#if d.bcc.length}<dt class="text-muted-foreground">Bcc</dt>
 							<dd class="break-all">{d.bcc.join(', ')}</dd>{/if}
 					</dl>
-					<pre class="max-h-96 overflow-auto rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{d.text}</pre>
+					{#if d.html}
+						<div class="flex gap-2 text-sm">
+							<Button size="sm" variant={showHtml[d.id] ? 'ghost' : 'secondary'} onclick={() => (showHtml[d.id] = false)}>Text</Button>
+							<Button size="sm" variant={showHtml[d.id] ? 'secondary' : 'ghost'} onclick={() => (showHtml[d.id] = true)}>HTML</Button>
+						</div>
+					{/if}
+					{#if d.html && showHtml[d.id]}
+						<iframe
+							title="HTML version of {d.subject}"
+							sandbox=""
+							srcdoc={preview(d.html)}
+							class="h-96 w-full rounded-md border bg-white"
+						></iframe>
+					{:else}
+						<pre class="max-h-96 overflow-auto rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{d.text}</pre>
+					{/if}
 					{#if d.attachments.length}
 						<div class="flex flex-wrap gap-2">
 							{#each d.attachments as a (a.id)}

@@ -76,6 +76,8 @@ message Draft {
   google.protobuf.Timestamp created_at = 19;
   google.protobuf.Timestamp updated_at = 20;
   repeated DraftAttachment attachments = 21;
+  // Optional HTML version of the text.
+  string html = 22;
 }
 
 message ListDraftsRequest {

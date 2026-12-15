@@ -38,6 +38,7 @@ type Draft struct {
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	Attachments  []byte
+	Html         string
 }
 
 type Mailbox struct {

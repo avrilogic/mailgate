@@ -57,6 +57,9 @@ type Content struct {
 	Bcc     []string
 	Subject string
 	Text    string
+	// HTML is optional; with it the message carries both, and Text is
+	// what plain mail programs show.
+	HTML string
 }
 
 func cleanList(list []string, what string) ([]string, error) {
@@ -96,6 +99,13 @@ func (c Content) clean() (Content, error) {
 	}
 	if !utf8.ValidString(c.Text) || utf8.RuneCountInString(c.Text) > maxText {
 		return c, kernel.Fail(kernel.Invalid, "the text must be UTF-8 with at most %d characters", maxText)
+	}
+	c.HTML = strings.TrimSpace(c.HTML)
+	if !utf8.ValidString(c.HTML) || len(c.HTML) > 2*maxText {
+		return c, kernel.Fail(kernel.Invalid, "the HTML must be UTF-8 with at most %d bytes", 2*maxText)
+	}
+	if c.HTML != "" && strings.TrimSpace(c.Text) == "" {
+		return c, kernel.Fail(kernel.Invalid, "with HTML, give the plain text version in text too; mail programs without HTML show it")
 	}
 	return c, nil
 }
@@ -335,25 +345,47 @@ func (x *Draft) Compose(m *Mailbox, date time.Time, files map[uuid.UUID][]byte) 
 	header("References", strings.Join(d.References, " "))
 	header("MIME-Version", "1.0")
 	header("User-Agent", "mailgate")
-	text := func(w io.Writer) {
+	qp := func(w io.Writer, t string) {
 		q := quotedprintable.NewWriter(w)
-		_, _ = q.Write([]byte(strings.ReplaceAll(strings.ReplaceAll(d.Text, "\r\n", "\n"), "\n", "\r\n")))
+		_, _ = q.Write([]byte(strings.ReplaceAll(strings.ReplaceAll(t, "\r\n", "\n"), "\n", "\r\n")))
 		_ = q.Close()
 	}
+	// body is the text, or text and HTML as alternatives, with the
+	// Content-Type that names it.
+	var body bytes.Buffer
+	bodyType := "text/plain; charset=utf-8"
+	bodyQP := true
+	if d.HTML == "" {
+		qp(&body, d.Text)
+	} else {
+		alt := multipart.NewWriter(&body)
+		bodyType, bodyQP = `multipart/alternative; boundary="`+alt.Boundary()+`"`, false
+		for _, p := range []struct{ typ, content string }{{"text/plain", d.Text}, {"text/html", d.HTML}} {
+			w, _ := alt.CreatePart(textproto.MIMEHeader{
+				"Content-Type": {p.typ + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"},
+			})
+			qp(w, p.content)
+		}
+		_ = alt.Close()
+	}
 	if len(d.Attachments) == 0 {
-		header("Content-Type", "text/plain; charset=utf-8")
-		header("Content-Transfer-Encoding", "quoted-printable")
+		header("Content-Type", bodyType)
+		if bodyQP {
+			header("Content-Transfer-Encoding", "quoted-printable")
+		}
 		b.WriteString("\r\n")
-		text(&b)
+		b.Write(body.Bytes())
 		return b.Bytes(), nil
 	}
 	mw := multipart.NewWriter(&b)
 	header("Content-Type", `multipart/mixed; boundary="`+mw.Boundary()+`"`)
 	b.WriteString("\r\n")
-	tp, _ := mw.CreatePart(textproto.MIMEHeader{
-		"Content-Type": {"text/plain; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"},
-	})
-	text(tp)
+	h := textproto.MIMEHeader{"Content-Type": {bodyType}}
+	if bodyQP {
+		h.Set("Content-Transfer-Encoding", "quoted-printable")
+	}
+	tp, _ := mw.CreatePart(h)
+	_, _ = tp.Write(body.Bytes())
 	for _, a := range d.Attachments {
 		data, ok := files[a.ID]
 		if !ok {

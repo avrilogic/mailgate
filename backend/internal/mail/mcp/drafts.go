@@ -57,6 +57,7 @@ type draftOut struct {
 	Bcc          []string  `json:"bcc,omitempty"`
 	Subject      string    `json:"subject"`
 	Text         string    `json:"text"`
+	HTML         string    `json:"html,omitempty"`
 	InReplyTo    string    `json:"in_reply_to,omitempty"`
 	DecisionNote string    `json:"decision_note,omitempty"`
 	LastError    string    `json:"last_error,omitempty"`
@@ -70,7 +71,7 @@ func toDraft(d *mail.Draft) draftOut {
 	x := d.Data()
 	out := draftOut{
 		ID: x.ID.String(), Version: x.Version, MailboxID: x.MailboxID.String(), State: string(x.State),
-		To: x.To, Cc: x.Cc, Bcc: x.Bcc, Subject: x.Subject, Text: x.Text, InReplyTo: x.InReplyTo,
+		To: x.To, Cc: x.Cc, Bcc: x.Bcc, Subject: x.Subject, Text: x.Text, HTML: x.HTML, InReplyTo: x.InReplyTo,
 		DecisionNote: x.DecisionNote, LastError: x.LastError, CopyError: x.CopyError,
 	}
 	for _, a := range x.Attachments {
@@ -118,7 +119,8 @@ type createDraftIn struct {
 	Cc        []string `json:"cc,omitempty"`
 	Bcc       []string `json:"bcc,omitempty"`
 	Subject   string   `json:"subject,omitempty"`
-	Text      string   `json:"text"`
+	Text      string   `json:"text" jsonschema:"plain text; with html, the version for mail programs without HTML"`
+	HTML      string   `json:"html,omitempty" jsonschema:"optional HTML body (inline styles, no scripts); text is required with it"`
 	ReplyTo   *replyIn `json:"reply_to,omitempty" jsonschema:"the message this answers"`
 }
 
@@ -139,7 +141,7 @@ func (t tools) createDraft(ctx context.Context, _ *mcp.CallToolRequest, in creat
 		}
 		reply = &mail.ReplyTo{Folder: folder, UID: in.ReplyTo.UID}
 	}
-	d, err := t.svc.CreateDraft(ctx, actor, id, mail.Content{To: in.To, Cc: in.Cc, Bcc: in.Bcc, Subject: in.Subject, Text: in.Text}, reply)
+	d, err := t.svc.CreateDraft(ctx, actor, id, mail.Content{To: in.To, Cc: in.Cc, Bcc: in.Bcc, Subject: in.Subject, Text: in.Text, HTML: in.HTML}, reply)
 	if err != nil {
 		return nil, draftOut{}, mcpx.Error("create_draft", err)
 	}
@@ -154,6 +156,7 @@ type updateDraftIn struct {
 	Bcc     []string `json:"bcc,omitempty"`
 	Subject string   `json:"subject,omitempty"`
 	Text    string   `json:"text"`
+	HTML    string   `json:"html,omitempty" jsonschema:"optional HTML body; text is required with it"`
 }
 
 func (t tools) updateDraft(ctx context.Context, _ *mcp.CallToolRequest, in updateDraftIn) (*mcp.CallToolResult, draftOut, error) {
@@ -165,7 +168,7 @@ func (t tools) updateDraft(ctx context.Context, _ *mcp.CallToolRequest, in updat
 	if err != nil {
 		return nil, draftOut{}, err
 	}
-	d, err := t.svc.UpdateDraft(ctx, actor, id, in.Version, mail.Content{To: in.To, Cc: in.Cc, Bcc: in.Bcc, Subject: in.Subject, Text: in.Text})
+	d, err := t.svc.UpdateDraft(ctx, actor, id, in.Version, mail.Content{To: in.To, Cc: in.Cc, Bcc: in.Bcc, Subject: in.Subject, Text: in.Text, HTML: in.HTML})
 	if err != nil {
 		return nil, draftOut{}, mcpx.Error("update_draft", err)
 	}
