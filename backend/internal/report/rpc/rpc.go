@@ -1,0 +1,37 @@
+// Package rpc serves ReportService.
+package rpc
+
+import (
+	"context"
+
+	"connectrpc.com/connect/v2"
+
+	pb "mailgate/gen/mailgate/v1"
+	"mailgate/internal/platform/rpcx"
+	"mailgate/internal/report"
+)
+
+// Handler implements mailgatev1connect.ReportServiceHandler.
+type Handler struct{ Service *report.Service }
+
+var kinds = map[pb.ReportKind]report.Kind{
+	pb.ReportKind_REPORT_KIND_BUG: report.Bug, pb.ReportKind_REPORT_KIND_IDEA: report.Idea, pb.ReportKind_REPORT_KIND_QUESTION: report.Question,
+}
+
+func (h Handler) GetReportOptions(context.Context, *pb.GetReportOptionsRequest) (*pb.GetReportOptionsResponse, error) {
+	return &pb.GetReportOptionsResponse{Enabled: h.Service.Enabled()}, nil
+}
+
+func (h Handler) SubmitReport(ctx context.Context, r *pb.SubmitReportRequest) (*pb.SubmitReportResponse, error) {
+	var browser string
+	if info, ok := connect.CallInfoForServerContext(ctx); ok {
+		browser = info.RequestHeader().Get("User-Agent")
+	}
+	n, err := h.Service.Submit(ctx, rpcx.Actor(ctx), report.Report{
+		Kind: kinds[r.Kind], Title: r.Title, Text: r.Text, Page: r.Page, Contact: r.Contact,
+	}, browser)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.SubmitReportResponse{Number: int32(n)}, nil
+}

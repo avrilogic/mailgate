@@ -53,6 +53,9 @@ import (
 	pushpg "mailgate/internal/push/pg"
 	pushrpc "mailgate/internal/push/rpc"
 	"mailgate/internal/push/webpush"
+	"mailgate/internal/report"
+	reportpg "mailgate/internal/report/postgate"
+	reportrpc "mailgate/internal/report/rpc"
 )
 
 // Version is the image tag; the command sets it.
@@ -169,6 +172,15 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		texts.Source = pagefiles.Folder{Dir: cfg.PagesDir}
 	}
 	mailgatev1connect.RegisterPageServiceHandler(rpc, pagesrpc.Handler{Service: texts})
+	reports := &report.Service{Version: Version, Now: now, NewID: uuid.NewV7}
+	if cfg.PostgateURL != "" {
+		key, err := os.ReadFile(cfg.PostgateKeyFile)
+		if err != nil {
+			return nil, fmt.Errorf("read the postgate key: %w", err)
+		}
+		reports.Inbox = reportpg.New(cfg.PostgateURL, strings.TrimSpace(string(key)))
+	}
+	mailgatev1connect.RegisterReportServiceHandler(rpc, reportrpc.Handler{Service: reports})
 
 	tools := mcp.NewServer(&mcp.Implementation{Name: "mailgate", Version: Version}, &mcp.ServerOptions{
 		Instructions: "mailgate gives access to the user's mailboxes. Start with list_mailboxes. " +

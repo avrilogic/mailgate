@@ -36,6 +36,9 @@ type Config struct {
 	VAPIDSubject string
 	// PagesDir holds the operator's Markdown pages (imprint, privacy).
 	PagesDir string
+	// PostgateURL and PostgateKeyFile turn on the report button.
+	PostgateURL     string
+	PostgateKeyFile string
 }
 
 // Load reads MAILGATE_* variables through get, usually os.Getenv.
@@ -51,6 +54,8 @@ func Load(get func(string) string) (Config, error) {
 		VAPIDKeyFile:     get("MAILGATE_VAPID_KEY_FILE"),
 		VAPIDSubject:     get("MAILGATE_VAPID_SUBJECT"),
 		PagesDir:         get("MAILGATE_PAGES_DIR"),
+		PostgateURL:      strings.TrimSpace(get("MAILGATE_POSTGATE_URL")),
+		PostgateKeyFile:  get("MAILGATE_POSTGATE_KEY_FILE"),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("MAILGATE_DATABASE_URL is missing")
@@ -82,6 +87,9 @@ func Load(get func(string) string) (Config, error) {
 	}
 	if (c.GoogleClientID == "") != (c.GoogleSecretFile == "") {
 		return c, errors.New("set both MAILGATE_GOOGLE_CLIENT_ID and MAILGATE_GOOGLE_CLIENT_SECRET_FILE, or neither")
+	}
+	if (c.PostgateURL == "") != (c.PostgateKeyFile == "") {
+		return c, errors.New("set both MAILGATE_POSTGATE_URL and MAILGATE_POSTGATE_KEY_FILE, or neither")
 	}
 	if c.VAPIDSubject == "" {
 		c.VAPIDSubject = c.PublicURL

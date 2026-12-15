@@ -18,6 +18,8 @@ value stops the start instead of being ignored.
 | `MAILGATE_GOOGLE_CLIENT_SECRET_FILE` | empty | file with the OAuth client secret. Redirect URI in the Google console: `<public url>/auth/google/callback` |
 | `MAILGATE_VAPID_KEY_FILE` | empty | turns on push notifications; make the file with `mailgate vapid-keys > vapid` |
 | `MAILGATE_VAPID_SUBJECT` | the public URL | contact for the push services, `mailto:` or `https:` |
+| `MAILGATE_POSTGATE_URL` | empty | a postgate that takes reports (bugs, ideas, questions) from the web app's "Report a problem", with the next one |
+| `MAILGATE_POSTGATE_KEY_FILE` | empty | file with the tool's API key (`pgk_…`) of that postgate |
 | `MAILGATE_PAGES_DIR` | empty | folder with Markdown pages (imprint, privacy policy) shown under `/legal/<name>` and linked in the footer; see [self-hosting](self-hosting.md) |
 
 Certificates of an internal CA: set `SSL_CERT_FILE` to a PEM file that holds

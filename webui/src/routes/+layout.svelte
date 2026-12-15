@@ -11,11 +11,12 @@
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import ThemePicker from '#lib/components/ThemePicker.svelte';
-	import { accounts, errorText } from '#lib/api.js';
+	import { accounts, errorText, reports } from '#lib/api.js';
 	import { session } from '#lib/session.svelte.js';
 	import { defaultTheme } from '#lib/themes.js';
 	import { cn } from '#lib/utils.js';
 	import Footer from '#lib/pages/Footer.svelte';
+	import ReportDialog from '#lib/report/ReportDialog.svelte';
 
 	let { children } = $props();
 
@@ -33,8 +34,17 @@
 		}
 	}
 
+	let canReport = $state(false);
+	let reporting = $state(false);
 	onMount(() => {
 		if (!signingIn) load();
+	});
+	$effect(() => {
+		if (session.me)
+			reports.getReportOptions({}).then(
+				(o) => (canReport = o.enabled),
+				() => {}
+			);
 	});
 
 	const nav = $derived([
@@ -100,6 +110,9 @@
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item onSelect={() => goto('/account')}>Sign-in</DropdownMenu.Item>
 						<DropdownMenu.Item onSelect={() => goto('/themes')}>Themes</DropdownMenu.Item>
+						{#if canReport}
+							<DropdownMenu.Item onSelect={() => (reporting = true)}>Report a problem</DropdownMenu.Item>
+						{/if}
 						<DropdownMenu.Item onSelect={signOut}>Sign out</DropdownMenu.Item>
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
@@ -110,4 +123,5 @@
 		{@render children()}
 	</main>
 	<Footer />
+	<ReportDialog bind:open={reporting} />
 {/if}

@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+// ReportService passes a person's bug report, idea or question to the
+// operator's postgate. Optional: without postgate it says so.
+service ReportService {
+  // GetReportOptions says whether reports can be sent.
+  rpc GetReportOptions(GetReportOptionsRequest) returns (GetReportOptionsResponse);
+  rpc SubmitReport(SubmitReportRequest) returns (SubmitReportResponse);
+}
+
+enum ReportKind {
+  REPORT_KIND_UNSPECIFIED = 0;
+  REPORT_KIND_BUG = 1;
+  REPORT_KIND_IDEA = 2;
+  REPORT_KIND_QUESTION = 3;
+}
+
+message GetReportOptionsRequest {}
+
+message GetReportOptionsResponse {
+  bool enabled = 1;
+}
+
+message SubmitReportRequest {
+  ReportKind kind = 1;
+  string title = 2;
+  string text = 3;
+  // The page the person was on.
+  string page = 4;
+  // How the operator may answer, if the person wants; optional.
+  string contact = 5;
+}
+
+message SubmitReportResponse {
+  // The ticket number in postgate, shown as #N.
+  int32 number = 1;
+}

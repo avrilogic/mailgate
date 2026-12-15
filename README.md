@@ -13,6 +13,7 @@ Claude Code.
   notification; what you approve is exactly what is sent.
 - **Record:** every agent action in the activity log.
 - **People:** sign-in with password or Google, sign-up by invitation.
+- **Feedback:** "Report a problem" goes to the operator's postgate, if one is set.
 
 | Part | What |
 |---|---|

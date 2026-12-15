@@ -4,6 +4,7 @@ import { createConnectTransport } from '@connectrpc/connect-web';
 import { goto } from '$app/navigation';
 import { AccountService } from './gen/mailgate/v1/account_pb.js';
 import { AuditService } from './gen/mailgate/v1/audit_pb.js';
+import { ReportService } from './gen/mailgate/v1/report_pb.js';
 import { PageService } from './gen/mailgate/v1/page_pb.js';
 import { PushService } from './gen/mailgate/v1/push_pb.js';
 import { DraftService } from './gen/mailgate/v1/draft_pb.js';
@@ -30,6 +31,7 @@ const transport = createConnectTransport({
 
 export const accounts = createClient(AccountService, transport);
 export const mailboxes = createClient(MailboxService, transport);
+export const reports = createClient(ReportService, transport);
 export const pages = createClient(PageService, transport);
 export const push = createClient(PushService, transport);
 export const drafts = createClient(DraftService, transport);
