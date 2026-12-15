@@ -35,7 +35,7 @@ on the mail accounts that user allowed it, never on anybody else's.
 
 ### User Story 1 - Connect a mailbox and let an agent read it (Priority: P1)
 
-Jean signs in to mailgate, adds the mailbox `jean@jeanavril.com` with host,
+Jean signs in to mailgate, adds the mailbox `jean@example.com` with host,
 port and an app password, and mailgate checks that it can log in. He then adds
 mailgate as a custom connector in claude.ai, signs in when claude.ai asks,
 and agrees that the connector may use this mailbox. In a chat he asks

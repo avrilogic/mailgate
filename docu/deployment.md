@@ -1,26 +1,57 @@
 # Deployment
 
-Planned, not done yet: one container on `public` through edgegate,
-PostgreSQL next to it, public under a `jeanavril.com` name through the horus
-relay, because claude.ai calls the connector from Anthropic's servers.
-Playbooks: `E:\code\context\playbooks\neues-repo.md`,
-`ci-und-image.md`, `edgegate-deployment.md`.
+Jean's installation runs on the machine `public`, managed by edgegate, since
+2026-12-15.
 
-## What the container needs
+| Address | Who |
+|---|---|
+| <https://mailgate.jeanavril.com> | everybody (claude.ai calls the connector from the internet), through the horus relay |
+| <https://mailgate.public.mgmt> | LAN and VPN |
 
-- `MAILGATE_DATABASE_URL`, `MAILGATE_PUBLIC_URL`, `MAILGATE_TRUST_PROXY=true`.
-- Files, mounted read-only: the secret key (`MAILGATE_SECRET_KEY_FILE`),
-  the VAPID keys (`MAILGATE_VAPID_KEY_FILE`), optionally the Google client
-  secret.
-- Outgoing: the mail servers (993, 465, 587), Google, the browsers' push
-  services, `autoconfig.thunderbird.net`.
+```mermaid
+flowchart LR
+  push["git push master"] --> image["Gitea Actions image.yml<br/>mailgate:sha-&lt;commit&gt;"]
+  image -- "package event, hook 15" --> eg["edgegate<br/>deployment mailgate"]
+  eg -- "start beside the old one,<br/>switch when healthy" --> app["container mailgate-v&lt;n&gt;<br/>port 8840"]
+  app -- "network edgegate" --> db[("stack mailgate-db<br/>mailgate-db-postgres-1")]
+  cfg["config mailgate<br/>/etc/edgegate-config/mailgate.env"] --> app
+  user["people, agents"] -- "https://mailgate.jeanavril.com" --> horus["horus"] --> eg
+```
 
-## First start
+## edgegate objects
 
-1. Create the database and its user, set `MAILGATE_DATABASE_URL`.
-2. Make the secret key and the VAPID keys once and keep copies; without the
-   secret key every app password must be entered again.
-3. Start the image; it migrates by itself.
-4. `docker exec <container> /mailgate create-admin --email … --name …`, sign
-   in and change the password.
-5. Invite people under **Accounts → Invitations**.
+| Object | Name | Id |
+|---|---|---|
+| Service, configuration | `mailgate` | `svc_fpurtmxthm33k6oy`, `cfg_yznvd2woflmztz5g` |
+| Deployment, container | `mailgate` | `dep_fkz6p22utximbufe` |
+| Deployment, compose stack | `mailgate-db` | (PostgreSQL 19) |
+| Host, public and LAN | `mailgate.jeanavril.com` | `host_qomas2sccmqv2ykd` |
+| Gitea webhook (package events) | jean/mailgate hook 15 | → `/api/hooks/deployments/dep_fkz6p22utximbufe` |
+
+Plain settings are in the deployment (`container.env`): `MAILGATE_PUBLIC_URL`,
+`MAILGATE_TRUST_PROXY=true`, `MAILGATE_VAPID_SUBJECT`, `TZ`. Secrets come from
+the configuration as `/etc/edgegate-config/mailgate.env`:
+
+| Field | Variable | Copy for Claude sessions |
+|---|---|---|
+| `mailgate.database_url` | `MAILGATE_DATABASE_URL` | password: `claude-secrets/mailgate-db-password` |
+| `mailgate.secret_key` | `MAILGATE_SECRET_KEY` | `claude-secrets/mailgate-secret-key` |
+| `mailgate.vapid_keys` | `MAILGATE_VAPID_KEYS` | `claude-secrets/mailgate-vapid-keys` |
+| `mailgate.postgate_key` | `MAILGATE_POSTGATE_KEY` | not set yet |
+
+Change a secret: `ConfigService/SetConfigValues` (through a secret slot),
+`ReleaseConfig`, then `DeploymentService/Deploy` with the running image.
+
+## First admin
+
+```sh
+ssh -t jean@public.mgmt 'docker exec (docker ps -q -f name=^mailgate-v) /mailgate create-admin --email <address> --name Jean'
+```
+
+(fish on `public`, hence `( … )`.)
+
+## Not set up yet
+
+- A backup job for the volume `mailgate-db_postgres-data` (like katalab).
+- `MAILGATE_PAGES_DIR` with Jean's imprint and privacy policy.
+- Google sign-in (an own OAuth client) and the postgate key.

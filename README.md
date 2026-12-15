@@ -48,3 +48,8 @@ and the backend next to it: [docu/development.md](docu/development.md).
 
 You sign in to mailgate, choose the mailboxes the agent may use, and see it
 under **Agents**, where you can change or revoke it.
+
+## License
+
+[AGPL-3.0](LICENSE). You may run, change and share mailgate; if you offer a
+changed version as a service to others, share your changes with its users.
