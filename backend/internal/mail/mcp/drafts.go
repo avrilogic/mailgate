@@ -43,7 +43,7 @@ func registerDrafts(s *mcp.Server, t tools) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "send_draft",
 		Description: "Ask for a draft to be sent, with the version from the last answer. On send level approve the owner gets it for approval and the answer is state waiting: tell the user, and check later with get_draft. " +
-			"On allowlist it goes out at once if every recipient is on the list. On read or drafts it is refused.",
+			"On allowlist it goes out at once if every recipient is on the list; on direct it goes out at once. Past the mailbox's daily limit it waits for approval instead. On read or drafts it is refused.",
 	}, t.sendDraft)
 }
 

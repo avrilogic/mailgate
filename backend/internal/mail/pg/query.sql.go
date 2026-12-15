@@ -92,7 +92,7 @@ func (q *Queries) GetDraft(ctx context.Context, arg GetDraftParams) (Draft, erro
 }
 
 const getMailbox = `-- name: GetMailbox :one
-SELECT id, account_id, version, name, address, username, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, secret, send_level, allowlist, sent_copy, drafts_folder, sent_folder, checked_at, check_error, created_at, updated_at FROM mailboxes WHERE id = $1 AND account_id = $2
+SELECT id, account_id, version, name, address, username, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, secret, send_level, allowlist, sent_copy, drafts_folder, sent_folder, checked_at, check_error, created_at, updated_at, daily_limit FROM mailboxes WHERE id = $1 AND account_id = $2
 `
 
 type GetMailboxParams struct {
@@ -126,6 +126,7 @@ func (q *Queries) GetMailbox(ctx context.Context, arg GetMailboxParams) (Mailbox
 		&i.CheckError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DailyLimit,
 	)
 	return i, err
 }
@@ -200,8 +201,8 @@ const insertMailbox = `-- name: InsertMailbox :exec
 INSERT INTO mailboxes (id, account_id, version, name, address, username,
     imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security,
     secret, send_level, allowlist, sent_copy, drafts_folder, sent_folder,
-    checked_at, check_error, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+    checked_at, check_error, created_at, updated_at, daily_limit)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
 `
 
 type InsertMailboxParams struct {
@@ -227,6 +228,7 @@ type InsertMailboxParams struct {
 	CheckError   string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	DailyLimit   int32
 }
 
 func (q *Queries) InsertMailbox(ctx context.Context, arg InsertMailboxParams) error {
@@ -253,6 +255,7 @@ func (q *Queries) InsertMailbox(ctx context.Context, arg InsertMailboxParams) er
 		arg.CheckError,
 		arg.CreatedAt,
 		arg.UpdatedAt,
+		arg.DailyLimit,
 	)
 	return err
 }
@@ -329,7 +332,7 @@ func (q *Queries) ListDrafts(ctx context.Context, arg ListDraftsParams) ([]Draft
 }
 
 const listMailboxes = `-- name: ListMailboxes :many
-SELECT id, account_id, version, name, address, username, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, secret, send_level, allowlist, sent_copy, drafts_folder, sent_folder, checked_at, check_error, created_at, updated_at FROM mailboxes WHERE account_id = $1 ORDER BY lower(name), id
+SELECT id, account_id, version, name, address, username, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, secret, send_level, allowlist, sent_copy, drafts_folder, sent_folder, checked_at, check_error, created_at, updated_at, daily_limit FROM mailboxes WHERE account_id = $1 ORDER BY lower(name), id
 `
 
 func (q *Queries) ListMailboxes(ctx context.Context, accountID uuid.UUID) ([]Mailbox, error) {
@@ -364,6 +367,7 @@ func (q *Queries) ListMailboxes(ctx context.Context, accountID uuid.UUID) ([]Mai
 			&i.CheckError,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DailyLimit,
 		); err != nil {
 			return nil, err
 		}
@@ -467,9 +471,9 @@ UPDATE mailboxes SET version = version + 1, name = $1, address = $2, username = 
     smtp_host = $7, smtp_port = $8, smtp_security = $9,
     secret = $10, send_level = $11, allowlist = $12, sent_copy = $13,
     drafts_folder = $14, sent_folder = $15,
-    checked_at = $16, check_error = $17, updated_at = $18
-WHERE id = $19 AND account_id = $20 AND version = $21
-RETURNING id, account_id, version, name, address, username, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, secret, send_level, allowlist, sent_copy, drafts_folder, sent_folder, checked_at, check_error, created_at, updated_at
+    checked_at = $16, check_error = $17, updated_at = $18, daily_limit = $19
+WHERE id = $20 AND account_id = $21 AND version = $22
+RETURNING id, account_id, version, name, address, username, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, secret, send_level, allowlist, sent_copy, drafts_folder, sent_folder, checked_at, check_error, created_at, updated_at, daily_limit
 `
 
 type SaveMailboxParams struct {
@@ -491,6 +495,7 @@ type SaveMailboxParams struct {
 	CheckedAt    *time.Time
 	CheckError   string
 	UpdatedAt    time.Time
+	DailyLimit   int32
 	ID           uuid.UUID
 	AccountID    uuid.UUID
 	Version      int64
@@ -517,6 +522,7 @@ func (q *Queries) SaveMailbox(ctx context.Context, arg SaveMailboxParams) (Mailb
 		arg.CheckedAt,
 		arg.CheckError,
 		arg.UpdatedAt,
+		arg.DailyLimit,
 		arg.ID,
 		arg.AccountID,
 		arg.Version,
@@ -545,6 +551,26 @@ func (q *Queries) SaveMailbox(ctx context.Context, arg SaveMailboxParams) (Mailb
 		&i.CheckError,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DailyLimit,
 	)
 	return i, err
+}
+
+const sentWithoutApproval = `-- name: SentWithoutApproval :one
+SELECT count(*) FROM drafts
+WHERE account_id = $1 AND mailbox_id = $2 AND state = 'sent' AND sent_at >= $3
+    AND decision_note IN ('allowlist', 'direct')
+`
+
+type SentWithoutApprovalParams struct {
+	AccountID uuid.UUID
+	MailboxID uuid.UUID
+	SentAt    *time.Time
+}
+
+func (q *Queries) SentWithoutApproval(ctx context.Context, arg SentWithoutApprovalParams) (int64, error) {
+	row := q.db.QueryRow(ctx, sentWithoutApproval, arg.AccountID, arg.MailboxID, arg.SentAt)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }

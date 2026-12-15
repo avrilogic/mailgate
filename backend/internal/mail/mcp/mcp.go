@@ -23,7 +23,7 @@ func Register(s *mcp.Server, svc *mail.Service) {
 	t := tools{svc}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_mailboxes",
-		Description: "List the mailboxes this connection may use, with their send level (read, drafts, approve, allowlist). Every other tool needs a mailbox_id from here.",
+		Description: "List the mailboxes this connection may use, with their send level (read, drafts, approve, allowlist, direct). Every other tool needs a mailbox_id from here.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, t.listMailboxes)
 	mcp.AddTool(s, &mcp.Tool{
@@ -70,7 +70,7 @@ type MailboxOut struct {
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
 	Address   string   `json:"address"`
-	SendLevel string   `json:"send_level" jsonschema:"read: only reading; drafts: drafts but no sending; approve: send_draft waits for the owner's approval; allowlist: sends directly to listed recipients, others wait for approval"`
+	SendLevel string   `json:"send_level" jsonschema:"read: only reading; drafts: drafts but no sending; approve: send_draft waits for the owner's approval; allowlist: sends directly to listed recipients, others wait for approval; direct: sends directly (a daily limit may make later ones wait)"`
 	Allowlist []string `json:"allowlist,omitempty"`
 }
 

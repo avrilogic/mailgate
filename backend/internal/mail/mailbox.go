@@ -39,9 +39,14 @@ const (
 	// LevelAllowlist: sent directly if every recipient is on the allowlist,
 	// otherwise as LevelApprove.
 	LevelAllowlist Level = "allowlist"
+	// LevelDirect: every draft is sent at once, without approval, up to the
+	// daily limit.
+	LevelDirect Level = "direct"
 )
 
-var levels = []Level{LevelRead, LevelDrafts, LevelApprove, LevelAllowlist}
+var levels = []Level{LevelRead, LevelDrafts, LevelApprove, LevelAllowlist, LevelDirect}
+
+const maxDailyLimit = 1000
 
 // SentCopy says who files a sent message in the Sent folder.
 type SentCopy string
@@ -91,6 +96,9 @@ type Settings struct {
 	// Allowlist holds addresses ("a@example.com") and domains ("@example.com").
 	Allowlist []string
 	SentCopy  SentCopy
+	// DailyLimit caps how many drafts go out without approval in 24 hours
+	// (allowlist and direct); beyond it they wait for the owner. 0: no cap.
+	DailyLimit int
 	// DraftsFolder and SentFolder are found when the mailbox is checked;
 	// the owner may change them.
 	DraftsFolder string
@@ -121,13 +129,16 @@ func (s Settings) clean() (Settings, error) {
 		s.Level = LevelApprove
 	}
 	if !slices.Contains(levels, s.Level) {
-		return s, kernel.Fail(kernel.Invalid, "the send level must be read, drafts, approve or allowlist")
+		return s, kernel.Fail(kernel.Invalid, "the send level must be read, drafts, approve, allowlist or direct")
 	}
 	if s.SentCopy == "" {
 		s.SentCopy = SentAppend
 	}
 	if s.SentCopy != SentAppend && s.SentCopy != SentServer {
 		return s, kernel.Fail(kernel.Invalid, "the sent copy must be append or server")
+	}
+	if s.DailyLimit < 0 || s.DailyLimit > maxDailyLimit {
+		return s, kernel.Fail(kernel.Invalid, "the daily limit must be 0 (none) to %d", maxDailyLimit)
 	}
 	if len(s.Allowlist) > maxAllowlist {
 		return s, kernel.Fail(kernel.Invalid, "the allowlist may have at most %d entries", maxAllowlist)
@@ -281,19 +292,25 @@ type Decision int
 const (
 	// NeedsApproval: the owner must approve it first.
 	NeedsApproval Decision = iota + 1
-	// SendNow: the allowlist covers every recipient.
+	// SendNow: the level lets it go without approval.
 	SendNow
 )
 
-// SendDecision decides about a draft to the given recipients.
-func (m *Mailbox) SendDecision(recipients []string) (Decision, error) {
+// SendDecision decides about a draft to the given recipients. sentToday is
+// how many drafts of this mailbox went out without approval in the last 24
+// hours; at the daily limit everything waits for the owner again.
+func (m *Mailbox) SendDecision(recipients []string, sentToday int) (Decision, error) {
+	direct := false
 	switch m.d.Level {
 	case LevelRead, LevelDrafts:
 		return 0, kernel.Fail(kernel.Forbidden, "mailbox %q allows %s only; the owner can change its send level in mailgate under Mailboxes", m.d.Name, map[Level]string{LevelRead: "reading", LevelDrafts: "drafts"}[m.d.Level])
 	case LevelAllowlist:
-		if len(recipients) > 0 && m.allowed(recipients) {
-			return SendNow, nil
-		}
+		direct = len(recipients) > 0 && m.allowed(recipients)
+	case LevelDirect:
+		direct = len(recipients) > 0
+	}
+	if direct && (m.d.DailyLimit == 0 || sentToday < m.d.DailyLimit) {
+		return SendNow, nil
 	}
 	return NeedsApproval, nil
 }

@@ -40,6 +40,8 @@ enum SendLevel {
   SEND_LEVEL_DRAFTS = 2;
   SEND_LEVEL_APPROVE = 3;
   SEND_LEVEL_ALLOWLIST = 4;
+  // Everything goes out without approval, up to the daily limit.
+  SEND_LEVEL_DIRECT = 5;
 }
 
 enum SentCopy {
@@ -71,6 +73,9 @@ message MailboxSettings {
   // Empty keeps what the check found.
   string drafts_folder = 9;
   string sent_folder = 10;
+  // How many drafts may go out without approval in 24 hours (allowlist and
+  // direct); beyond it they wait. 0: no limit.
+  int32 daily_limit = 11;
 }
 
 message Mailbox {

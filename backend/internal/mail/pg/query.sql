@@ -2,8 +2,8 @@
 INSERT INTO mailboxes (id, account_id, version, name, address, username,
     imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security,
     secret, send_level, allowlist, sent_copy, drafts_folder, sent_folder,
-    checked_at, check_error, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22);
+    checked_at, check_error, created_at, updated_at, daily_limit)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23);
 
 -- name: GetMailbox :one
 SELECT * FROM mailboxes WHERE id = $1 AND account_id = $2;
@@ -15,7 +15,7 @@ UPDATE mailboxes SET version = version + 1, name = @name, address = @address, us
     smtp_host = @smtp_host, smtp_port = @smtp_port, smtp_security = @smtp_security,
     secret = @secret, send_level = @send_level, allowlist = @allowlist, sent_copy = @sent_copy,
     drafts_folder = @drafts_folder, sent_folder = @sent_folder,
-    checked_at = @checked_at, check_error = @check_error, updated_at = @updated_at
+    checked_at = @checked_at, check_error = @check_error, updated_at = @updated_at, daily_limit = @daily_limit
 WHERE id = @id AND account_id = @account_id AND version = @version
 RETURNING *;
 
@@ -56,3 +56,8 @@ WHERE account_id = @account_id
     AND (sqlc.narg('before')::uuid IS NULL OR id < sqlc.narg('before'))
 ORDER BY id DESC
 LIMIT @page_size;
+
+-- name: SentWithoutApproval :one
+SELECT count(*) FROM drafts
+WHERE account_id = $1 AND mailbox_id = $2 AND state = 'sent' AND sent_at >= $3
+    AND decision_note IN ('allowlist', 'direct');

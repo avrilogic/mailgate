@@ -72,7 +72,7 @@ func TestTransitions(t *testing.T) {
 	}{
 		"edit": {func(d *Draft) error { return d.Edit(m, Content{To: []string{"b@x.test"}, Text: "new"}, later) },
 			map[DraftState]DraftState{StateDraft: StateDraft, StateWaiting: StateDraft, StateApproved: StateDraft, StateRejected: StateDraft, StateFailed: StateDraft}},
-		"request": {func(d *Draft) error { _, err := d.RequestSend(m, later); return err },
+		"request": {func(d *Draft) error { _, err := d.RequestSend(m, 0, later); return err },
 			map[DraftState]DraftState{StateDraft: StateWaiting}},
 		"approve": {func(d *Draft) error { return d.Approve(later) },
 			map[DraftState]DraftState{StateWaiting: StateApproved}},
@@ -107,7 +107,7 @@ func TestTransitions(t *testing.T) {
 func TestEditWithdrawsApproval(t *testing.T) {
 	m := box(t, LevelApprove)
 	d := draftIn(t, m, StateDraft)
-	if dec, err := d.RequestSend(m, now); err != nil || dec != NeedsApproval {
+	if dec, err := d.RequestSend(m, 0, now); err != nil || dec != NeedsApproval {
 		t.Fatal(dec, err)
 	}
 	if err := d.Edit(m, Content{To: []string{"x@y.test"}, Text: "changed"}, now); err != nil {
@@ -141,16 +141,30 @@ func TestRequestByLevel(t *testing.T) {
 	for level, want := range map[Level]DraftState{LevelApprove: StateWaiting, LevelAllowlist: StateApproved} {
 		m := box(t, level, "@friends.test")
 		d := draftIn(t, m, StateDraft)
-		if _, err := d.RequestSend(m, now); err != nil || d.Data().State != want {
+		if _, err := d.RequestSend(m, 0, now); err != nil || d.Data().State != want {
 			t.Errorf("%s: %s %v", level, d.Data().State, err)
 		}
 	}
+	// Direct: everything goes, until the daily limit.
+	d := box(t, LevelDirect)
+	s := settings()
+	s.Level, s.DailyLimit = LevelDirect, 2
+	if err := d.Change(s, nil, now); err != nil {
+		t.Fatal(err)
+	}
+	if dec, _ := draftIn(t, d, StateDraft).RequestSend(d, 1, now); dec != SendNow {
+		t.Errorf("direct under the limit: %v", dec)
+	}
+	x := draftIn(t, d, StateDraft)
+	if dec, _ := x.RequestSend(d, 2, now); dec != NeedsApproval || x.Data().State != StateWaiting {
+		t.Errorf("direct at the limit must wait: %v %s", dec, x.Data().State)
+	}
 	m := box(t, LevelDrafts)
-	if _, err := draftIn(t, m, StateDraft).RequestSend(m, now); !kernel.Is(err, kernel.Forbidden) {
+	if _, err := draftIn(t, m, StateDraft).RequestSend(m, 0, now); !kernel.Is(err, kernel.Forbidden) {
 		t.Errorf("drafts level: %v", err)
 	}
 	empty, _ := NewDraft(uuid.NewV7(), box(t, LevelApprove), agent, Content{Text: "x"}, Reply{}, now)
-	if _, err := empty.RequestSend(box(t, LevelApprove), now); !kernel.Is(err, kernel.Invalid) {
+	if _, err := empty.RequestSend(box(t, LevelApprove), 0, now); !kernel.Is(err, kernel.Invalid) {
 		t.Errorf("no recipient: %v", err)
 	}
 }

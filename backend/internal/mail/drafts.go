@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"time"
 	"uuid"
 
 	"mailgate/internal/kernel"
@@ -196,7 +197,11 @@ func (s *Service) SendDraft(ctx context.Context, actor kernel.Actor, id uuid.UUI
 	if err != nil {
 		return d, err
 	}
-	decision, err := d.RequestSend(m, s.Now())
+	sentToday, err := s.Drafts.SentWithoutApproval(ctx, actor, m.d.ID, s.Now().Add(-24*time.Hour))
+	if err != nil {
+		return d, err
+	}
+	decision, err := d.RequestSend(m, sentToday, s.Now())
 	if err != nil {
 		return d, err
 	}

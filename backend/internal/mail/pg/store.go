@@ -44,7 +44,7 @@ func restore(r Mailbox) *mail.Mailbox {
 			Name: r.Name, Address: r.Address, Username: r.Username,
 			IMAP:  mail.Server{Host: r.IMAPHost, Port: int(r.IMAPPort), Security: r.IMAPSecurity},
 			SMTP:  mail.Server{Host: r.SMTPHost, Port: int(r.SMTPPort), Security: r.SMTPSecurity},
-			Level: r.SendLevel, Allowlist: r.Allowlist, SentCopy: r.SentCopy,
+			Level: r.SendLevel, Allowlist: r.Allowlist, SentCopy: r.SentCopy, DailyLimit: int(r.DailyLimit),
 			DraftsFolder: r.DraftsFolder, SentFolder: r.SentFolder,
 		},
 		Secret: r.Secret, CheckedAt: orZero(r.CheckedAt), CheckError: r.CheckError,
@@ -67,6 +67,7 @@ func (s Store) InsertMailbox(ctx context.Context, m *mail.Mailbox) error {
 		Secret: d.Secret, SendLevel: d.Level, Allowlist: nonNil(d.Allowlist), SentCopy: d.SentCopy,
 		DraftsFolder: d.DraftsFolder, SentFolder: d.SentFolder,
 		CheckedAt: orNull(d.CheckedAt), CheckError: d.CheckError, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt,
+		DailyLimit: int32(d.DailyLimit),
 	})
 }
 
@@ -99,6 +100,7 @@ func (s Store) SaveMailbox(ctx context.Context, actor kernel.Actor, m *mail.Mail
 		Secret: d.Secret, SendLevel: d.Level, Allowlist: nonNil(d.Allowlist), SentCopy: d.SentCopy,
 		DraftsFolder: d.DraftsFolder, SentFolder: d.SentFolder,
 		CheckedAt: orNull(d.CheckedAt), CheckError: d.CheckError, UpdatedAt: d.UpdatedAt,
+		DailyLimit: int32(d.DailyLimit),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, changed()

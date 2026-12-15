@@ -19,6 +19,7 @@ var securities = map[mail.Security]pb.Security{mail.TLS: pb.Security_SECURITY_TL
 var levels = map[mail.Level]pb.SendLevel{
 	mail.LevelRead: pb.SendLevel_SEND_LEVEL_READ, mail.LevelDrafts: pb.SendLevel_SEND_LEVEL_DRAFTS,
 	mail.LevelApprove: pb.SendLevel_SEND_LEVEL_APPROVE, mail.LevelAllowlist: pb.SendLevel_SEND_LEVEL_ALLOWLIST,
+	mail.LevelDirect: pb.SendLevel_SEND_LEVEL_DIRECT,
 }
 
 var copies = map[mail.SentCopy]pb.SentCopy{mail.SentAppend: pb.SentCopy_SENT_COPY_APPEND, mail.SentServer: pb.SentCopy_SENT_COPY_SERVER}
@@ -54,7 +55,7 @@ func settings(s *pb.MailboxSettings) (mail.Settings, error) {
 		Name: s.Name, Address: s.Address, Username: s.Username,
 		IMAP: server(s.Imap), SMTP: server(s.Smtp),
 		Level: back(levels, s.SendLevel), Allowlist: s.Allowlist, SentCopy: back(copies, s.SentCopy),
-		DraftsFolder: s.DraftsFolder, SentFolder: s.SentFolder,
+		DraftsFolder: s.DraftsFolder, SentFolder: s.SentFolder, DailyLimit: int(s.DailyLimit),
 	}, nil
 }
 
@@ -66,7 +67,7 @@ func toProto(m *mail.Mailbox) *pb.Mailbox {
 			Name: d.Name, Address: d.Address, Username: d.Username,
 			Imap: toServer(d.IMAP), Smtp: toServer(d.SMTP),
 			SendLevel: levels[d.Level], Allowlist: d.Allowlist, SentCopy: copies[d.SentCopy],
-			DraftsFolder: d.DraftsFolder, SentFolder: d.SentFolder,
+			DraftsFolder: d.DraftsFolder, SentFolder: d.SentFolder, DailyLimit: int32(d.DailyLimit),
 		},
 		CheckedAt: rpcx.Time(d.CheckedAt), CheckError: d.CheckError,
 		CreatedAt: rpcx.Time(d.CreatedAt), UpdatedAt: rpcx.Time(d.UpdatedAt),

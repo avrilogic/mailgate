@@ -62,4 +62,5 @@ type Mailbox struct {
 	CheckError   string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	DailyLimit   int32
 }

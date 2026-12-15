@@ -41,6 +41,7 @@ func TestSettingsRefused(t *testing.T) {
 		"bad port":       func(s *Settings) { s.SMTP.Port = 0 },
 		"bad security":   func(s *Settings) { s.IMAP.Security = "plain" },
 		"bad level":      func(s *Settings) { s.Level = "everything" },
+		"bad limit":      func(s *Settings) { s.DailyLimit = -1 },
 		"bad domain":     func(s *Settings) { s.Allowlist = []string{"@x"} },
 		"bad entry":      func(s *Settings) { s.Allowlist = []string{"not an address"} },
 	} {
@@ -64,6 +65,7 @@ func TestSendDecision(t *testing.T) {
 		LevelDrafts:    {"anna@friends.test": 0},
 		LevelApprove:   {"anna@friends.test": NeedsApproval},
 		LevelAllowlist: {"anna@friends.test": SendNow, "MOM@family.test": SendNow, "boss@work.test": NeedsApproval, "": NeedsApproval},
+		LevelDirect:    {"anna@friends.test": SendNow, "boss@work.test": SendNow, "": NeedsApproval},
 	} {
 		s.Level = level
 		if err := m.Change(s, nil, now); err != nil {
@@ -74,7 +76,7 @@ func TestSendDecision(t *testing.T) {
 			if to != "" {
 				rcpts = []string{to}
 			}
-			got, err := m.SendDecision(rcpts)
+			got, err := m.SendDecision(rcpts, 0)
 			if w == 0 && !kernel.Is(err, kernel.Forbidden) || w != 0 && (err != nil || got != w) {
 				t.Errorf("%s to %q: %v %v, want %v", level, to, got, err, w)
 			}
@@ -88,7 +90,7 @@ func TestSendDecision(t *testing.T) {
 	if err := m.Change(s, nil, now); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := m.SendDecision([]string{"anna@friends.test", "boss@work.test"}); got != NeedsApproval {
+	if got, _ := m.SendDecision([]string{"anna@friends.test", "boss@work.test"}, 0); got != NeedsApproval {
 		t.Errorf("mixed recipients: %v", got)
 	}
 }

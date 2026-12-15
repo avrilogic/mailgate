@@ -18,6 +18,21 @@ func count(t *testing.T, w *world, folder string) uint32 {
 	return *st.NumMessages
 }
 
+func (p *person) levelLimit(id, level string, limit int) {
+	p.w.t.Helper()
+	var got struct {
+		Mailbox struct {
+			Version  string
+			Settings map[string]any
+		}
+	}
+	p.must("MailboxService/GetMailbox", map[string]any{"id": id}, &got)
+	s := got.Mailbox.Settings
+	s["sendLevel"] = level
+	s["dailyLimit"] = limit
+	p.must("MailboxService/UpdateMailbox", map[string]any{"id": id, "version": got.Mailbox.Version, "settings": s}, nil)
+}
+
 func (p *person) level(id, level string, allow ...string) {
 	p.w.t.Helper()
 	var got struct {
@@ -166,6 +181,19 @@ func TestSendLevels(t *testing.T) {
 	jean.must("DraftService/RetryDraft", map[string]any{"id": c.ID, "version": jean.draft(c.ID).Version}, &retried)
 	if retried.Draft.State != "DRAFT_STATE_FAILED" {
 		t.Errorf("retry by the owner: %+v", retried.Draft)
+	}
+	// Direct with a daily limit of 2: the third waits (the allowlist send
+	// above counts too).
+	jean.levelLimit(box, "SEND_LEVEL_DIRECT", 2)
+	e, _ := draftOf(t, s, "create_draft", map[string]any{"mailbox_id": box, "to": []string{"x@any.test"}, "subject": "Hi", "text": "x"})
+	e, _ = draftOf(t, s, "send_draft", map[string]any{"draft_id": e.ID, "version": e.Version})
+	if e.State != "sent" {
+		t.Errorf("direct: %+v", e)
+	}
+	f, _ := draftOf(t, s, "create_draft", map[string]any{"mailbox_id": box, "to": []string{"y@any.test"}, "subject": "Hi", "text": "x"})
+	f, _ = draftOf(t, s, "send_draft", map[string]any{"draft_id": f.ID, "version": f.Version})
+	if f.State != "waiting" {
+		t.Errorf("direct over the daily limit must wait: %+v", f)
 	}
 	// Drafts level: drafts yes, sending no.
 	jean.level(box, "SEND_LEVEL_DRAFTS")

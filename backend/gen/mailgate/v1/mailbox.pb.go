@@ -82,6 +82,8 @@ const (
 	SendLevel_SEND_LEVEL_DRAFTS      SendLevel = 2
 	SendLevel_SEND_LEVEL_APPROVE     SendLevel = 3
 	SendLevel_SEND_LEVEL_ALLOWLIST   SendLevel = 4
+	// Everything goes out without approval, up to the daily limit.
+	SendLevel_SEND_LEVEL_DIRECT SendLevel = 5
 )
 
 // Enum value maps for SendLevel.
@@ -92,6 +94,7 @@ var (
 		2: "SEND_LEVEL_DRAFTS",
 		3: "SEND_LEVEL_APPROVE",
 		4: "SEND_LEVEL_ALLOWLIST",
+		5: "SEND_LEVEL_DIRECT",
 	}
 	SendLevel_value = map[string]int32{
 		"SEND_LEVEL_UNSPECIFIED": 0,
@@ -99,6 +102,7 @@ var (
 		"SEND_LEVEL_DRAFTS":      2,
 		"SEND_LEVEL_APPROVE":     3,
 		"SEND_LEVEL_ALLOWLIST":   4,
+		"SEND_LEVEL_DIRECT":      5,
 	}
 )
 
@@ -254,8 +258,11 @@ type MailboxSettings struct {
 	Allowlist []string `protobuf:"bytes,7,rep,name=allowlist,proto3" json:"allowlist,omitempty"`
 	SentCopy  SentCopy `protobuf:"varint,8,opt,name=sent_copy,json=sentCopy,proto3,enum=mailgate.v1.SentCopy" json:"sent_copy,omitempty"`
 	// Empty keeps what the check found.
-	DraftsFolder  string `protobuf:"bytes,9,opt,name=drafts_folder,json=draftsFolder,proto3" json:"drafts_folder,omitempty"`
-	SentFolder    string `protobuf:"bytes,10,opt,name=sent_folder,json=sentFolder,proto3" json:"sent_folder,omitempty"`
+	DraftsFolder string `protobuf:"bytes,9,opt,name=drafts_folder,json=draftsFolder,proto3" json:"drafts_folder,omitempty"`
+	SentFolder   string `protobuf:"bytes,10,opt,name=sent_folder,json=sentFolder,proto3" json:"sent_folder,omitempty"`
+	// How many drafts may go out without approval in 24 hours (allowlist and
+	// direct); beyond it they wait. 0: no limit.
+	DailyLimit    int32 `protobuf:"varint,11,opt,name=daily_limit,json=dailyLimit,proto3" json:"daily_limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -358,6 +365,13 @@ func (x *MailboxSettings) GetSentFolder() string {
 		return x.SentFolder
 	}
 	return ""
+}
+
+func (x *MailboxSettings) GetDailyLimit() int32 {
+	if x != nil {
+		return x.DailyLimit
+	}
+	return 0
 }
 
 type Mailbox struct {
@@ -1158,7 +1172,7 @@ const file_mailgate_v1_mailbox_proto_rawDesc = "" +
 	"\x06Server\x12\x12\n" +
 	"\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\x05R\x04port\x121\n" +
-	"\bsecurity\x18\x03 \x01(\x0e2\x15.mailgate.v1.SecurityR\bsecurity\"\xfc\x02\n" +
+	"\bsecurity\x18\x03 \x01(\x0e2\x15.mailgate.v1.SecurityR\bsecurity\"\x9d\x03\n" +
 	"\x0fMailboxSettings\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aaddress\x18\x02 \x01(\tR\aaddress\x12\x1a\n" +
@@ -1172,7 +1186,9 @@ const file_mailgate_v1_mailbox_proto_rawDesc = "" +
 	"\rdrafts_folder\x18\t \x01(\tR\fdraftsFolder\x12\x1f\n" +
 	"\vsent_folder\x18\n" +
 	" \x01(\tR\n" +
-	"sentFolder\"\xbf\x02\n" +
+	"sentFolder\x12\x1f\n" +
+	"\vdaily_limit\x18\v \x01(\x05R\n" +
+	"dailyLimit\"\xbf\x02\n" +
 	"\aMailbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x128\n" +
@@ -1227,13 +1243,14 @@ const file_mailgate_v1_mailbox_proto_rawDesc = "" +
 	"\bSecurity\x12\x18\n" +
 	"\x14SECURITY_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSECURITY_TLS\x10\x01\x12\x15\n" +
-	"\x11SECURITY_STARTTLS\x10\x02*\x85\x01\n" +
+	"\x11SECURITY_STARTTLS\x10\x02*\x9c\x01\n" +
 	"\tSendLevel\x12\x1a\n" +
 	"\x16SEND_LEVEL_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSEND_LEVEL_READ\x10\x01\x12\x15\n" +
 	"\x11SEND_LEVEL_DRAFTS\x10\x02\x12\x16\n" +
 	"\x12SEND_LEVEL_APPROVE\x10\x03\x12\x18\n" +
-	"\x14SEND_LEVEL_ALLOWLIST\x10\x04*Q\n" +
+	"\x14SEND_LEVEL_ALLOWLIST\x10\x04\x12\x15\n" +
+	"\x11SEND_LEVEL_DIRECT\x10\x05*Q\n" +
 	"\bSentCopy\x12\x19\n" +
 	"\x15SENT_COPY_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10SENT_COPY_APPEND\x10\x01\x12\x14\n" +

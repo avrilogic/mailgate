@@ -9,7 +9,8 @@ Claude Code.
 - **Read:** folders, search, messages with attachment lists.
 - **Write:** drafts, also filed in the mailbox's Drafts folder.
 - **Send, guarded:** per mailbox *read only*, *drafts*, *send after
-  approval* or *allowlist*. Approval in the web app or from a push
+  approval*, *allowlist* or *send directly*, with a daily limit for sends
+  without approval. Approval in the web app or from a push
   notification; what you approve is exactly what is sent.
 - **Record:** every agent action in the activity log.
 - **People:** sign-in with password or Google, sign-up by invitation.

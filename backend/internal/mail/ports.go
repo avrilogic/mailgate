@@ -26,6 +26,9 @@ type Drafts interface {
 	GetDraft(ctx context.Context, actor kernel.Actor, id uuid.UUID) (*Draft, error)
 	SaveDraft(ctx context.Context, actor kernel.Actor, d *Draft) (*Draft, error)
 	DeleteDraft(ctx context.Context, actor kernel.Actor, d *Draft) error
+	// SentWithoutApproval counts the mailbox's drafts sent since then that
+	// needed no approval (allowlist or direct).
+	SentWithoutApproval(ctx context.Context, actor kernel.Actor, mailbox uuid.UUID, since time.Time) (int, error)
 	// ListDrafts is a read model: newest first.
 	ListDrafts(ctx context.Context, actor kernel.Actor, f DraftFilter) ([]*Draft, error)
 }

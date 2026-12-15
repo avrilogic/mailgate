@@ -216,6 +216,13 @@
 					<p class="text-sm text-muted-foreground">One address or @domain per line.</p>
 				</div>
 			{/if}
+			{#if form.level === SendLevel.ALLOWLIST || form.level === SendLevel.DIRECT}
+				<div class="grid max-w-xs gap-2">
+					<Label for="daily-limit">At most this many without approval per 24 hours</Label>
+					<Input id="daily-limit" type="number" min={0} max={1000} bind:value={form.dailyLimit} />
+					<p class="text-sm text-muted-foreground">0: no limit. Beyond it, drafts wait for you again.</p>
+				</div>
+			{/if}
 		</Card.Content>
 	</Card.Root>
 

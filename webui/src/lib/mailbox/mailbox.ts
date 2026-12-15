@@ -9,7 +9,8 @@ export const levels: { value: SendLevel; label: string; text: string }[] = [
 		value: SendLevel.ALLOWLIST,
 		label: 'Allowlist',
 		text: 'Mail to the addresses below goes out directly; anything else waits for your approval.'
-	}
+	},
+	{ value: SendLevel.DIRECT, label: 'Send directly', text: 'Agents send without asking. Use the daily limit as an emergency brake.' }
 ];
 
 export function level(v: SendLevel) {
@@ -32,6 +33,7 @@ export type Form = {
 	sentCopy: SentCopy;
 	draftsFolder: string;
 	sentFolder: string;
+	dailyLimit: number;
 	password: string;
 };
 
@@ -51,6 +53,7 @@ export function emptyForm(): Form {
 		sentCopy: SentCopy.APPEND,
 		draftsFolder: '',
 		sentFolder: '',
+		dailyLimit: 20,
 		password: ''
 	};
 }
@@ -73,7 +76,8 @@ export function fromSettings(s: MailboxSettings | undefined): Form {
 		allowlist: s.allowlist.join('\n'),
 		sentCopy: s.sentCopy,
 		draftsFolder: s.draftsFolder,
-		sentFolder: s.sentFolder
+		sentFolder: s.sentFolder,
+		dailyLimit: s.dailyLimit
 	};
 }
 
@@ -91,7 +95,8 @@ export function toSettings(f: Form) {
 			.filter(Boolean),
 		sentCopy: f.sentCopy,
 		draftsFolder: f.draftsFolder,
-		sentFolder: f.sentFolder
+		sentFolder: f.sentFolder,
+		dailyLimit: Number(f.dailyLimit) || 0
 	};
 }
 

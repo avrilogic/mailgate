@@ -3,6 +3,7 @@ package pg
 import (
 	"context"
 	"errors"
+	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -107,6 +108,12 @@ func (s Drafts) DeleteDraft(ctx context.Context, actor kernel.Actor, x *mail.Dra
 		return draftChanged()
 	}
 	return err
+}
+
+// SentWithoutApproval counts the mailbox's sends without approval since then.
+func (s Drafts) SentWithoutApproval(ctx context.Context, actor kernel.Actor, mailbox uuid.UUID, since time.Time) (int, error) {
+	n, err := s.q.SentWithoutApproval(ctx, SentWithoutApprovalParams{AccountID: actor.ID, MailboxID: mailbox, SentAt: &since})
+	return int(n), err
 }
 
 // ListDrafts reads a page of the actor's drafts, newest first.

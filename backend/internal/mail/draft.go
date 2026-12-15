@@ -204,7 +204,7 @@ func (x *Draft) Edit(m *Mailbox, c Content, now time.Time) error {
 
 // RequestSend asks for the draft to be sent. The mailbox decides whether
 // the owner must approve it first.
-func (x *Draft) RequestSend(m *Mailbox, now time.Time) (Decision, error) {
+func (x *Draft) RequestSend(m *Mailbox, sentToday int, now time.Time) (Decision, error) {
 	if x.d.State != StateDraft {
 		return 0, kernel.Fail(kernel.Precondition, "only a draft can be sent; this one is %s", x.d.State)
 	}
@@ -214,13 +214,13 @@ func (x *Draft) RequestSend(m *Mailbox, now time.Time) (Decision, error) {
 	if strings.TrimSpace(x.d.Subject) == "" && strings.TrimSpace(x.d.Text) == "" {
 		return 0, kernel.Fail(kernel.Invalid, "the draft has neither subject nor text")
 	}
-	decision, err := m.SendDecision(x.d.Recipients())
+	decision, err := m.SendDecision(x.d.Recipients(), sentToday)
 	if err != nil {
 		return 0, err
 	}
 	x.d.UpdatedAt = now
 	if decision == SendNow {
-		x.d.State, x.d.DecidedAt, x.d.DecisionNote = StateApproved, now, "allowlist"
+		x.d.State, x.d.DecidedAt, x.d.DecisionNote = StateApproved, now, string(m.d.Level)
 	} else {
 		x.d.State = StateWaiting
 	}
