@@ -17,7 +17,7 @@ the start instead of being ignored.
 | `MAILGATE_OPEN_SIGNUP` | `false` | anybody may sign up; otherwise only with an invitation |
 | `MAILGATE_GOOGLE_CLIENT_ID` | empty | turns on Google sign-in, with the next one |
 | `MAILGATE_GOOGLE_CLIENT_SECRET` / `_FILE` | empty | the OAuth client secret. Redirect URI in the Google console: `<public url>/auth/google/callback` |
-| `MAILGATE_VAPID_KEYS` / `_FILE` | empty | turns on push notifications: private and public key separated by white space, as `mailgate vapid-keys` prints them |
+| `MAILGATE_VAPID_KEYS` / `_FILE` | empty | turns on push notifications: private and public key separated by white space or a comma, as `mailgate vapid-keys` prints them |
 | `MAILGATE_VAPID_SUBJECT` | the public URL | contact for the push services, `mailto:` or `https:` |
 | `MAILGATE_POSTGATE_URL` | empty | a postgate that takes reports (bugs, ideas, questions) from the web app's "Report a problem", with the next one |
 | `MAILGATE_POSTGATE_KEY` / `_FILE` | empty | the tool's API key (`pgk_…`) of that postgate |

@@ -29,11 +29,13 @@ type Sender struct {
 var _ push.Sender = (*Sender)(nil)
 
 // FromKeys reads what Generate wrote: the private key, then the public key,
-// separated by white space.
+// separated by white space or a comma (env files).
 func FromKeys(b []byte, subject string, transport http.RoundTripper) (*Sender, error) {
-	lines := strings.Fields(string(b))
+	lines := strings.FieldsFunc(strings.Trim(strings.TrimSpace(string(b)), `"'`), func(r rune) bool {
+		return r == ',' || r == ' ' || r == '\n' || r == '\r' || r == '\t'
+	})
 	if len(lines) != 2 {
-		return nil, errors.New("the VAPID key file must hold the private and the public key on two lines; make it with `mailgate vapid-keys`")
+		return nil, errors.New("the VAPID key file must hold the private and the public key, separated by white space or a comma; make it with `mailgate vapid-keys`")
 	}
 	return &Sender{private: lines[0], public: lines[1], Subject: subject, HTTP: &http.Client{Transport: transport, Timeout: 10 * time.Second}}, nil
 }

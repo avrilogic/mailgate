@@ -25,6 +25,9 @@ func TestSend(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := FromKeys([]byte(strings.Join(strings.Fields(keys), ",")), "x", nil); err != nil {
+		t.Errorf("comma separated: %v", err)
+	}
 	s, err := FromKeys([]byte(keys), "https://mail.example.test", srv.Client().Transport)
 	if err != nil {
 		t.Fatal(err)
