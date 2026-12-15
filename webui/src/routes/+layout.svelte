@@ -140,8 +140,7 @@
 					<DropdownMenu.Content align="end" class="w-auto min-w-48">
 						<div class="px-2 py-1.5 text-xs text-muted-foreground">{session.me.email}</div>
 						<DropdownMenu.Separator />
-						<DropdownMenu.Item onSelect={() => goto('/account')}>Sign-in</DropdownMenu.Item>
-						<DropdownMenu.Item onSelect={() => goto('/themes')}>Themes</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={() => goto('/account')}>Account</DropdownMenu.Item>
 						{#if session.me.isAdmin}
 							<DropdownMenu.Separator />
 							<DropdownMenu.Item onSelect={() => goto('/admin')}>Administration</DropdownMenu.Item>

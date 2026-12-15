@@ -8,6 +8,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { accounts, errorText } from '#lib/api.js';
 	import Notifications from '#lib/push/Notifications.svelte';
+	import Appearance from '#lib/components/Appearance.svelte';
 
 	let current = $state('');
 	let next = $state('');
@@ -55,15 +56,17 @@
 	}
 </script>
 
-<svelte:head><title>Sign-in · mailgate</title></svelte:head>
+<svelte:head><title>Account · mailgate</title></svelte:head>
 
-<div class="grid max-w-md gap-6">
+<h1 class="mb-4 text-xl font-semibold tracking-tight">Account</h1>
+
+<div class="grid max-w-xl gap-6">
 	{#if error}
 		<Alert.Root variant="destructive"><Alert.Description>{error}</Alert.Description></Alert.Root>
 	{/if}
 	<Card.Root>
 		<Card.Header>
-			<Card.Title><h1>{google.hasPassword ? 'Change password' : 'Set a password'}</h1></Card.Title>
+			<Card.Title><h2>{google.hasPassword ? 'Change password' : 'Set a password'}</h2></Card.Title>
 			<Card.Description>Every other browser is signed out.</Card.Description>
 		</Card.Header>
 		<Card.Content>
@@ -83,6 +86,7 @@
 		</Card.Content>
 	</Card.Root>
 
+	<Appearance />
 	<Notifications />
 
 	{#if googleOn || google.email}

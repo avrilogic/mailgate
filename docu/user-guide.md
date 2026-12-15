@@ -10,8 +10,8 @@ them again.
 
 With your e-mail address and password, or with Google if the installation
 offers it. New accounts come by invitation unless the operator opened
-sign-up. Under **Account** you change your password, link Google and turn on
-push notifications.
+sign-up. Under **Account** (user menu) you change your password, link
+Google, pick theme and brightness, and turn on push notifications.
 
 ## Add a mailbox
 
@@ -83,8 +83,9 @@ result. Entries are kept for a year.
 
 ![Outbox in dark mode](images/outbox-dark.png)
 
-mailgate follows your system's light or dark setting. The palette icon in
-the menu bar switches the theme; *Postal* is mailgate's own.
+mailgate follows your system's light or dark setting; the sun or moon in
+the menu bar switches at one click. Theme and brightness are under
+**Account → Appearance**, kept in each browser; *Postal* is mailgate's own.
 
 ## Report a problem
 
