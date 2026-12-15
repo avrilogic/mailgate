@@ -17,6 +17,7 @@
 	import { cn } from '#lib/utils.js';
 	import Footer from '#lib/pages/Footer.svelte';
 	import ReportDialog from '#lib/report/ReportDialog.svelte';
+	import type { ReportTarget } from '#lib/gen/mailgate/v1/report_pb.js';
 
 	let { children } = $props();
 
@@ -35,6 +36,8 @@
 	}
 
 	let canReport = $state(false);
+	let reportTargets = $state<ReportTarget[]>([]);
+	let authorInfo = $state<string[]>([]);
 	let reporting = $state(false);
 	onMount(() => {
 		if (!signingIn) load();
@@ -42,7 +45,11 @@
 	$effect(() => {
 		if (session.me)
 			reports.getReportOptions({}).then(
-				(o) => (canReport = o.enabled),
+				(o) => {
+					canReport = o.enabled;
+					reportTargets = o.targets;
+					authorInfo = o.authorInfo;
+				},
 				() => {}
 			);
 	});
@@ -123,5 +130,5 @@
 		{@render children()}
 	</main>
 	<Footer />
-	<ReportDialog bind:open={reporting} />
+	<ReportDialog bind:open={reporting} targets={reportTargets} {authorInfo} />
 {/if}

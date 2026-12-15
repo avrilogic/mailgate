@@ -21,6 +21,12 @@ the start instead of being ignored.
 | `MAILGATE_VAPID_SUBJECT` | the public URL | contact for the push services, `mailto:` or `https:` |
 | `MAILGATE_POSTGATE_URL` | empty | a postgate that takes reports (bugs, ideas, questions) from the web app's "Report a problem", with the next one |
 | `MAILGATE_POSTGATE_KEY` / `_FILE` | empty | the tool's API key (`pgk_…`) of that postgate |
+| `MAILGATE_UPSTREAM_REPORTS` | `false` | `true`: "Report a problem" may also go to the author of mailgate (Jean's outpost). Nothing about the reporter goes along |
+| `MAILGATE_UPSTREAM_REPORTERS` | `admins` | who may send to the author: `guests`, `users` or `admins` (mailgate has no guests: `guests` = `users`) |
+| `MAILGATE_UPSTREAM_INFO` | `version` | what the installation tells the author, comma separated: `version`, `platform`, `instance` (the public URL), `contact` |
+| `MAILGATE_UPSTREAM_CONTACT` | empty | the operator's contact, sent only with `contact` in the info |
+| `MAILGATE_UPSTREAM_URL` | `https://postgate.jeanavril.com` | the outpost, for forks |
+| `MAILGATE_UPSTREAM_APP_KEY` | built in | mailgate's app key there (not secret), for forks |
 | `MAILGATE_PAGES_DIR` | empty | folder with Markdown pages (imprint, privacy policy) shown under `/legal/<name>` and linked in the footer; see [self-hosting](self-hosting.md) |
 
 Certificates of an internal CA: set `SSL_CERT_FILE` to a PEM file that holds

@@ -40,3 +40,32 @@ func TestSubmit(t *testing.T) {
 		t.Errorf("limit: %v", err)
 	}
 }
+
+func TestOutpost(t *testing.T) {
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/postgate.v1.OutpostService/SubmitReport" || r.Header.Get("Authorization") != "" {
+			t.Errorf("request: %s %q", r.URL.Path, r.Header.Get("Authorization"))
+		}
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		if got["title"] == "off" {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"code":"failed_precondition","message":"the author takes no reports right now"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"ticketId":"t","number":7}`))
+	}))
+	defer srv.Close()
+	o := NewOutpost(srv.URL, "pgo_test", "inst-0123456789abcdef")
+	n, err := o.Submit(context.Background(), report.Report{Kind: report.Bug, Title: "Export fails", Text: "x"},
+		report.Meta{RequestID: "r1", AppVersion: "1.2"}, map[string]string{"version": "1.2"})
+	if err != nil || n != 7 {
+		t.Fatalf("submit: %d %v", n, err)
+	}
+	if got["app"] != "mailgate" || got["appKey"] != "pgo_test" || got["installationId"] != "inst-0123456789abcdef" || got["reporter"] != nil {
+		t.Errorf("body: %v", got)
+	}
+	if _, err := o.Submit(context.Background(), report.Report{Kind: report.Bug, Title: "off", Text: "x"}, report.Meta{RequestID: "r2"}, nil); !kernel.Is(err, kernel.Precondition) {
+		t.Errorf("switched off: %v", err)
+	}
+}

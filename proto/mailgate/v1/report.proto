@@ -3,7 +3,8 @@ syntax = "proto3";
 package mailgate.v1;
 
 // ReportService passes a person's bug report, idea or question to the
-// operator's postgate. Optional: without postgate it says so.
+// operator's postgate, or — if the operator allows it — to the author of
+// mailgate. Without either it says so.
 service ReportService {
   // GetReportOptions says whether reports can be sent.
   rpc GetReportOptions(GetReportOptionsRequest) returns (GetReportOptionsResponse);
@@ -19,8 +20,21 @@ enum ReportKind {
 
 message GetReportOptionsRequest {}
 
+enum ReportTarget {
+  REPORT_TARGET_UNSPECIFIED = 0;
+  // The people who run this installation.
+  REPORT_TARGET_OPERATOR = 1;
+  // The author of mailgate; nothing about the person goes along.
+  REPORT_TARGET_AUTHOR = 2;
+}
+
 message GetReportOptionsResponse {
+  // Some target is open to the caller.
   bool enabled = 1;
+  repeated ReportTarget targets = 2;
+  // What the installation tells the author besides the report, e.g.
+  // "version", "platform", for the dialog to show.
+  repeated string author_info = 3;
 }
 
 message SubmitReportRequest {
@@ -29,8 +43,11 @@ message SubmitReportRequest {
   string text = 3;
   // The page the person was on.
   string page = 4;
-  // How the operator may answer, if the person wants; optional.
+  // How the operator may answer, if the person wants; optional. Never sent
+  // to the author.
   string contact = 5;
+  // Unspecified: the operator.
+  ReportTarget target = 6;
 }
 
 message SubmitReportResponse {

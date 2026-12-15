@@ -40,7 +40,22 @@ type Config struct {
 	// PostgateURL and PostgateKey turn on the report button.
 	PostgateURL string
 	PostgateKey Secret
+	// Upstream: reports to the author of mailgate (an outpost), off unless
+	// the operator turns them on.
+	UpstreamReports   bool
+	UpstreamReporters string
+	UpstreamInfo      string
+	UpstreamContact   string
+	UpstreamURL       string
+	UpstreamAppKey    string
 }
+
+// DefaultUpstreamURL and DefaultUpstreamAppKey are the author's outpost.
+// The app key is not a secret: it names mailgate there.
+const (
+	DefaultUpstreamURL    = "https://postgate.jeanavril.com"
+	DefaultUpstreamAppKey = ""
+)
 
 // Load reads MAILGATE_* variables through get, usually os.Getenv.
 func Load(get func(string) string) (Config, error) {
@@ -91,6 +106,25 @@ func Load(get func(string) string) (Config, error) {
 	}
 	if (c.PostgateURL == "") != !c.PostgateKey.Set() {
 		return c, errors.New("set both MAILGATE_POSTGATE_URL and MAILGATE_POSTGATE_KEY(_FILE), or neither")
+	}
+	if c.UpstreamReports, err = boolean(get, "MAILGATE_UPSTREAM_REPORTS", false); err != nil {
+		return c, err
+	}
+	switch c.UpstreamReporters {
+	case "":
+		c.UpstreamReporters = "admins"
+	case "guests", "users", "admins":
+	default:
+		return c, fmt.Errorf("MAILGATE_UPSTREAM_REPORTERS must be guests, users or admins, not %q", c.UpstreamReporters)
+	}
+	if c.UpstreamInfo == "" {
+		c.UpstreamInfo = "version"
+	}
+	if c.UpstreamURL == "" {
+		c.UpstreamURL = DefaultUpstreamURL
+	}
+	if c.UpstreamAppKey == "" {
+		c.UpstreamAppKey = DefaultUpstreamAppKey
 	}
 	if c.VAPIDSubject == "" {
 		c.VAPIDSubject = c.PublicURL

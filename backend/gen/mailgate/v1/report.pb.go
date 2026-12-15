@@ -73,6 +73,57 @@ func (ReportKind) EnumDescriptor() ([]byte, []int) {
 	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{0}
 }
 
+type ReportTarget int32
+
+const (
+	ReportTarget_REPORT_TARGET_UNSPECIFIED ReportTarget = 0
+	// The people who run this installation.
+	ReportTarget_REPORT_TARGET_OPERATOR ReportTarget = 1
+	// The author of mailgate; nothing about the person goes along.
+	ReportTarget_REPORT_TARGET_AUTHOR ReportTarget = 2
+)
+
+// Enum value maps for ReportTarget.
+var (
+	ReportTarget_name = map[int32]string{
+		0: "REPORT_TARGET_UNSPECIFIED",
+		1: "REPORT_TARGET_OPERATOR",
+		2: "REPORT_TARGET_AUTHOR",
+	}
+	ReportTarget_value = map[string]int32{
+		"REPORT_TARGET_UNSPECIFIED": 0,
+		"REPORT_TARGET_OPERATOR":    1,
+		"REPORT_TARGET_AUTHOR":      2,
+	}
+)
+
+func (x ReportTarget) Enum() *ReportTarget {
+	p := new(ReportTarget)
+	*p = x
+	return p
+}
+
+func (x ReportTarget) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ReportTarget) Descriptor() protoreflect.EnumDescriptor {
+	return file_mailgate_v1_report_proto_enumTypes[1].Descriptor()
+}
+
+func (ReportTarget) Type() protoreflect.EnumType {
+	return &file_mailgate_v1_report_proto_enumTypes[1]
+}
+
+func (x ReportTarget) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ReportTarget.Descriptor instead.
+func (ReportTarget) EnumDescriptor() ([]byte, []int) {
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{1}
+}
+
 type GetReportOptionsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -110,8 +161,13 @@ func (*GetReportOptionsRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetReportOptionsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Some target is open to the caller.
+	Enabled bool           `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Targets []ReportTarget `protobuf:"varint,2,rep,packed,name=targets,proto3,enum=mailgate.v1.ReportTarget" json:"targets,omitempty"`
+	// What the installation tells the author besides the report, e.g.
+	// "version", "platform", for the dialog to show.
+	AuthorInfo    []string `protobuf:"bytes,3,rep,name=author_info,json=authorInfo,proto3" json:"author_info,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -153,6 +209,20 @@ func (x *GetReportOptionsResponse) GetEnabled() bool {
 	return false
 }
 
+func (x *GetReportOptionsResponse) GetTargets() []ReportTarget {
+	if x != nil {
+		return x.Targets
+	}
+	return nil
+}
+
+func (x *GetReportOptionsResponse) GetAuthorInfo() []string {
+	if x != nil {
+		return x.AuthorInfo
+	}
+	return nil
+}
+
 type SubmitReportRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Kind  ReportKind             `protobuf:"varint,1,opt,name=kind,proto3,enum=mailgate.v1.ReportKind" json:"kind,omitempty"`
@@ -160,8 +230,11 @@ type SubmitReportRequest struct {
 	Text  string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	// The page the person was on.
 	Page string `protobuf:"bytes,4,opt,name=page,proto3" json:"page,omitempty"`
-	// How the operator may answer, if the person wants; optional.
-	Contact       string `protobuf:"bytes,5,opt,name=contact,proto3" json:"contact,omitempty"`
+	// How the operator may answer, if the person wants; optional. Never sent
+	// to the author.
+	Contact string `protobuf:"bytes,5,opt,name=contact,proto3" json:"contact,omitempty"`
+	// Unspecified: the operator.
+	Target        ReportTarget `protobuf:"varint,6,opt,name=target,proto3,enum=mailgate.v1.ReportTarget" json:"target,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -231,6 +304,13 @@ func (x *SubmitReportRequest) GetContact() string {
 	return ""
 }
 
+func (x *SubmitReportRequest) GetTarget() ReportTarget {
+	if x != nil {
+		return x.Target
+	}
+	return ReportTarget_REPORT_TARGET_UNSPECIFIED
+}
+
 type SubmitReportResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The ticket number in postgate, shown as #N.
@@ -281,15 +361,19 @@ var File_mailgate_v1_report_proto protoreflect.FileDescriptor
 const file_mailgate_v1_report_proto_rawDesc = "" +
 	"\n" +
 	"\x18mailgate/v1/report.proto\x12\vmailgate.v1\"\x19\n" +
-	"\x17GetReportOptionsRequest\"4\n" +
+	"\x17GetReportOptionsRequest\"\x8a\x01\n" +
 	"\x18GetReportOptionsResponse\x12\x18\n" +
-	"\aenabled\x18\x01 \x01(\bR\aenabled\"\x9a\x01\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x123\n" +
+	"\atargets\x18\x02 \x03(\x0e2\x19.mailgate.v1.ReportTargetR\atargets\x12\x1f\n" +
+	"\vauthor_info\x18\x03 \x03(\tR\n" +
+	"authorInfo\"\xcd\x01\n" +
 	"\x13SubmitReportRequest\x12+\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x17.mailgate.v1.ReportKindR\x04kind\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x12\n" +
 	"\x04page\x18\x04 \x01(\tR\x04page\x12\x18\n" +
-	"\acontact\x18\x05 \x01(\tR\acontact\".\n" +
+	"\acontact\x18\x05 \x01(\tR\acontact\x121\n" +
+	"\x06target\x18\x06 \x01(\x0e2\x19.mailgate.v1.ReportTargetR\x06target\".\n" +
 	"\x14SubmitReportResponse\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number*n\n" +
 	"\n" +
@@ -297,7 +381,11 @@ const file_mailgate_v1_report_proto_rawDesc = "" +
 	"\x17REPORT_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fREPORT_KIND_BUG\x10\x01\x12\x14\n" +
 	"\x10REPORT_KIND_IDEA\x10\x02\x12\x18\n" +
-	"\x14REPORT_KIND_QUESTION\x10\x032\xc5\x01\n" +
+	"\x14REPORT_KIND_QUESTION\x10\x03*c\n" +
+	"\fReportTarget\x12\x1d\n" +
+	"\x19REPORT_TARGET_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16REPORT_TARGET_OPERATOR\x10\x01\x12\x18\n" +
+	"\x14REPORT_TARGET_AUTHOR\x10\x022\xc5\x01\n" +
 	"\rReportService\x12_\n" +
 	"\x10GetReportOptions\x12$.mailgate.v1.GetReportOptionsRequest\x1a%.mailgate.v1.GetReportOptionsResponse\x12S\n" +
 	"\fSubmitReport\x12 .mailgate.v1.SubmitReportRequest\x1a!.mailgate.v1.SubmitReportResponseB\x90\x01\n" +
@@ -315,26 +403,29 @@ func file_mailgate_v1_report_proto_rawDescGZIP() []byte {
 	return file_mailgate_v1_report_proto_rawDescData
 }
 
-var file_mailgate_v1_report_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_mailgate_v1_report_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_mailgate_v1_report_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_mailgate_v1_report_proto_goTypes = []any{
 	(ReportKind)(0),                  // 0: mailgate.v1.ReportKind
-	(*GetReportOptionsRequest)(nil),  // 1: mailgate.v1.GetReportOptionsRequest
-	(*GetReportOptionsResponse)(nil), // 2: mailgate.v1.GetReportOptionsResponse
-	(*SubmitReportRequest)(nil),      // 3: mailgate.v1.SubmitReportRequest
-	(*SubmitReportResponse)(nil),     // 4: mailgate.v1.SubmitReportResponse
+	(ReportTarget)(0),                // 1: mailgate.v1.ReportTarget
+	(*GetReportOptionsRequest)(nil),  // 2: mailgate.v1.GetReportOptionsRequest
+	(*GetReportOptionsResponse)(nil), // 3: mailgate.v1.GetReportOptionsResponse
+	(*SubmitReportRequest)(nil),      // 4: mailgate.v1.SubmitReportRequest
+	(*SubmitReportResponse)(nil),     // 5: mailgate.v1.SubmitReportResponse
 }
 var file_mailgate_v1_report_proto_depIdxs = []int32{
-	0, // 0: mailgate.v1.SubmitReportRequest.kind:type_name -> mailgate.v1.ReportKind
-	1, // 1: mailgate.v1.ReportService.GetReportOptions:input_type -> mailgate.v1.GetReportOptionsRequest
-	3, // 2: mailgate.v1.ReportService.SubmitReport:input_type -> mailgate.v1.SubmitReportRequest
-	2, // 3: mailgate.v1.ReportService.GetReportOptions:output_type -> mailgate.v1.GetReportOptionsResponse
-	4, // 4: mailgate.v1.ReportService.SubmitReport:output_type -> mailgate.v1.SubmitReportResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1, // 0: mailgate.v1.GetReportOptionsResponse.targets:type_name -> mailgate.v1.ReportTarget
+	0, // 1: mailgate.v1.SubmitReportRequest.kind:type_name -> mailgate.v1.ReportKind
+	1, // 2: mailgate.v1.SubmitReportRequest.target:type_name -> mailgate.v1.ReportTarget
+	2, // 3: mailgate.v1.ReportService.GetReportOptions:input_type -> mailgate.v1.GetReportOptionsRequest
+	4, // 4: mailgate.v1.ReportService.SubmitReport:input_type -> mailgate.v1.SubmitReportRequest
+	3, // 5: mailgate.v1.ReportService.GetReportOptions:output_type -> mailgate.v1.GetReportOptionsResponse
+	5, // 6: mailgate.v1.ReportService.SubmitReport:output_type -> mailgate.v1.SubmitReportResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_mailgate_v1_report_proto_init() }
@@ -347,7 +438,7 @@ func file_mailgate_v1_report_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mailgate_v1_report_proto_rawDesc), len(file_mailgate_v1_report_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,

@@ -5,10 +5,13 @@ package server
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
 	"net/url"
+	"os"
+	"runtime"
 	"strings"
 	"time"
 	"uuid"
@@ -53,6 +56,7 @@ import (
 	pushrpc "mailgate/internal/push/rpc"
 	"mailgate/internal/push/webpush"
 	"mailgate/internal/report"
+	reportstore "mailgate/internal/report/pg"
 	reportpg "mailgate/internal/report/postgate"
 	reportrpc "mailgate/internal/report/rpc"
 )
@@ -187,6 +191,11 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		}
 		reports.Inbox = reportpg.New(cfg.PostgateURL, strings.TrimSpace(string(key)))
 	}
+	if cfg.UpstreamReports {
+		if err := upstream(cfg, db, reports); err != nil {
+			return nil, err
+		}
+	}
 	mailgatev1connect.RegisterReportServiceHandler(rpc, reportrpc.Handler{Service: reports})
 
 	tools := mcp.NewServer(&mcp.Implementation{Name: "mailgate", Version: Version}, &mcp.ServerOptions{
@@ -228,6 +237,39 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		cop.AddInsecureBypassPattern("POST " + p)
 	}
 	return headers(cop.Handler(mux)), nil
+}
+
+// upstream turns on reports to the author's outpost with the operator's
+// choices of what the installation tells about itself.
+func upstream(cfg config.Config, db *pgxpool.Pool, reports *report.Service) error {
+	if cfg.UpstreamAppKey == "" {
+		return errors.New("MAILGATE_UPSTREAM_REPORTS is on, but there is no app key for the author's outpost yet; set MAILGATE_UPSTREAM_APP_KEY")
+	}
+	chosen, err := report.ParseInfo(cfg.UpstreamInfo)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	id, err := reportstore.NewInstallation(db).ID(ctx, "mg-"+strings.ReplaceAll(uuid.NewV4().String(), "-", ""), now())
+	if err != nil {
+		return err
+	}
+	platform := runtime.GOOS + "/" + runtime.GOARCH
+	if _, err := os.Stat("/.dockerenv"); err == nil {
+		platform += ", container"
+	}
+	values := map[report.Info]string{
+		report.InfoVersion: Version, report.InfoPlatform: platform,
+		report.InfoInstance: cfg.PublicURL, report.InfoContact: cfg.UpstreamContact,
+	}
+	info := map[report.Info]string{}
+	for _, c := range chosen {
+		info[c] = values[c]
+	}
+	reports.Upstream = reportpg.NewOutpost(cfg.UpstreamURL, cfg.UpstreamAppKey, id)
+	reports.UpstreamSettings = report.UpstreamSettings{Reporters: report.Role(cfg.UpstreamReporters), Info: info}
+	return nil
 }
 
 func bodyLimit(next http.Handler, n int64) http.Handler {

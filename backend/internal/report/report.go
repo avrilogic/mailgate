@@ -5,6 +5,7 @@ package report
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -55,18 +56,30 @@ type Inbox interface {
 
 // Service checks and sends.
 type Service struct {
-	// Inbox is nil when no postgate is configured.
-	Inbox   Inbox
-	Version string
-	Now     kernel.Clock
-	NewID   kernel.IDs
+	// Inbox is nil when no postgate of the operator is configured.
+	Inbox Inbox
+	// Upstream is nil unless the operator turned reports to the author on.
+	Upstream         Upstream
+	UpstreamSettings UpstreamSettings
+	Version          string
+	Now              kernel.Clock
+	NewID            kernel.IDs
 
 	mu   sync.Mutex
 	sent map[uuid.UUID][]time.Time
 }
 
-// Enabled reports whether reports can be sent.
-func (s *Service) Enabled() bool { return s.Inbox != nil }
+// Targets are where this actor may send reports; none means no button.
+func (s *Service) Targets(actor kernel.Actor) []Target {
+	var t []Target
+	if s.Inbox != nil && !actor.Agent() {
+		t = append(t, Operator)
+	}
+	if s.Upstream != nil && !actor.Agent() && s.UpstreamSettings.mayReport(actor) {
+		t = append(t, Author)
+	}
+	return t
+}
 
 func clean(r Report) (Report, error) {
 	switch r.Kind {
@@ -114,12 +127,15 @@ func (s *Service) allow(who uuid.UUID, now time.Time) bool {
 }
 
 // Submit sends a report of a signed-in person and returns its number.
-func (s *Service) Submit(ctx context.Context, actor kernel.Actor, r Report, browser string) (int, error) {
-	if s.Inbox == nil {
-		return 0, kernel.Fail(kernel.Precondition, "reports are not set up on this server")
+func (s *Service) Submit(ctx context.Context, actor kernel.Actor, to Target, r Report, browser string) (int, error) {
+	if to == "" {
+		to = Operator
 	}
-	if actor.Agent() {
-		return 0, kernel.Fail(kernel.Forbidden, "only a person can send a report here")
+	if !slices.Contains(s.Targets(actor), to) {
+		if to == Author {
+			return 0, kernel.Fail(kernel.Forbidden, "reports to the author of mailgate are not allowed for you on this installation")
+		}
+		return 0, kernel.Fail(kernel.Precondition, "reports are not set up on this server")
 	}
 	r, err := clean(r)
 	if err != nil {
@@ -131,5 +147,17 @@ func (s *Service) Submit(ctx context.Context, actor kernel.Actor, r Report, brow
 	if len(browser) > 500 {
 		browser = browser[:500]
 	}
-	return s.Inbox.Submit(ctx, r, Meta{RequestID: s.NewID().String(), Reporter: actor.ID, AppVersion: s.Version, Browser: browser})
+	m := Meta{RequestID: s.NewID().String(), Reporter: actor.ID, AppVersion: s.Version, Browser: browser}
+	if to == Author {
+		// Nothing about the person goes to the author: no id, no browser.
+		m.Reporter, m.Browser, r.Contact = uuid.Nil(), "", ""
+		info := map[string]string{}
+		for k, v := range s.UpstreamSettings.Info {
+			if v != "" {
+				info[string(k)] = v
+			}
+		}
+		return s.Upstream.Submit(ctx, r, m, info)
+	}
+	return s.Inbox.Submit(ctx, r, m)
 }

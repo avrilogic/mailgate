@@ -25,7 +25,8 @@ func TestLoad(t *testing.T) {
 		PublicURL: "https://mail.example.test", SecretKey: Secret{Name: "MAILGATE_SECRET_KEY", File: "/run/key"},
 		MailPorts: []int{143, 465, 587, 993}, VAPIDSubject: "https://mail.example.test",
 		GoogleSecret: Secret{Name: "MAILGATE_GOOGLE_CLIENT_SECRET"}, VAPIDKeys: Secret{Name: "MAILGATE_VAPID_KEYS"},
-		PostgateKey: Secret{Name: "MAILGATE_POSTGATE_KEY"},
+		PostgateKey:       Secret{Name: "MAILGATE_POSTGATE_KEY"},
+		UpstreamReporters: "admins", UpstreamInfo: "version", UpstreamURL: DefaultUpstreamURL, UpstreamAppKey: DefaultUpstreamAppKey,
 	}
 	if c, err := Load(get); err != nil || !reflect.DeepEqual(c, want) {
 		t.Errorf("defaults: %+v %v", c, err)

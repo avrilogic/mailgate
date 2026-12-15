@@ -3,6 +3,7 @@ package rpc
 
 import (
 	"context"
+	"slices"
 
 	"connectrpc.com/connect/v2"
 
@@ -18,8 +19,24 @@ var kinds = map[pb.ReportKind]report.Kind{
 	pb.ReportKind_REPORT_KIND_BUG: report.Bug, pb.ReportKind_REPORT_KIND_IDEA: report.Idea, pb.ReportKind_REPORT_KIND_QUESTION: report.Question,
 }
 
-func (h Handler) GetReportOptions(context.Context, *pb.GetReportOptionsRequest) (*pb.GetReportOptionsResponse, error) {
-	return &pb.GetReportOptionsResponse{Enabled: h.Service.Enabled()}, nil
+var targets = map[report.Target]pb.ReportTarget{report.Operator: pb.ReportTarget_REPORT_TARGET_OPERATOR, report.Author: pb.ReportTarget_REPORT_TARGET_AUTHOR}
+
+func (h Handler) GetReportOptions(ctx context.Context, _ *pb.GetReportOptionsRequest) (*pb.GetReportOptionsResponse, error) {
+	out := &pb.GetReportOptionsResponse{}
+	ts := h.Service.Targets(rpcx.Actor(ctx))
+	for _, t := range ts {
+		out.Targets = append(out.Targets, targets[t])
+	}
+	out.Enabled = len(ts) > 0
+	if slices.Contains(ts, report.Author) {
+		for k, v := range h.Service.UpstreamSettings.Info {
+			if v != "" {
+				out.AuthorInfo = append(out.AuthorInfo, string(k))
+			}
+		}
+		slices.Sort(out.AuthorInfo)
+	}
+	return out, nil
 }
 
 func (h Handler) SubmitReport(ctx context.Context, r *pb.SubmitReportRequest) (*pb.SubmitReportResponse, error) {
@@ -27,7 +44,11 @@ func (h Handler) SubmitReport(ctx context.Context, r *pb.SubmitReportRequest) (*
 	if info, ok := connect.CallInfoForServerContext(ctx); ok {
 		browser = info.RequestHeader().Get("User-Agent")
 	}
-	n, err := h.Service.Submit(ctx, rpcx.Actor(ctx), report.Report{
+	to := report.Operator
+	if r.Target == pb.ReportTarget_REPORT_TARGET_AUTHOR {
+		to = report.Author
+	}
+	n, err := h.Service.Submit(ctx, rpcx.Actor(ctx), to, report.Report{
 		Kind: kinds[r.Kind], Title: r.Title, Text: r.Text, Page: r.Page, Contact: r.Contact,
 	}, browser)
 	if err != nil {

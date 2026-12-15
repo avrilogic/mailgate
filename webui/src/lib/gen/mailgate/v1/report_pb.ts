@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mailgate/v1/report.proto.
  */
 export const file_mailgate_v1_report: GenFile = /*@__PURE__*/
-  fileDesc("ChhtYWlsZ2F0ZS92MS9yZXBvcnQucHJvdG8SC21haWxnYXRlLnYxIhkKF0dldFJlcG9ydE9wdGlvbnNSZXF1ZXN0IisKGEdldFJlcG9ydE9wdGlvbnNSZXNwb25zZRIPCgdlbmFibGVkGAEgASgIIngKE1N1Ym1pdFJlcG9ydFJlcXVlc3QSJQoEa2luZBgBIAEoDjIXLm1haWxnYXRlLnYxLlJlcG9ydEtpbmQSDQoFdGl0bGUYAiABKAkSDAoEdGV4dBgDIAEoCRIMCgRwYWdlGAQgASgJEg8KB2NvbnRhY3QYBSABKAkiJgoUU3VibWl0UmVwb3J0UmVzcG9uc2USDgoGbnVtYmVyGAEgASgFKm4KClJlcG9ydEtpbmQSGwoXUkVQT1JUX0tJTkRfVU5TUEVDSUZJRUQQABITCg9SRVBPUlRfS0lORF9CVUcQARIUChBSRVBPUlRfS0lORF9JREVBEAISGAoUUkVQT1JUX0tJTkRfUVVFU1RJT04QAzLFAQoNUmVwb3J0U2VydmljZRJfChBHZXRSZXBvcnRPcHRpb25zEiQubWFpbGdhdGUudjEuR2V0UmVwb3J0T3B0aW9uc1JlcXVlc3QaJS5tYWlsZ2F0ZS52MS5HZXRSZXBvcnRPcHRpb25zUmVzcG9uc2USUwoMU3VibWl0UmVwb3J0EiAubWFpbGdhdGUudjEuU3VibWl0UmVwb3J0UmVxdWVzdBohLm1haWxnYXRlLnYxLlN1Ym1pdFJlcG9ydFJlc3BvbnNlQpABCg9jb20ubWFpbGdhdGUudjFCC1JlcG9ydFByb3RvUAFaI21haWxnYXRlL2dlbi9tYWlsZ2F0ZS92MTttYWlsZ2F0ZXYxogIDTVhYqgILTWFpbGdhdGUuVjHKAgtNYWlsZ2F0ZVxWMeICF01haWxnYXRlXFYxXEdQQk1ldGFkYXRh6gIMTWFpbGdhdGU6OlYxYgZwcm90bzM");
+  fileDesc("ChhtYWlsZ2F0ZS92MS9yZXBvcnQucHJvdG8SC21haWxnYXRlLnYxIhkKF0dldFJlcG9ydE9wdGlvbnNSZXF1ZXN0ImwKGEdldFJlcG9ydE9wdGlvbnNSZXNwb25zZRIPCgdlbmFibGVkGAEgASgIEioKB3RhcmdldHMYAiADKA4yGS5tYWlsZ2F0ZS52MS5SZXBvcnRUYXJnZXQSEwoLYXV0aG9yX2luZm8YAyADKAkiowEKE1N1Ym1pdFJlcG9ydFJlcXVlc3QSJQoEa2luZBgBIAEoDjIXLm1haWxnYXRlLnYxLlJlcG9ydEtpbmQSDQoFdGl0bGUYAiABKAkSDAoEdGV4dBgDIAEoCRIMCgRwYWdlGAQgASgJEg8KB2NvbnRhY3QYBSABKAkSKQoGdGFyZ2V0GAYgASgOMhkubWFpbGdhdGUudjEuUmVwb3J0VGFyZ2V0IiYKFFN1Ym1pdFJlcG9ydFJlc3BvbnNlEg4KBm51bWJlchgBIAEoBSpuCgpSZXBvcnRLaW5kEhsKF1JFUE9SVF9LSU5EX1VOU1BFQ0lGSUVEEAASEwoPUkVQT1JUX0tJTkRfQlVHEAESFAoQUkVQT1JUX0tJTkRfSURFQRACEhgKFFJFUE9SVF9LSU5EX1FVRVNUSU9OEAMqYwoMUmVwb3J0VGFyZ2V0Eh0KGVJFUE9SVF9UQVJHRVRfVU5TUEVDSUZJRUQQABIaChZSRVBPUlRfVEFSR0VUX09QRVJBVE9SEAESGAoUUkVQT1JUX1RBUkdFVF9BVVRIT1IQAjLFAQoNUmVwb3J0U2VydmljZRJfChBHZXRSZXBvcnRPcHRpb25zEiQubWFpbGdhdGUudjEuR2V0UmVwb3J0T3B0aW9uc1JlcXVlc3QaJS5tYWlsZ2F0ZS52MS5HZXRSZXBvcnRPcHRpb25zUmVzcG9uc2USUwoMU3VibWl0UmVwb3J0EiAubWFpbGdhdGUudjEuU3VibWl0UmVwb3J0UmVxdWVzdBohLm1haWxnYXRlLnYxLlN1Ym1pdFJlcG9ydFJlc3BvbnNlQpABCg9jb20ubWFpbGdhdGUudjFCC1JlcG9ydFByb3RvUAFaI21haWxnYXRlL2dlbi9tYWlsZ2F0ZS92MTttYWlsZ2F0ZXYxogIDTVhYqgILTWFpbGdhdGUuVjHKAgtNYWlsZ2F0ZVxWMeICF01haWxnYXRlXFYxXEdQQk1ldGFkYXRh6gIMTWFpbGdhdGU6OlYxYgZwcm90bzM");
 
 /**
  * @generated from message mailgate.v1.GetReportOptionsRequest
@@ -30,9 +30,24 @@ export const GetReportOptionsRequestSchema: GenMessage<GetReportOptionsRequest> 
  */
 export type GetReportOptionsResponse = Message<"mailgate.v1.GetReportOptionsResponse"> & {
   /**
+   * Some target is open to the caller.
+   *
    * @generated from field: bool enabled = 1;
    */
   enabled: boolean;
+
+  /**
+   * @generated from field: repeated mailgate.v1.ReportTarget targets = 2;
+   */
+  targets: ReportTarget[];
+
+  /**
+   * What the installation tells the author besides the report, e.g.
+   * "version", "platform", for the dialog to show.
+   *
+   * @generated from field: repeated string author_info = 3;
+   */
+  authorInfo: string[];
 };
 
 /**
@@ -69,11 +84,19 @@ export type SubmitReportRequest = Message<"mailgate.v1.SubmitReportRequest"> & {
   page: string;
 
   /**
-   * How the operator may answer, if the person wants; optional.
+   * How the operator may answer, if the person wants; optional. Never sent
+   * to the author.
    *
    * @generated from field: string contact = 5;
    */
   contact: string;
+
+  /**
+   * Unspecified: the operator.
+   *
+   * @generated from field: mailgate.v1.ReportTarget target = 6;
+   */
+  target: ReportTarget;
 };
 
 /**
@@ -134,8 +157,39 @@ export const ReportKindSchema: GenEnum<ReportKind> = /*@__PURE__*/
   enumDesc(file_mailgate_v1_report, 0);
 
 /**
+ * @generated from enum mailgate.v1.ReportTarget
+ */
+export enum ReportTarget {
+  /**
+   * @generated from enum value: REPORT_TARGET_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The people who run this installation.
+   *
+   * @generated from enum value: REPORT_TARGET_OPERATOR = 1;
+   */
+  OPERATOR = 1,
+
+  /**
+   * The author of mailgate; nothing about the person goes along.
+   *
+   * @generated from enum value: REPORT_TARGET_AUTHOR = 2;
+   */
+  AUTHOR = 2,
+}
+
+/**
+ * Describes the enum mailgate.v1.ReportTarget.
+ */
+export const ReportTargetSchema: GenEnum<ReportTarget> = /*@__PURE__*/
+  enumDesc(file_mailgate_v1_report, 1);
+
+/**
  * ReportService passes a person's bug report, idea or question to the
- * operator's postgate. Optional: without postgate it says so.
+ * operator's postgate, or — if the operator allows it — to the author of
+ * mailgate. Without either it says so.
  *
  * @generated from service mailgate.v1.ReportService
  */
