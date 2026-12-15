@@ -1,13 +1,14 @@
 # Configuration
 
-Everything comes from the environment; secrets come from files. A wrong
-value stops the start instead of being ignored.
+Everything comes from the environment. A secret `X` can also come from a
+file named in `X_FILE` (Docker secrets); the file wins. A wrong value stops
+the start instead of being ignored.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `MAILGATE_DATABASE_URL` | required | `postgres://user:password@host:5432/mailgate` |
 | `MAILGATE_PUBLIC_URL` | required | where people and agents reach mailgate, e.g. `https://mailgate.example.com`; OAuth issuer and MCP resource (`…/mcp`) follow from it |
-| `MAILGATE_SECRET_KEY_FILE` | required | file with 32 random bytes that seal the mailboxes' app passwords: `head -c 32 /dev/urandom > key`. Losing it means entering every app password again |
+| `MAILGATE_SECRET_KEY` / `_FILE` | required | 32 random bytes that seal the mailboxes' app passwords: raw in the file (`head -c 32 /dev/urandom > key`), base64 in the variable (`head -c 32 /dev/urandom \| base64`). Losing it means entering every app password again |
 | `MAILGATE_ADDR` | `:8840` | address and port to listen on |
 | `MAILGATE_COOKIE_SECURE` | `true` | session cookie over HTTPS only; `false` for plain HTTP in development |
 | `MAILGATE_TRUST_PROXY` | `false` | take the client's address from the last `X-Forwarded-For` entry; only behind a proxy that sets it (edgegate) |
@@ -15,11 +16,11 @@ value stops the start instead of being ignored.
 | `MAILGATE_MAIL_ALLOW_PRIVATE` | `false` | allow mail servers in private networks (also loopback); `true` only if all users are trusted |
 | `MAILGATE_OPEN_SIGNUP` | `false` | anybody may sign up; otherwise only with an invitation |
 | `MAILGATE_GOOGLE_CLIENT_ID` | empty | turns on Google sign-in, with the next one |
-| `MAILGATE_GOOGLE_CLIENT_SECRET_FILE` | empty | file with the OAuth client secret. Redirect URI in the Google console: `<public url>/auth/google/callback` |
-| `MAILGATE_VAPID_KEY_FILE` | empty | turns on push notifications; make the file with `mailgate vapid-keys > vapid` |
+| `MAILGATE_GOOGLE_CLIENT_SECRET` / `_FILE` | empty | the OAuth client secret. Redirect URI in the Google console: `<public url>/auth/google/callback` |
+| `MAILGATE_VAPID_KEYS` / `_FILE` | empty | turns on push notifications: private and public key separated by white space, as `mailgate vapid-keys` prints them |
 | `MAILGATE_VAPID_SUBJECT` | the public URL | contact for the push services, `mailto:` or `https:` |
 | `MAILGATE_POSTGATE_URL` | empty | a postgate that takes reports (bugs, ideas, questions) from the web app's "Report a problem", with the next one |
-| `MAILGATE_POSTGATE_KEY_FILE` | empty | file with the tool's API key (`pgk_…`) of that postgate |
+| `MAILGATE_POSTGATE_KEY` / `_FILE` | empty | the tool's API key (`pgk_…`) of that postgate |
 | `MAILGATE_PAGES_DIR` | empty | folder with Markdown pages (imprint, privacy policy) shown under `/legal/<name>` and linked in the footer; see [self-hosting](self-hosting.md) |
 
 Certificates of an internal CA: set `SSL_CERT_FILE` to a PEM file that holds

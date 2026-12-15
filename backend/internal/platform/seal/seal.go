@@ -8,9 +8,10 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"fmt"
-	"os"
+	"strings"
 	"uuid"
 )
 
@@ -37,15 +38,17 @@ func New(key []byte) (*Box, error) {
 	return &Box{aead: aead}, nil
 }
 
-// FromFile reads the key from a file. A file with 44 characters of base64 or
-// 64 hex digits is not accepted: the file holds the raw bytes
-// (`head -c 32 /dev/urandom > key`).
-func FromFile(path string) (*Box, error) {
-	key, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("read the secret key: %w", err)
+// FromSetting builds a box from the raw 32 bytes of a key file, or from them
+// in base64 (`head -c 32 /dev/urandom | base64`) when given as a variable.
+func FromSetting(raw []byte, fromFile bool) (*Box, error) {
+	if !fromFile {
+		key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(raw)))
+		if err != nil {
+			return nil, fmt.Errorf("the secret key must be base64: %w", err)
+		}
+		raw = key
 	}
-	return New(key)
+	return New(raw)
 }
 
 // Seal encrypts secret for owner.

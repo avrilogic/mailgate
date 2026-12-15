@@ -20,7 +20,7 @@ services:
       MAILGATE_PUBLIC_URL: ${MAILGATE_PUBLIC_URL}
       MAILGATE_TRUST_PROXY: "true"
       MAILGATE_SECRET_KEY_FILE: /run/mailgate/key
-      MAILGATE_VAPID_KEY_FILE: /run/mailgate/vapid
+      MAILGATE_VAPID_KEYS_FILE: /run/mailgate/vapid
       MAILGATE_VAPID_SUBJECT: ${MAILGATE_VAPID_SUBJECT:-}
       MAILGATE_PAGES_DIR: /etc/mailgate/pages
       MAILGATE_OPEN_SIGNUP: ${MAILGATE_OPEN_SIGNUP:-false}

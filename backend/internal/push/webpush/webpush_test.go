@@ -7,8 +7,6 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -27,9 +25,7 @@ func TestSend(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := filepath.Join(t.TempDir(), "vapid")
-	_ = os.WriteFile(file, []byte(keys), 0o600)
-	s, err := FromFile(file, "https://mail.example.test", srv.Client().Transport)
+	s, err := FromKeys([]byte(keys), "https://mail.example.test", srv.Client().Transport)
 	if err != nil {
 		t.Fatal(err)
 	}

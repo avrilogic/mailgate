@@ -50,7 +50,7 @@ func start(t *testing.T) *world {
 		t.Fatal(err)
 	}
 	base := "http://" + ln.Addr().String()
-	cfg := config.Config{PublicURL: base, SecretKeyFile: key, MailPorts: mt.Ports(), MailAllowPrivate: true}
+	cfg := config.Config{PublicURL: base, SecretKey: config.Secret{File: key}, MailPorts: mt.Ports(), MailAllowPrivate: true}
 	h, err := server.Handler(cfg, db, fstest.MapFS{"index.html": {Data: []byte("the app")}}, server.Extra{MailTLS: mt.Client})
 	if err != nil {
 		t.Fatal(err)

@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
@@ -29,13 +28,9 @@ type Sender struct {
 
 var _ push.Sender = (*Sender)(nil)
 
-// FromFile reads a key file written by Generate: the private key on the
-// first line, the public key on the second.
-func FromFile(path, subject string, transport http.RoundTripper) (*Sender, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("read the VAPID keys: %w", err)
-	}
+// FromKeys reads what Generate wrote: the private key, then the public key,
+// separated by white space.
+func FromKeys(b []byte, subject string, transport http.RoundTripper) (*Sender, error) {
 	lines := strings.Fields(string(b))
 	if len(lines) != 2 {
 		return nil, errors.New("the VAPID key file must hold the private and the public key on two lines; make it with `mailgate vapid-keys`")

@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 	"uuid"
@@ -110,7 +109,11 @@ func (o owned) Owned(ctx context.Context, actor kernel.Actor, ids []uuid.UUID) e
 // Handler serves the API, OAuth, MCP, the probes and the web app. app may be
 // nil.
 func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.Handler, error) {
-	box, err := seal.FromFile(cfg.SecretKeyFile)
+	raw, err := cfg.SecretKey.Read()
+	if err != nil {
+		return nil, err
+	}
+	box, err := seal.FromSetting(raw, cfg.SecretKey.File != "")
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +122,7 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 	accounts := accountrpc.Handler{Service: accountService, CookieSecure: cfg.CookieSecure, TrustProxy: cfg.TrustProxy, Google: cfg.GoogleClientID != ""}
 	var google *accountgoogle.Handler
 	if cfg.GoogleClientID != "" {
-		secret, err := os.ReadFile(cfg.GoogleSecretFile)
+		secret, err := cfg.GoogleSecret.Read()
 		if err != nil {
 			return nil, fmt.Errorf("read the Google client secret: %w", err)
 		}
@@ -132,8 +135,12 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 
 	guard := netguard.Guard{Ports: cfg.MailPorts, AllowPrivate: cfg.MailAllowPrivate}
 	pushes := &push.Service{Store: pushpg.NewStore(db), Now: now, NewID: uuid.NewV7}
-	if cfg.VAPIDKeyFile != "" {
-		sender, err := webpush.FromFile(cfg.VAPIDKeyFile, cfg.VAPIDSubject, netguard.Guard{}.Transport())
+	if cfg.VAPIDKeys.Set() {
+		keys, err := cfg.VAPIDKeys.Read()
+		if err != nil {
+			return nil, err
+		}
+		sender, err := webpush.FromKeys(keys, cfg.VAPIDSubject, netguard.Guard{}.Transport())
 		if err != nil {
 			return nil, err
 		}
@@ -174,7 +181,7 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 	mailgatev1connect.RegisterPageServiceHandler(rpc, pagesrpc.Handler{Service: texts})
 	reports := &report.Service{Version: Version, Now: now, NewID: uuid.NewV7}
 	if cfg.PostgateURL != "" {
-		key, err := os.ReadFile(cfg.PostgateKeyFile)
+		key, err := cfg.PostgateKey.Read()
 		if err != nil {
 			return nil, fmt.Errorf("read the postgate key: %w", err)
 		}

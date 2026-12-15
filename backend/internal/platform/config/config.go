@@ -19,49 +19,50 @@ type Config struct {
 	// PublicURL is where users and agents reach mailgate, without a slash at
 	// the end. OAuth issuer and MCP resource are derived from it.
 	PublicURL string
-	// SecretKeyFile holds the 32 bytes that seal mailbox passwords.
-	SecretKeyFile string
+	// SecretKey is the 32 bytes that seal mailbox passwords: raw in a file,
+	// or base64 in the variable.
+	SecretKey Secret
 	// MailPorts are the ports mailbox servers may use.
 	MailPorts []int
 	// MailAllowPrivate lets mailboxes use servers in private networks.
 	MailAllowPrivate bool
 	// OpenSignUp lets anybody sign up without an invitation.
 	OpenSignUp bool
-	// GoogleClientID and GoogleSecretFile turn on Google sign-in.
-	GoogleClientID   string
-	GoogleSecretFile string
-	// VAPIDKeyFile turns on Web Push; VAPIDSubject is the operator's
-	// contact for the push services (mailto: or https:).
-	VAPIDKeyFile string
+	// GoogleClientID and GoogleSecret turn on Google sign-in.
+	GoogleClientID string
+	GoogleSecret   Secret
+	// VAPIDKeys turn on Web Push; VAPIDSubject is the operator's contact
+	// for the push services (mailto: or https:).
+	VAPIDKeys    Secret
 	VAPIDSubject string
 	// PagesDir holds the operator's Markdown pages (imprint, privacy).
 	PagesDir string
-	// PostgateURL and PostgateKeyFile turn on the report button.
-	PostgateURL     string
-	PostgateKeyFile string
+	// PostgateURL and PostgateKey turn on the report button.
+	PostgateURL string
+	PostgateKey Secret
 }
 
 // Load reads MAILGATE_* variables through get, usually os.Getenv.
 func Load(get func(string) string) (Config, error) {
 	c := Config{
-		DatabaseURL:      get("MAILGATE_DATABASE_URL"),
-		Addr:             get("MAILGATE_ADDR"),
-		PublicURL:        strings.TrimRight(get("MAILGATE_PUBLIC_URL"), "/"),
-		SecretKeyFile:    get("MAILGATE_SECRET_KEY_FILE"),
-		MailPorts:        []int{143, 465, 587, 993},
-		GoogleClientID:   strings.TrimSpace(get("MAILGATE_GOOGLE_CLIENT_ID")),
-		GoogleSecretFile: get("MAILGATE_GOOGLE_CLIENT_SECRET_FILE"),
-		VAPIDKeyFile:     get("MAILGATE_VAPID_KEY_FILE"),
-		VAPIDSubject:     get("MAILGATE_VAPID_SUBJECT"),
-		PagesDir:         get("MAILGATE_PAGES_DIR"),
-		PostgateURL:      strings.TrimSpace(get("MAILGATE_POSTGATE_URL")),
-		PostgateKeyFile:  get("MAILGATE_POSTGATE_KEY_FILE"),
+		DatabaseURL:    get("MAILGATE_DATABASE_URL"),
+		Addr:           get("MAILGATE_ADDR"),
+		PublicURL:      strings.TrimRight(get("MAILGATE_PUBLIC_URL"), "/"),
+		SecretKey:      secret(get, "MAILGATE_SECRET_KEY"),
+		MailPorts:      []int{143, 465, 587, 993},
+		GoogleClientID: strings.TrimSpace(get("MAILGATE_GOOGLE_CLIENT_ID")),
+		GoogleSecret:   secret(get, "MAILGATE_GOOGLE_CLIENT_SECRET"),
+		VAPIDKeys:      secret(get, "MAILGATE_VAPID_KEYS"),
+		VAPIDSubject:   get("MAILGATE_VAPID_SUBJECT"),
+		PagesDir:       get("MAILGATE_PAGES_DIR"),
+		PostgateURL:    strings.TrimSpace(get("MAILGATE_POSTGATE_URL")),
+		PostgateKey:    secret(get, "MAILGATE_POSTGATE_KEY"),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("MAILGATE_DATABASE_URL is missing")
 	}
-	if c.SecretKeyFile == "" {
-		return c, errors.New("MAILGATE_SECRET_KEY_FILE is missing; it names a file with 32 random bytes")
+	if !c.SecretKey.Set() {
+		return c, errors.New("MAILGATE_SECRET_KEY_FILE (a file with 32 random bytes) or MAILGATE_SECRET_KEY (them in base64) is missing")
 	}
 	if c.Addr == "" {
 		c.Addr = ":8840"
@@ -85,11 +86,11 @@ func Load(get func(string) string) (Config, error) {
 	if c.OpenSignUp, err = boolean(get, "MAILGATE_OPEN_SIGNUP", false); err != nil {
 		return c, err
 	}
-	if (c.GoogleClientID == "") != (c.GoogleSecretFile == "") {
-		return c, errors.New("set both MAILGATE_GOOGLE_CLIENT_ID and MAILGATE_GOOGLE_CLIENT_SECRET_FILE, or neither")
+	if (c.GoogleClientID == "") != !c.GoogleSecret.Set() {
+		return c, errors.New("set both MAILGATE_GOOGLE_CLIENT_ID and MAILGATE_GOOGLE_CLIENT_SECRET(_FILE), or neither")
 	}
-	if (c.PostgateURL == "") != (c.PostgateKeyFile == "") {
-		return c, errors.New("set both MAILGATE_POSTGATE_URL and MAILGATE_POSTGATE_KEY_FILE, or neither")
+	if (c.PostgateURL == "") != !c.PostgateKey.Set() {
+		return c, errors.New("set both MAILGATE_POSTGATE_URL and MAILGATE_POSTGATE_KEY(_FILE), or neither")
 	}
 	if c.VAPIDSubject == "" {
 		c.VAPIDSubject = c.PublicURL
@@ -105,6 +106,33 @@ func Load(get func(string) string) (Config, error) {
 		}
 	}
 	return c, nil
+}
+
+// Secret comes from a variable or from a file it names (NAME_FILE): files
+// suit Docker secrets, variables suit env files.
+type Secret struct {
+	Name  string
+	Value string
+	File  string
+}
+
+func secret(get func(string) string, name string) Secret {
+	return Secret{Name: name, Value: get(name), File: get(name + "_FILE")}
+}
+
+// Set reports whether it was given.
+func (s Secret) Set() bool { return s.Value != "" || s.File != "" }
+
+// Read returns the value, the file's content if a file is named.
+func (s Secret) Read() ([]byte, error) {
+	if s.File != "" {
+		b, err := os.ReadFile(s.File)
+		if err != nil {
+			return nil, fmt.Errorf("read %s_FILE: %w", s.Name, err)
+		}
+		return b, nil
+	}
+	return []byte(s.Value), nil
 }
 
 // FromEnv reads the process environment.
