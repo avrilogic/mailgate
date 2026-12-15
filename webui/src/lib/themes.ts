@@ -1,5 +1,6 @@
 /** The themes of src/themes.css, in the order the picker shows them. */
 export const themes = [
+	{ id: 'postal', name: 'Postal' },
 	{ id: 'zinc', name: 'Zinc' },
 	{ id: 'petrol', name: 'Petrol' },
 	{ id: 'violet', name: 'Violet' },
@@ -9,4 +10,4 @@ export const themes = [
 ] as const;
 
 /** What a new visitor sees. src/app.html names it too, for the first paint. */
-export const defaultTheme = 'petrol';
+export const defaultTheme = 'postal';

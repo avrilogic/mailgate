@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { cn } from '#lib/utils.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -158,10 +159,16 @@
 	<h2 class="mb-2 text-sm font-medium text-muted-foreground">Waiting for your approval</h2>
 	<div class="mb-8 grid gap-4">
 		{#each waiting as d (d.id)}
-			<Card.Root class="border-amber-500/60">
-				<Card.Header>
-					<Card.Title>{d.subject || '(no subject)'}</Card.Title>
-					<Card.Description>
+			<Card.Root class="relative">
+				<div
+					class="pointer-events-none absolute top-4 right-4 hidden h-16 w-14 flex-col items-center justify-center rounded-sm border-2 border-dashed border-stamp text-center font-mono text-[0.68rem] leading-tight text-stamp sm:flex"
+					aria-hidden="true"
+				>
+					NOT<br />SENT
+				</div>
+				<Card.Header class="sm:pr-24">
+					<Card.Title class="text-lg">{d.subject || '(no subject)'}</Card.Title>
+					<Card.Description class="font-mono text-xs">
 						From <span class="font-medium">{names[d.mailboxId] ?? 'a mailbox'}</span> · written by {who(d)} ·
 						{when(d.updatedAt)}
 					</Card.Description>
@@ -238,7 +245,7 @@
 						</Table.Cell>
 						<Table.Cell class="hidden max-w-0 truncate sm:table-cell">{d.to.join(', ')}</Table.Cell>
 						<Table.Cell>
-							<Badge variant="outline" class={look[d.state]?.class}>{d.stalled ? 'Stalled' : look[d.state]?.label}</Badge>
+							<Badge variant="outline" class={cn('font-mono uppercase tracking-wide', look[d.state]?.class)}>{d.stalled ? 'Stalled' : look[d.state]?.label}</Badge>
 						</Table.Cell>
 						<Table.Cell class="hidden text-muted-foreground md:table-cell">{when(d.updatedAt)}</Table.Cell>
 						<Table.Cell class="text-right">

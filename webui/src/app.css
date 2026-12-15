@@ -2,12 +2,21 @@
 @import 'tw-animate-css';
 @import 'shadcn-svelte/tailwind.css';
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
 @import './themes.css';
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-sans: var(--font-body);
+	--font-mono: var(--font-code);
+	--font-display: var(--font-display);
+	--color-stamp: var(--stamp);
 	--color-success: var(--success);
 	--color-warning: var(--warning);
 	--color-info: var(--info);
@@ -61,6 +70,11 @@
 	html {
 		@apply font-sans;
 	}
+	h1,
+	h2,
+	[data-slot='card-title'] {
+		font-family: var(--font-display);
+	}
 }
 
 
@@ -107,4 +121,10 @@ img.raw-pixels {
 .prose-page code {
 	font-family: var(--font-mono, monospace);
 	font-size: 0.9em;
+}
+
+/* The airmail band (theme Postal). */
+.airmail {
+	height: 5px;
+	background: var(--band);
 }

@@ -105,9 +105,14 @@
 		<Button variant="outline" onclick={load}>Try again</Button>
 	</div>
 {:else if session.me}
+	<div class="airmail" aria-hidden="true"></div>
 	<header class="border-b bg-card">
 		<div class="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:gap-6">
-			<a href="/" class="font-semibold tracking-tight">mailgate</a>
+			<a href="/" class="flex items-center gap-2 font-display text-[1.05rem] font-bold tracking-tight">
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"
+					><path d="M3 6h18v12H3z" /><path d="M3 6l9 7 9-7" /><path d="M15 3h6v3" class="text-stamp" stroke="currentColor" /></svg
+				>mailgate</a
+			>
 			<nav class="flex items-center gap-1 text-sm">
 				{#each nav as n (n.href)}
 					<a
@@ -118,7 +123,7 @@
 							active(n.href) ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground'
 						)}
 						>{n.label}{#if n.href === '/drafts' && waiting}<span
-								class="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground"
+								class="ml-1.5 font-mono text-xs font-medium text-stamp"
 								>{waiting}</span
 							>{/if}</a
 					>
