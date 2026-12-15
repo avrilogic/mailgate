@@ -7,7 +7,7 @@ differs between installations is configuration: environment variables
 ## Quick start
 
 ```sh
-git clone <repository> mailgate && cd mailgate
+git clone https://code.jeanavril.com/jean/mailgate.git mailgate && cd mailgate
 docker build -t mailgate .
 cd deploy
 cp .env.example .env                      # fill it in

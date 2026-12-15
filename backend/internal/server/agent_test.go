@@ -75,6 +75,12 @@ func (w *world) person(email string) *person {
 	if err != nil {
 		w.t.Fatal(err)
 	}
+	return w.signIn(email, password)
+}
+
+// signIn is a browser that signed in.
+func (w *world) signIn(email, password string) *person {
+	w.t.Helper()
 	jar, _ := cookiejar.New(nil)
 	p := &person{w: w, c: &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	p.must("AccountService/SignIn", map[string]string{"email": email, "password": password}, nil)
