@@ -657,3 +657,53 @@ func (cl Client) Attachment(ctx context.Context, l mail.Login, folder string, ui
 		Data:           data,
 	}, nil
 }
+
+// Move moves one message to another folder (MOVE, or COPY and expunge).
+func (cl Client) Move(ctx context.Context, l mail.Login, folder string, uid uint32, to string) error {
+	s, err := cl.open(ctx, l)
+	if err != nil {
+		return err
+	}
+	defer s.close()
+	if _, err := s.c.Select(folder, nil).Wait(); err != nil {
+		return kernel.Fail(kernel.NotFound, "there is no folder %q; list_folders shows the names", folder)
+	}
+	if st, err := s.c.Status(to, &imap.StatusOptions{NumMessages: true}).Wait(); err != nil || st == nil {
+		return kernel.Fail(kernel.NotFound, "there is no folder %q; list_folders shows the names", to)
+	}
+	if _, err := s.c.Move(imap.UIDSetNum(imap.UID(uid)), to).Wait(); err != nil {
+		return fault("moving the message failed", err)
+	}
+	return nil
+}
+
+// Mark sets or clears flags of one message.
+func (cl Client) Mark(ctx context.Context, l mail.Login, folder string, uid uint32, set, clear []string) error {
+	s, err := cl.open(ctx, l)
+	if err != nil {
+		return err
+	}
+	defer s.close()
+	if _, err := s.c.Select(folder, nil).Wait(); err != nil {
+		return kernel.Fail(kernel.NotFound, "there is no folder %q; list_folders shows the names", folder)
+	}
+	flag := func(names []string) []imap.Flag {
+		out := make([]imap.Flag, len(names))
+		for i, n := range names {
+			out[i] = imap.Flag(`\` + strings.ToUpper(n[:1]) + n[1:])
+		}
+		return out
+	}
+	uids := imap.UIDSetNum(imap.UID(uid))
+	if len(set) > 0 {
+		if err := s.c.Store(uids, &imap.StoreFlags{Op: imap.StoreFlagsAdd, Silent: true, Flags: flag(set)}, nil).Close(); err != nil {
+			return fault("marking the message failed", err)
+		}
+	}
+	if len(clear) > 0 {
+		if err := s.c.Store(uids, &imap.StoreFlags{Op: imap.StoreFlagsDel, Silent: true, Flags: flag(clear)}, nil).Close(); err != nil {
+			return fault("marking the message failed", err)
+		}
+	}
+	return nil
+}

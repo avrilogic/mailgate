@@ -3,6 +3,7 @@ package pg
 
 import (
 	"context"
+	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -58,4 +59,9 @@ func (s Store) List(ctx context.Context, actor kernel.Actor, f audit.Filter) ([]
 		}
 	}
 	return list, nil
+}
+
+// Prune deletes entries older than before.
+func (s Store) Prune(ctx context.Context, before time.Time) (int64, error) {
+	return s.q.PruneEntries(ctx, before)
 }

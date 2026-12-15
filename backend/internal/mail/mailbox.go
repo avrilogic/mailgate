@@ -278,6 +278,14 @@ func (m *Mailbox) Checked(found Folders, failure error, now time.Time) {
 	}
 }
 
+// MayOrganize refuses moving, marking and deleting on a read-only mailbox.
+func (m *Mailbox) MayOrganize() error {
+	if m.d.Level == LevelRead {
+		return kernel.Fail(kernel.Forbidden, "mailbox %q allows reading only; the owner can change its send level in mailgate under Mailboxes", m.d.Name)
+	}
+	return nil
+}
+
 // MayDraft refuses drafts on a read-only mailbox.
 func (m *Mailbox) MayDraft() error {
 	if m.d.Level == LevelRead {

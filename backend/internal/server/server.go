@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -118,6 +119,26 @@ func (o owned) Owned(ctx context.Context, actor kernel.Actor, ids []uuid.UUID) e
 		}
 	}
 	return nil
+}
+
+// Housekeeping runs until ctx ends: once at start and then every hour it
+// deletes activity older than a year.
+func Housekeeping(ctx context.Context, db *pgxpool.Pool) {
+	audits := &audit.Service{Store: auditpg.NewStore(db), Now: now, NewID: uuid.NewV7}
+	tick := time.NewTicker(time.Hour)
+	defer tick.Stop()
+	for {
+		if n, err := audits.Prune(ctx); err != nil {
+			slog.Error("pruning the activity log failed", "err", err)
+		} else if n > 0 {
+			slog.Info("activity log pruned", "entries", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
 }
 
 // Handler serves the API, OAuth, MCP, the probes and the web app. app may be

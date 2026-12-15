@@ -50,8 +50,8 @@ type Sent struct {
 	Data []byte
 }
 
-// Start runs both servers until the test ends. The mailbox has INBOX, Drafts
-// and Sent.
+// Start runs both servers until the test ends. The mailbox has INBOX, Drafts,
+// Sent, Trash and Archive.
 func Start(t testing.TB) *Servers {
 	t.Helper()
 	cert, pool := certificate(t)
@@ -60,7 +60,7 @@ func Start(t testing.TB) *Servers {
 
 	mem := imapmemserver.New()
 	s.Mailbox = imapmemserver.NewUser(User, Password)
-	for _, name := range []string{"INBOX", "Drafts", "Sent"} {
+	for _, name := range []string{"INBOX", "Drafts", "Sent", "Trash", "Archive"} {
 		if err := s.Mailbox.Create(name, nil); err != nil {
 			t.Fatal(err)
 		}

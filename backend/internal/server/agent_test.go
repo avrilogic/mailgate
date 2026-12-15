@@ -209,7 +209,7 @@ func TestAgentReadsMail(t *testing.T) {
 
 	// Folders, search and read (1.2).
 	out, msg = tool(t, s, "list_folders", map[string]any{"mailbox_id": work})
-	if folders, _ := out["folders"].([]any); msg != "" || len(folders) != 3 {
+	if folders, _ := out["folders"].([]any); msg != "" || len(folders) != 5 {
 		t.Errorf("list_folders: %v %s", out, msg)
 	}
 	out, msg = tool(t, s, "search_messages", map[string]any{"mailbox_id": work, "subject": "statement"})

@@ -7,12 +7,13 @@ with its own OAuth, so it works as a custom connector in claude.ai and in
 Claude Code.
 
 - **Read:** folders, search, messages, attachments (images, text, PDFs).
+- **Organize:** move, mark (read, starred, answered), delete into the Trash — never for good.
 - **Write:** drafts with attachments (own files or forwarded from received mail), also filed in the mailbox's Drafts folder.
 - **Send, guarded:** per mailbox *read only*, *drafts*, *send after
   approval*, *allowlist* or *send directly*, with a daily limit for sends
   without approval. Approval in the web app or from a push
   notification; what you approve is exactly what is sent.
-- **Record:** every agent action in the activity log.
+- **Record:** every agent action in the activity log, kept for a year.
 - **People:** sign-in with password or Google, sign-up by invitation.
 - **Feedback:** "Report a problem" goes to the operator's postgate, if one is set.
 

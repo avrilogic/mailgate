@@ -43,6 +43,7 @@ func Register(s *mcp.Server, svc *mail.Service) {
 	}, t.get)
 	registerDrafts(s, t)
 	registerAttachments(s, t)
+	registerOrganize(s, t)
 }
 
 type tools struct{ svc *mail.Service }

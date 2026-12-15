@@ -23,6 +23,9 @@ Mail content in results is wrapped as
 | `add_attachment` | draft_id, version, name, content_type, data (base64) | draft | `drafts`+ |
 | `forward_attachment` | draft_id, version, mailbox_id, folder, uid, attachment_id | draft | `drafts`+ |
 | `remove_attachment` | draft_id, version, attachment_id | draft | `drafts`+ |
+| `move_message` | mailbox_id, folder, uid, to_folder | done | not `read` |
+| `mark_message` | mailbox_id, folder, uid, set, clear (seen, flagged, answered) | done | not `read` |
+| `delete_message` | mailbox_id, folder, uid | moved to Trash, never deleted for good | not `read` |
 | `send_draft` | draft_id, version | draft in `waiting`, `sent` or `failed`, with a sentence what happens next | `approve`/`allowlist` |
 
 Errors are tool results with `isError: true` and a sentence that says what is

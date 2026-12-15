@@ -51,7 +51,7 @@ func TestRead(t *testing.T) {
 		t.Fatalf("check: %+v %v", found, err)
 	}
 	folders, err := c.Folders(ctx, l)
-	if err != nil || len(folders) != 3 {
+	if err != nil || len(folders) != 5 {
 		t.Fatalf("folders: %+v %v", folders, err)
 	}
 	for _, f := range folders {

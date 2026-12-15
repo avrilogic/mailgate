@@ -89,6 +89,10 @@ type IMAP interface {
 	// Attachment returns one attachment of a message, by the id Message
 	// lists; kernel.Invalid if it is larger than max.
 	Attachment(ctx context.Context, l Login, folder string, uid uint32, id string, max int64) (AttachmentFile, error)
+	// Move moves a message to another folder.
+	Move(ctx context.Context, l Login, folder string, uid uint32, to string) error
+	// Mark sets and clears flags: "seen", "flagged", "answered".
+	Mark(ctx context.Context, l Login, folder string, uid uint32, set, clear []string) error
 	// Append files a message; draft marks it as a draft, otherwise as seen.
 	Append(ctx context.Context, l Login, folder string, msg []byte, draft bool) (Copy, error)
 	// Remove deletes a message filed by Append, if the folder still has it.

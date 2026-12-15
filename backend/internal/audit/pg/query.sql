@@ -11,3 +11,6 @@ WHERE account_id = @account_id
     AND (sqlc.narg('before')::uuid IS NULL OR id < sqlc.narg('before'))
 ORDER BY id DESC
 LIMIT @page_size;
+
+-- name: PruneEntries :execrows
+DELETE FROM audit_entries WHERE at < $1;

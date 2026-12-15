@@ -41,9 +41,14 @@ type Entry struct {
 	Detail  string
 }
 
+// Keep is how long entries are kept.
+const Keep = 365 * 24 * time.Hour
+
 // Store keeps entries; List sees only the actor's own.
 type Store interface {
 	Insert(ctx context.Context, e Entry) error
+	// Prune deletes entries older than before and says how many.
+	Prune(ctx context.Context, before time.Time) (int64, error)
 	List(ctx context.Context, actor kernel.Actor, f Filter) ([]Entry, error)
 }
 
@@ -110,4 +115,9 @@ func (s *Service) List(ctx context.Context, actor kernel.Actor, f Filter) ([]Ent
 		return rows, uuid.Nil(), err
 	}
 	return rows[:size], rows[size-1].ID, nil
+}
+
+// Prune deletes what is older than Keep.
+func (s *Service) Prune(ctx context.Context) (int64, error) {
+	return s.Store.Prune(ctx, s.Now().Add(-Keep))
 }

@@ -99,3 +99,15 @@ func (q *Queries) ListEntries(ctx context.Context, arg ListEntriesParams) ([]Aud
 	}
 	return items, nil
 }
+
+const pruneEntries = `-- name: PruneEntries :execrows
+DELETE FROM audit_entries WHERE at < $1
+`
+
+func (q *Queries) PruneEntries(ctx context.Context, at time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneEntries, at)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
