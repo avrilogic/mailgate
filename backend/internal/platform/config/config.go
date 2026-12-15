@@ -54,7 +54,7 @@ type Config struct {
 // The app key is not a secret: it names mailgate there.
 const (
 	DefaultUpstreamURL    = "https://postgate.jeanavril.com"
-	DefaultUpstreamAppKey = ""
+	DefaultUpstreamAppKey = "pgo_mailgate_9a91ba013a259cd5545b5a05"
 )
 
 // Load reads MAILGATE_* variables through get, usually os.Getenv.
