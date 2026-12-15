@@ -16,6 +16,7 @@ const (
 	Mailbox    Topic = "mailbox"
 	Connection Topic = "connection"
 	Audit      Topic = "audit"
+	Report     Topic = "report"
 )
 
 // Change says that something of an account changed.

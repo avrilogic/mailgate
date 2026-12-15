@@ -3,3 +3,22 @@
 //   sqlc v1.31.1
 
 package pg
+
+import (
+	"time"
+
+	"uuid"
+)
+
+type Report struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+	Target    string
+	TicketID  string
+	Number    int32
+	Title     string
+	Status    string
+	IssueUrl  string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}

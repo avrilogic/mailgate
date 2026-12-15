@@ -29,6 +29,9 @@ const (
 	ReportServiceGetReportOptionsProcedure = "/mailgate.v1.ReportService/GetReportOptions"
 	// ReportServiceSubmitReportProcedure is the procedure name of the ReportService's SubmitReport RPC.
 	ReportServiceSubmitReportProcedure = "/mailgate.v1.ReportService/SubmitReport"
+	// ReportServiceListMyReportsProcedure is the procedure name of the ReportService's ListMyReports
+	// RPC.
+	ReportServiceListMyReportsProcedure = "/mailgate.v1.ReportService/ListMyReports"
 )
 
 var (
@@ -46,6 +49,13 @@ var (
 			Procedure:  ReportServiceSubmitReportProcedure,
 		}
 	})
+	reportServiceListMyReportsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_mailgate_v1_report_proto.Services().ByName("ReportService").Methods().ByName("ListMyReports"),
+			Procedure:  ReportServiceListMyReportsProcedure,
+		}
+	})
 )
 
 // ReportServiceClient is a client for the mailgate.v1.ReportService service.
@@ -53,6 +63,9 @@ type ReportServiceClient interface {
 	// GetReportOptions says whether reports can be sent.
 	GetReportOptions(context.Context, *v1.GetReportOptionsRequest) (*v1.GetReportOptionsResponse, error)
 	SubmitReport(context.Context, *v1.SubmitReportRequest) (*v1.SubmitReportResponse, error)
+	// ListMyReports returns the caller's reports with their state and the
+	// answers they got, newest first.
+	ListMyReports(context.Context, *v1.ListMyReportsRequest) (*v1.ListMyReportsResponse, error)
 }
 
 // NewReportServiceClient constructs a client for the mailgate.v1.ReportService service. Multiple
@@ -66,6 +79,9 @@ type ReportServiceHandler interface {
 	// GetReportOptions says whether reports can be sent.
 	GetReportOptions(context.Context, *v1.GetReportOptionsRequest) (*v1.GetReportOptionsResponse, error)
 	SubmitReport(context.Context, *v1.SubmitReportRequest) (*v1.SubmitReportResponse, error)
+	// ListMyReports returns the caller's reports with their state and the
+	// answers they got, newest first.
+	ListMyReports(context.Context, *v1.ListMyReportsRequest) (*v1.ListMyReportsResponse, error)
 }
 
 // RegisterReportServiceHandler registers svc as the mailgate.v1.ReportService implementation on
@@ -75,6 +91,7 @@ func RegisterReportServiceHandler(server *connect.Server, svc ReportServiceHandl
 	server.Register(
 		connect.Method{Spec: reportServiceGetReportOptionsSpec(), Handler: adapter.getReportOptions},
 		connect.Method{Spec: reportServiceSubmitReportSpec(), Handler: adapter.submitReport},
+		connect.Method{Spec: reportServiceListMyReportsSpec(), Handler: adapter.listMyReports},
 	)
 }
 
@@ -87,6 +104,10 @@ func (UnimplementedReportServiceHandler) GetReportOptions(context.Context, *v1.G
 
 func (UnimplementedReportServiceHandler) SubmitReport(context.Context, *v1.SubmitReportRequest) (*v1.SubmitReportResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.ReportService.SubmitReport is not implemented")
+}
+
+func (UnimplementedReportServiceHandler) ListMyReports(context.Context, *v1.ListMyReportsRequest) (*v1.ListMyReportsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.ReportService.ListMyReports is not implemented")
 }
 
 type reportServiceClient struct {
@@ -104,6 +125,14 @@ func (c *reportServiceClient) GetReportOptions(ctx context.Context, req *v1.GetR
 func (c *reportServiceClient) SubmitReport(ctx context.Context, req *v1.SubmitReportRequest) (*v1.SubmitReportResponse, error) {
 	var res v1.SubmitReportResponse
 	if err := c.client.CallUnary(ctx, reportServiceSubmitReportSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *reportServiceClient) ListMyReports(ctx context.Context, req *v1.ListMyReportsRequest) (*v1.ListMyReportsResponse, error) {
+	var res v1.ListMyReportsResponse
+	if err := c.client.CallUnary(ctx, reportServiceListMyReportsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -129,6 +158,18 @@ func (h reportServiceHandler) submitReport(ctx context.Context, _ connect.Spec, 
 		return err
 	}
 	res, err := h.svc.SubmitReport(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h reportServiceHandler) listMyReports(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListMyReportsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListMyReports(ctx, &req)
 	if err != nil {
 		return err
 	}

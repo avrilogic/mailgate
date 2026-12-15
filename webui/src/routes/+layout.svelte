@@ -140,6 +140,7 @@
 						<DropdownMenu.Item onSelect={() => goto('/themes')}>Themes</DropdownMenu.Item>
 						{#if canReport}
 							<DropdownMenu.Item onSelect={() => (reporting = true)}>Report a problem</DropdownMenu.Item>
+							<DropdownMenu.Item onSelect={() => goto('/reports')}>My reports</DropdownMenu.Item>
 						{/if}
 						<DropdownMenu.Item onSelect={signOut}>Sign out</DropdownMenu.Item>
 					</DropdownMenu.Content>

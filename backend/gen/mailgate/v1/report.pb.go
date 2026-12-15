@@ -9,6 +9,7 @@ package mailgatev1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -124,6 +125,255 @@ func (ReportTarget) EnumDescriptor() ([]byte, []int) {
 	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{1}
 }
 
+type ReportReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	Author        string                 `protobuf:"bytes,2,opt,name=author,proto3" json:"author,omitempty"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportReply) Reset() {
+	*x = ReportReply{}
+	mi := &file_mailgate_v1_report_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportReply) ProtoMessage() {}
+
+func (x *ReportReply) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_report_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportReply.ProtoReflect.Descriptor instead.
+func (*ReportReply) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ReportReply) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *ReportReply) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *ReportReply) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+type SentReport struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Target ReportTarget           `protobuf:"varint,2,opt,name=target,proto3,enum=mailgate.v1.ReportTarget" json:"target,omitempty"`
+	Number int32                  `protobuf:"varint,3,opt,name=number,proto3" json:"number,omitempty"`
+	Title  string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	// new, open, done, declined or deleted
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	IssueUrl      string                 `protobuf:"bytes,6,opt,name=issue_url,json=issueUrl,proto3" json:"issue_url,omitempty"`
+	Replies       []*ReportReply         `protobuf:"bytes,7,rep,name=replies,proto3" json:"replies,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SentReport) Reset() {
+	*x = SentReport{}
+	mi := &file_mailgate_v1_report_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SentReport) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SentReport) ProtoMessage() {}
+
+func (x *SentReport) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_report_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SentReport.ProtoReflect.Descriptor instead.
+func (*SentReport) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *SentReport) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SentReport) GetTarget() ReportTarget {
+	if x != nil {
+		return x.Target
+	}
+	return ReportTarget_REPORT_TARGET_UNSPECIFIED
+}
+
+func (x *SentReport) GetNumber() int32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *SentReport) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SentReport) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SentReport) GetIssueUrl() string {
+	if x != nil {
+		return x.IssueUrl
+	}
+	return ""
+}
+
+func (x *SentReport) GetReplies() []*ReportReply {
+	if x != nil {
+		return x.Replies
+	}
+	return nil
+}
+
+func (x *SentReport) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *SentReport) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+type ListMyReportsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyReportsRequest) Reset() {
+	*x = ListMyReportsRequest{}
+	mi := &file_mailgate_v1_report_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyReportsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyReportsRequest) ProtoMessage() {}
+
+func (x *ListMyReportsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_report_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyReportsRequest.ProtoReflect.Descriptor instead.
+func (*ListMyReportsRequest) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{2}
+}
+
+type ListMyReportsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reports       []*SentReport          `protobuf:"bytes,1,rep,name=reports,proto3" json:"reports,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyReportsResponse) Reset() {
+	*x = ListMyReportsResponse{}
+	mi := &file_mailgate_v1_report_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyReportsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyReportsResponse) ProtoMessage() {}
+
+func (x *ListMyReportsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_report_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyReportsResponse.ProtoReflect.Descriptor instead.
+func (*ListMyReportsResponse) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListMyReportsResponse) GetReports() []*SentReport {
+	if x != nil {
+		return x.Reports
+	}
+	return nil
+}
+
 type GetReportOptionsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -132,7 +382,7 @@ type GetReportOptionsRequest struct {
 
 func (x *GetReportOptionsRequest) Reset() {
 	*x = GetReportOptionsRequest{}
-	mi := &file_mailgate_v1_report_proto_msgTypes[0]
+	mi := &file_mailgate_v1_report_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -144,7 +394,7 @@ func (x *GetReportOptionsRequest) String() string {
 func (*GetReportOptionsRequest) ProtoMessage() {}
 
 func (x *GetReportOptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_report_proto_msgTypes[0]
+	mi := &file_mailgate_v1_report_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -157,7 +407,7 @@ func (x *GetReportOptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReportOptionsRequest.ProtoReflect.Descriptor instead.
 func (*GetReportOptionsRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{0}
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{4}
 }
 
 type GetReportOptionsResponse struct {
@@ -174,7 +424,7 @@ type GetReportOptionsResponse struct {
 
 func (x *GetReportOptionsResponse) Reset() {
 	*x = GetReportOptionsResponse{}
-	mi := &file_mailgate_v1_report_proto_msgTypes[1]
+	mi := &file_mailgate_v1_report_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -186,7 +436,7 @@ func (x *GetReportOptionsResponse) String() string {
 func (*GetReportOptionsResponse) ProtoMessage() {}
 
 func (x *GetReportOptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_report_proto_msgTypes[1]
+	mi := &file_mailgate_v1_report_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -199,7 +449,7 @@ func (x *GetReportOptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReportOptionsResponse.ProtoReflect.Descriptor instead.
 func (*GetReportOptionsResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{1}
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetReportOptionsResponse) GetEnabled() bool {
@@ -241,7 +491,7 @@ type SubmitReportRequest struct {
 
 func (x *SubmitReportRequest) Reset() {
 	*x = SubmitReportRequest{}
-	mi := &file_mailgate_v1_report_proto_msgTypes[2]
+	mi := &file_mailgate_v1_report_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -253,7 +503,7 @@ func (x *SubmitReportRequest) String() string {
 func (*SubmitReportRequest) ProtoMessage() {}
 
 func (x *SubmitReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_report_proto_msgTypes[2]
+	mi := &file_mailgate_v1_report_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -266,7 +516,7 @@ func (x *SubmitReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitReportRequest.ProtoReflect.Descriptor instead.
 func (*SubmitReportRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{2}
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SubmitReportRequest) GetKind() ReportKind {
@@ -321,7 +571,7 @@ type SubmitReportResponse struct {
 
 func (x *SubmitReportResponse) Reset() {
 	*x = SubmitReportResponse{}
-	mi := &file_mailgate_v1_report_proto_msgTypes[3]
+	mi := &file_mailgate_v1_report_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -333,7 +583,7 @@ func (x *SubmitReportResponse) String() string {
 func (*SubmitReportResponse) ProtoMessage() {}
 
 func (x *SubmitReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_report_proto_msgTypes[3]
+	mi := &file_mailgate_v1_report_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -346,7 +596,7 @@ func (x *SubmitReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitReportResponse.ProtoReflect.Descriptor instead.
 func (*SubmitReportResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{3}
+	return file_mailgate_v1_report_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SubmitReportResponse) GetNumber() int32 {
@@ -360,7 +610,27 @@ var File_mailgate_v1_report_proto protoreflect.FileDescriptor
 
 const file_mailgate_v1_report_proto_rawDesc = "" +
 	"\n" +
-	"\x18mailgate/v1/report.proto\x12\vmailgate.v1\"\x19\n" +
+	"\x18mailgate/v1/report.proto\x12\vmailgate.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"e\n" +
+	"\vReportReply\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x16\n" +
+	"\x06author\x18\x02 \x01(\tR\x06author\x12*\n" +
+	"\x02at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\xdc\x02\n" +
+	"\n" +
+	"SentReport\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
+	"\x06target\x18\x02 \x01(\x0e2\x19.mailgate.v1.ReportTargetR\x06target\x12\x16\n" +
+	"\x06number\x18\x03 \x01(\x05R\x06number\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12\x1b\n" +
+	"\tissue_url\x18\x06 \x01(\tR\bissueUrl\x122\n" +
+	"\areplies\x18\a \x03(\v2\x18.mailgate.v1.ReportReplyR\areplies\x129\n" +
+	"\n" +
+	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x16\n" +
+	"\x14ListMyReportsRequest\"J\n" +
+	"\x15ListMyReportsResponse\x121\n" +
+	"\areports\x18\x01 \x03(\v2\x17.mailgate.v1.SentReportR\areports\"\x19\n" +
 	"\x17GetReportOptionsRequest\"\x8a\x01\n" +
 	"\x18GetReportOptionsResponse\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x123\n" +
@@ -385,10 +655,11 @@ const file_mailgate_v1_report_proto_rawDesc = "" +
 	"\fReportTarget\x12\x1d\n" +
 	"\x19REPORT_TARGET_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16REPORT_TARGET_OPERATOR\x10\x01\x12\x18\n" +
-	"\x14REPORT_TARGET_AUTHOR\x10\x022\xc5\x01\n" +
+	"\x14REPORT_TARGET_AUTHOR\x10\x022\x9d\x02\n" +
 	"\rReportService\x12_\n" +
 	"\x10GetReportOptions\x12$.mailgate.v1.GetReportOptionsRequest\x1a%.mailgate.v1.GetReportOptionsResponse\x12S\n" +
-	"\fSubmitReport\x12 .mailgate.v1.SubmitReportRequest\x1a!.mailgate.v1.SubmitReportResponseB\x90\x01\n" +
+	"\fSubmitReport\x12 .mailgate.v1.SubmitReportRequest\x1a!.mailgate.v1.SubmitReportResponse\x12V\n" +
+	"\rListMyReports\x12!.mailgate.v1.ListMyReportsRequest\x1a\".mailgate.v1.ListMyReportsResponseB\x90\x01\n" +
 	"\x0fcom.mailgate.v1B\vReportProtoP\x01Z#mailgate/gen/mailgate/v1;mailgatev1\xa2\x02\x03MXX\xaa\x02\vMailgate.V1\xca\x02\vMailgate\\V1\xe2\x02\x17Mailgate\\V1\\GPBMetadata\xea\x02\fMailgate::V1b\x06proto3"
 
 var (
@@ -404,28 +675,41 @@ func file_mailgate_v1_report_proto_rawDescGZIP() []byte {
 }
 
 var file_mailgate_v1_report_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_mailgate_v1_report_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_mailgate_v1_report_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_mailgate_v1_report_proto_goTypes = []any{
 	(ReportKind)(0),                  // 0: mailgate.v1.ReportKind
 	(ReportTarget)(0),                // 1: mailgate.v1.ReportTarget
-	(*GetReportOptionsRequest)(nil),  // 2: mailgate.v1.GetReportOptionsRequest
-	(*GetReportOptionsResponse)(nil), // 3: mailgate.v1.GetReportOptionsResponse
-	(*SubmitReportRequest)(nil),      // 4: mailgate.v1.SubmitReportRequest
-	(*SubmitReportResponse)(nil),     // 5: mailgate.v1.SubmitReportResponse
+	(*ReportReply)(nil),              // 2: mailgate.v1.ReportReply
+	(*SentReport)(nil),               // 3: mailgate.v1.SentReport
+	(*ListMyReportsRequest)(nil),     // 4: mailgate.v1.ListMyReportsRequest
+	(*ListMyReportsResponse)(nil),    // 5: mailgate.v1.ListMyReportsResponse
+	(*GetReportOptionsRequest)(nil),  // 6: mailgate.v1.GetReportOptionsRequest
+	(*GetReportOptionsResponse)(nil), // 7: mailgate.v1.GetReportOptionsResponse
+	(*SubmitReportRequest)(nil),      // 8: mailgate.v1.SubmitReportRequest
+	(*SubmitReportResponse)(nil),     // 9: mailgate.v1.SubmitReportResponse
+	(*timestamppb.Timestamp)(nil),    // 10: google.protobuf.Timestamp
 }
 var file_mailgate_v1_report_proto_depIdxs = []int32{
-	1, // 0: mailgate.v1.GetReportOptionsResponse.targets:type_name -> mailgate.v1.ReportTarget
-	0, // 1: mailgate.v1.SubmitReportRequest.kind:type_name -> mailgate.v1.ReportKind
-	1, // 2: mailgate.v1.SubmitReportRequest.target:type_name -> mailgate.v1.ReportTarget
-	2, // 3: mailgate.v1.ReportService.GetReportOptions:input_type -> mailgate.v1.GetReportOptionsRequest
-	4, // 4: mailgate.v1.ReportService.SubmitReport:input_type -> mailgate.v1.SubmitReportRequest
-	3, // 5: mailgate.v1.ReportService.GetReportOptions:output_type -> mailgate.v1.GetReportOptionsResponse
-	5, // 6: mailgate.v1.ReportService.SubmitReport:output_type -> mailgate.v1.SubmitReportResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	10, // 0: mailgate.v1.ReportReply.at:type_name -> google.protobuf.Timestamp
+	1,  // 1: mailgate.v1.SentReport.target:type_name -> mailgate.v1.ReportTarget
+	2,  // 2: mailgate.v1.SentReport.replies:type_name -> mailgate.v1.ReportReply
+	10, // 3: mailgate.v1.SentReport.created_at:type_name -> google.protobuf.Timestamp
+	10, // 4: mailgate.v1.SentReport.updated_at:type_name -> google.protobuf.Timestamp
+	3,  // 5: mailgate.v1.ListMyReportsResponse.reports:type_name -> mailgate.v1.SentReport
+	1,  // 6: mailgate.v1.GetReportOptionsResponse.targets:type_name -> mailgate.v1.ReportTarget
+	0,  // 7: mailgate.v1.SubmitReportRequest.kind:type_name -> mailgate.v1.ReportKind
+	1,  // 8: mailgate.v1.SubmitReportRequest.target:type_name -> mailgate.v1.ReportTarget
+	6,  // 9: mailgate.v1.ReportService.GetReportOptions:input_type -> mailgate.v1.GetReportOptionsRequest
+	8,  // 10: mailgate.v1.ReportService.SubmitReport:input_type -> mailgate.v1.SubmitReportRequest
+	4,  // 11: mailgate.v1.ReportService.ListMyReports:input_type -> mailgate.v1.ListMyReportsRequest
+	7,  // 12: mailgate.v1.ReportService.GetReportOptions:output_type -> mailgate.v1.GetReportOptionsResponse
+	9,  // 13: mailgate.v1.ReportService.SubmitReport:output_type -> mailgate.v1.SubmitReportResponse
+	5,  // 14: mailgate.v1.ReportService.ListMyReports:output_type -> mailgate.v1.ListMyReportsResponse
+	12, // [12:15] is the sub-list for method output_type
+	9,  // [9:12] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_mailgate_v1_report_proto_init() }
@@ -439,7 +723,7 @@ func file_mailgate_v1_report_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mailgate_v1_report_proto_rawDesc), len(file_mailgate_v1_report_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   4,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

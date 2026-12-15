@@ -39,7 +39,9 @@ const (
 
 // Upstream is the author's outpost.
 type Upstream interface {
-	Submit(ctx context.Context, r Report, m Meta, info map[string]string) (int, error)
+	Submit(ctx context.Context, r Report, m Meta, info map[string]string) (Ticket, error)
+	// States returns the state of tickets this installation sent.
+	States(ctx context.Context, ticketIDs []string) ([]State, error)
 }
 
 // UpstreamSettings are the operator's choices.

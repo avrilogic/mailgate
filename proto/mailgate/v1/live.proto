@@ -17,6 +17,7 @@ enum Topic {
   TOPIC_MAILBOX = 2;
   TOPIC_CONNECTION = 3;
   TOPIC_AUDIT = 4;
+  TOPIC_REPORT = 5;
 }
 
 message WatchRequest {}

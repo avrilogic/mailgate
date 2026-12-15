@@ -56,3 +56,22 @@ func (h Handler) SubmitReport(ctx context.Context, r *pb.SubmitReportRequest) (*
 	}
 	return &pb.SubmitReportResponse{Number: int32(n)}, nil
 }
+
+func (h Handler) ListMyReports(ctx context.Context, _ *pb.ListMyReportsRequest) (*pb.ListMyReportsResponse, error) {
+	list, err := h.Service.Mine(ctx, rpcx.Actor(ctx))
+	if err != nil {
+		return nil, err
+	}
+	out := &pb.ListMyReportsResponse{}
+	for _, r := range list {
+		p := &pb.SentReport{
+			Id: r.ID.String(), Target: targets[r.Target], Number: int32(r.Number), Title: r.Title,
+			Status: string(r.Status), IssueUrl: r.IssueURL, CreatedAt: rpcx.Time(r.CreatedAt), UpdatedAt: rpcx.Time(r.UpdatedAt),
+		}
+		for _, x := range r.Replies {
+			p.Replies = append(p.Replies, &pb.ReportReply{Text: x.Text, Author: x.Author, At: rpcx.Time(x.At)})
+		}
+		out.Reports = append(out.Reports, p)
+	}
+	return out, nil
+}

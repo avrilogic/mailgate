@@ -21,7 +21,7 @@ type Handler struct{ Hub *live.Hub }
 
 var topics = map[live.Topic]pb.Topic{
 	live.Draft: pb.Topic_TOPIC_DRAFT, live.Mailbox: pb.Topic_TOPIC_MAILBOX,
-	live.Connection: pb.Topic_TOPIC_CONNECTION, live.Audit: pb.Topic_TOPIC_AUDIT,
+	live.Connection: pb.Topic_TOPIC_CONNECTION, live.Audit: pb.Topic_TOPIC_AUDIT, live.Report: pb.Topic_TOPIC_REPORT,
 }
 
 func (h Handler) Watch(ctx context.Context, _ *pb.WatchRequest, s mailgatev1connect.LiveServiceWatchServerStream) error {

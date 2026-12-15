@@ -121,6 +121,20 @@ func (o owned) Owned(ctx context.Context, actor kernel.Actor, ids []uuid.UUID) e
 	return nil
 }
 
+// followReports takes answers and states of sent reports from postgate,
+// every minute for the operator's feed and every 15 minutes at the author's
+// outpost (inside Sync, the outpost is asked about open reports only).
+func followReports(reports *report.Service) {
+	for i := 0; ; i++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Second)
+		if err := reports.Sync(ctx, i%15 == 0); err != nil {
+			slog.Warn("following reports failed", "err", err)
+		}
+		cancel()
+		time.Sleep(time.Minute)
+	}
+}
+
 // Housekeeping runs until ctx ends: once at start and then every hour it
 // deletes activity older than a year.
 func Housekeeping(ctx context.Context, db *pgxpool.Pool) {
@@ -218,7 +232,11 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		texts.Source = pagefiles.Folder{Dir: cfg.PagesDir}
 	}
 	mailgatev1connect.RegisterPageServiceHandler(rpc, pagesrpc.Handler{Service: texts})
-	reports := &report.Service{Version: Version, Now: now, NewID: uuid.NewV7}
+	reports := &report.Service{Version: Version, Now: now, NewID: uuid.NewV7, Store: reportstore.NewReports(db),
+		Replied: func(account uuid.UUID, _ string) {
+			hub.Changed(account, live.Report, "")
+			pushes.Notify(context.Background(), account, push.Message{Title: "mailgate", Body: "You got an answer to a report.", URL: "/reports", Tag: "report"})
+		}}
 	if cfg.PostgateURL != "" {
 		key, err := cfg.PostgateKey.Read()
 		if err != nil {
@@ -232,6 +250,9 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		}
 	}
 	mailgatev1connect.RegisterReportServiceHandler(rpc, reportrpc.Handler{Service: reports})
+	if reports.Inbox != nil || reports.Upstream != nil {
+		go followReports(reports)
+	}
 
 	tools := mcp.NewServer(&mcp.Implementation{Name: "mailgate", Version: Version}, &mcp.ServerOptions{
 		Instructions: "mailgate gives access to the user's mailboxes. Start with list_mailboxes. " +

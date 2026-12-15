@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package mailgate.v1;
 
+import "google/protobuf/timestamp.proto";
+
 // ReportService passes a person's bug report, idea or question to the
 // operator's postgate, or — if the operator allows it — to the author of
 // mailgate. Without either it says so.
@@ -9,6 +11,34 @@ service ReportService {
   // GetReportOptions says whether reports can be sent.
   rpc GetReportOptions(GetReportOptionsRequest) returns (GetReportOptionsResponse);
   rpc SubmitReport(SubmitReportRequest) returns (SubmitReportResponse);
+  // ListMyReports returns the caller's reports with their state and the
+  // answers they got, newest first.
+  rpc ListMyReports(ListMyReportsRequest) returns (ListMyReportsResponse);
+}
+
+message ReportReply {
+  string text = 1;
+  string author = 2;
+  google.protobuf.Timestamp at = 3;
+}
+
+message SentReport {
+  string id = 1;
+  ReportTarget target = 2;
+  int32 number = 3;
+  string title = 4;
+  // new, open, done, declined or deleted
+  string status = 5;
+  string issue_url = 6;
+  repeated ReportReply replies = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message ListMyReportsRequest {}
+
+message ListMyReportsResponse {
+  repeated SentReport reports = 1;
 }
 
 enum ReportKind {

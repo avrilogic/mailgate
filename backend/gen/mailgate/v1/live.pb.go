@@ -29,6 +29,7 @@ const (
 	Topic_TOPIC_MAILBOX     Topic = 2
 	Topic_TOPIC_CONNECTION  Topic = 3
 	Topic_TOPIC_AUDIT       Topic = 4
+	Topic_TOPIC_REPORT      Topic = 5
 )
 
 // Enum value maps for Topic.
@@ -39,6 +40,7 @@ var (
 		2: "TOPIC_MAILBOX",
 		3: "TOPIC_CONNECTION",
 		4: "TOPIC_AUDIT",
+		5: "TOPIC_REPORT",
 	}
 	Topic_value = map[string]int32{
 		"TOPIC_UNSPECIFIED": 0,
@@ -46,6 +48,7 @@ var (
 		"TOPIC_MAILBOX":     2,
 		"TOPIC_CONNECTION":  3,
 		"TOPIC_AUDIT":       4,
+		"TOPIC_REPORT":      5,
 	}
 )
 
@@ -174,13 +177,14 @@ const file_mailgate_v1_live_proto_rawDesc = "" +
 	"\fWatchRequest\"I\n" +
 	"\rWatchResponse\x12(\n" +
 	"\x05topic\x18\x01 \x01(\x0e2\x12.mailgate.v1.TopicR\x05topic\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id*i\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id*{\n" +
 	"\x05Topic\x12\x15\n" +
 	"\x11TOPIC_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vTOPIC_DRAFT\x10\x01\x12\x11\n" +
 	"\rTOPIC_MAILBOX\x10\x02\x12\x14\n" +
 	"\x10TOPIC_CONNECTION\x10\x03\x12\x0f\n" +
-	"\vTOPIC_AUDIT\x10\x042O\n" +
+	"\vTOPIC_AUDIT\x10\x04\x12\x10\n" +
+	"\fTOPIC_REPORT\x10\x052O\n" +
 	"\vLiveService\x12@\n" +
 	"\x05Watch\x12\x19.mailgate.v1.WatchRequest\x1a\x1a.mailgate.v1.WatchResponse0\x01B\x8e\x01\n" +
 	"\x0fcom.mailgate.v1B\tLiveProtoP\x01Z#mailgate/gen/mailgate/v1;mailgatev1\xa2\x02\x03MXX\xaa\x02\vMailgate.V1\xca\x02\vMailgate\\V1\xe2\x02\x17Mailgate\\V1\\GPBMetadata\xea\x02\fMailgate::V1b\x06proto3"

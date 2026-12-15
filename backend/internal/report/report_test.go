@@ -15,20 +15,24 @@ type inbox struct {
 	info map[string]string
 }
 
-func (i *inbox) Submit(_ context.Context, r Report, m Meta) (int, error) {
+func (i *inbox) Submit(_ context.Context, r Report, m Meta) (Ticket, error) {
 	i.r, i.m = r, m
-	return 1, nil
+	return Ticket{ID: "t1", Number: 1}, nil
 }
-func (i *inbox) SubmitUp(_ context.Context, r Report, m Meta, info map[string]string) (int, error) {
+
+func (i *inbox) Updates(context.Context, int64) ([]Update, int64, error) { return nil, 0, nil }
+
+func (i *inbox) SubmitUp(_ context.Context, r Report, m Meta, info map[string]string) (Ticket, error) {
 	i.r, i.m, i.info = r, m, info
-	return 2, nil
+	return Ticket{ID: "t2", Number: 2}, nil
 }
 
 type up struct{ *inbox }
 
-func (u up) Submit(ctx context.Context, r Report, m Meta, info map[string]string) (int, error) {
+func (u up) Submit(ctx context.Context, r Report, m Meta, info map[string]string) (Ticket, error) {
 	return u.SubmitUp(ctx, r, m, info)
 }
+func (u up) States(context.Context, []string) ([]State, error) { return nil, nil }
 
 func TestTargets(t *testing.T) {
 	op, author := &inbox{}, &inbox{}

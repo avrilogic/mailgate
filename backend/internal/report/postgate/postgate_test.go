@@ -30,8 +30,8 @@ func TestSubmit(t *testing.T) {
 	who := uuid.NewV7()
 	n, err := c.Submit(context.Background(), report.Report{Kind: report.Idea, Title: "Dark mode", Text: "please", Contact: "Jean"},
 		report.Meta{RequestID: "r1", Reporter: who, AppVersion: "1.0"})
-	if err != nil || n != 42 {
-		t.Fatalf("submit: %d %v", n, err)
+	if err != nil || n.Number != 42 || n.ID != "t1" {
+		t.Fatalf("submit: %+v %v", n, err)
 	}
 	if auth != "Bearer pgk_test" || got["kind"] != "KIND_IDEA" || got["source"] != "SOURCE_PERSON" || got["reporter"].(map[string]any)["ref"] != who.String() {
 		t.Errorf("request: %s %v", auth, got)
@@ -59,8 +59,8 @@ func TestOutpost(t *testing.T) {
 	o := NewOutpost(srv.URL, "pgo_test", "inst-0123456789abcdef")
 	n, err := o.Submit(context.Background(), report.Report{Kind: report.Bug, Title: "Export fails", Text: "x"},
 		report.Meta{RequestID: "r1", AppVersion: "1.2"}, map[string]string{"version": "1.2"})
-	if err != nil || n != 7 {
-		t.Fatalf("submit: %d %v", n, err)
+	if err != nil || n.Number != 7 {
+		t.Fatalf("submit: %+v %v", n, err)
 	}
 	if got["app"] != "mailgate" || got["appKey"] != "pgo_test" || got["installationId"] != "inst-0123456789abcdef" || got["reporter"] != nil {
 		t.Errorf("body: %v", got)

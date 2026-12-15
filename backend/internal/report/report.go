@@ -5,6 +5,7 @@ package report
 
 import (
 	"context"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -51,7 +52,78 @@ type Meta struct {
 
 // Inbox is the operator's postgate.
 type Inbox interface {
-	Submit(ctx context.Context, r Report, m Meta) (number int, err error)
+	Submit(ctx context.Context, r Report, m Meta) (Ticket, error)
+	// Updates returns what happened to the tool's tickets after a cursor,
+	// and the next cursor.
+	Updates(ctx context.Context, after int64) ([]Update, int64, error)
+}
+
+// Ticket is what postgate answered.
+type Ticket struct {
+	ID     string
+	Number int
+}
+
+// Status of a ticket in postgate.
+type Status string
+
+const (
+	StatusNew      Status = "new"
+	StatusOpen     Status = "open"
+	StatusDone     Status = "done"
+	StatusDeclined Status = "declined"
+	StatusDeleted  Status = "deleted"
+)
+
+// Reply is an answer from the people behind postgate.
+type Reply struct {
+	Text   string
+	Author string
+	At     time.Time
+}
+
+// Update is one entry of the operator's feed.
+type Update struct {
+	TicketID string
+	Status   Status // empty: unchanged
+	IssueURL string
+	Reply    *Reply
+}
+
+// State is a ticket as the author's outpost tells it.
+type State struct {
+	TicketID string
+	Status   Status
+	IssueURL string
+	Replies  []Reply
+}
+
+// Sent is a report a person sent, as they see it under My reports.
+type Sent struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+	Target    Target
+	TicketID  string
+	Number    int
+	Title     string
+	Status    Status
+	IssueURL  string
+	Replies   []Reply
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// Store keeps sent reports; List sees only the actor's.
+type Store interface {
+	Insert(ctx context.Context, s Sent) error
+	List(ctx context.Context, actor kernel.Actor) ([]Sent, error)
+	// Open lists the reports of a target that may still change.
+	Open(ctx context.Context, target Target) ([]Sent, error)
+	// Apply changes a report by its ticket; it returns the report's account
+	// and whether a reply was new. Unknown tickets are no error.
+	Apply(ctx context.Context, target Target, ticket string, status Status, issueURL string, replies []Reply, now time.Time) (account uuid.UUID, newReply bool, err error)
+	Cursor(ctx context.Context) (int64, error)
+	SaveCursor(ctx context.Context, cursor int64) error
 }
 
 // Service checks and sends.
@@ -64,6 +136,11 @@ type Service struct {
 	Version          string
 	Now              kernel.Clock
 	NewID            kernel.IDs
+
+	// Store is optional: without it reports are sent but not followed.
+	Store Store
+	// Replied, if set, hears that a person's report got an answer.
+	Replied func(account uuid.UUID, title string)
 
 	mu   sync.Mutex
 	sent map[uuid.UUID][]time.Time
@@ -157,7 +234,100 @@ func (s *Service) Submit(ctx context.Context, actor kernel.Actor, to Target, r R
 				info[string(k)] = v
 			}
 		}
-		return s.Upstream.Submit(ctx, r, m, info)
+		t, err := s.Upstream.Submit(ctx, r, m, info)
+		return s.keep(ctx, actor, to, r, t, err)
 	}
-	return s.Inbox.Submit(ctx, r, m)
+	t, err := s.Inbox.Submit(ctx, r, m)
+	return s.keep(ctx, actor, to, r, t, err)
+}
+
+func (s *Service) keep(ctx context.Context, actor kernel.Actor, to Target, r Report, t Ticket, err error) (int, error) {
+	if err != nil {
+		return 0, err
+	}
+	if s.Store != nil && t.ID != "" {
+		now := s.Now()
+		if err := s.Store.Insert(context.WithoutCancel(ctx), Sent{
+			ID: s.NewID(), AccountID: actor.ID, Target: to, TicketID: t.ID, Number: t.Number, Title: r.Title,
+			Status: StatusNew, CreatedAt: now, UpdatedAt: now,
+		}); err != nil {
+			slog.Error("sent report not kept", "err", err)
+		}
+	}
+	return t.Number, nil
+}
+
+// Mine lists the actor's reports, newest first.
+func (s *Service) Mine(ctx context.Context, actor kernel.Actor) ([]Sent, error) {
+	if s.Store == nil {
+		return nil, nil
+	}
+	return s.Store.List(ctx, actor)
+}
+
+// Sync takes what happened in postgate since the last time: the operator's
+// feed, and (author) the state of open reports at the author's outpost.
+func (s *Service) Sync(ctx context.Context, author bool) error {
+	if s.Store == nil {
+		return nil
+	}
+	if s.Inbox != nil {
+		cursor, err := s.Store.Cursor(ctx)
+		if err != nil {
+			return err
+		}
+		for {
+			ups, next, err := s.Inbox.Updates(ctx, cursor)
+			if err != nil {
+				return err
+			}
+			for _, u := range ups {
+				var replies []Reply
+				if u.Reply != nil {
+					replies = []Reply{*u.Reply}
+				}
+				s.apply(ctx, Operator, u.TicketID, u.Status, u.IssueURL, replies)
+			}
+			if next == cursor || len(ups) == 0 {
+				break
+			}
+			cursor = next
+			if err := s.Store.SaveCursor(ctx, cursor); err != nil {
+				return err
+			}
+		}
+	}
+	if s.Upstream != nil && author {
+		open, err := s.Store.Open(ctx, Author)
+		if err != nil {
+			return err
+		}
+		ids := make([]string, 0, len(open))
+		for _, o := range open {
+			ids = append(ids, o.TicketID)
+		}
+		for len(ids) > 0 {
+			n := min(len(ids), 100)
+			states, err := s.Upstream.States(ctx, ids[:n])
+			if err != nil {
+				return err
+			}
+			for _, st := range states {
+				s.apply(ctx, Author, st.TicketID, st.Status, st.IssueURL, st.Replies)
+			}
+			ids = ids[n:]
+		}
+	}
+	return nil
+}
+
+func (s *Service) apply(ctx context.Context, to Target, ticket string, status Status, issue string, replies []Reply) {
+	account, fresh, err := s.Store.Apply(ctx, to, ticket, status, issue, replies, s.Now())
+	if err != nil {
+		slog.Error("report update not kept", "ticket", ticket, "err", err)
+		return
+	}
+	if fresh && s.Replied != nil && account != uuid.Nil() {
+		s.Replied(account, ticket)
+	}
 }

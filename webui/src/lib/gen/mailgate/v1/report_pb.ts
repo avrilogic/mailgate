@@ -4,13 +4,131 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file mailgate/v1/report.proto.
  */
 export const file_mailgate_v1_report: GenFile = /*@__PURE__*/
-  fileDesc("ChhtYWlsZ2F0ZS92MS9yZXBvcnQucHJvdG8SC21haWxnYXRlLnYxIhkKF0dldFJlcG9ydE9wdGlvbnNSZXF1ZXN0ImwKGEdldFJlcG9ydE9wdGlvbnNSZXNwb25zZRIPCgdlbmFibGVkGAEgASgIEioKB3RhcmdldHMYAiADKA4yGS5tYWlsZ2F0ZS52MS5SZXBvcnRUYXJnZXQSEwoLYXV0aG9yX2luZm8YAyADKAkiowEKE1N1Ym1pdFJlcG9ydFJlcXVlc3QSJQoEa2luZBgBIAEoDjIXLm1haWxnYXRlLnYxLlJlcG9ydEtpbmQSDQoFdGl0bGUYAiABKAkSDAoEdGV4dBgDIAEoCRIMCgRwYWdlGAQgASgJEg8KB2NvbnRhY3QYBSABKAkSKQoGdGFyZ2V0GAYgASgOMhkubWFpbGdhdGUudjEuUmVwb3J0VGFyZ2V0IiYKFFN1Ym1pdFJlcG9ydFJlc3BvbnNlEg4KBm51bWJlchgBIAEoBSpuCgpSZXBvcnRLaW5kEhsKF1JFUE9SVF9LSU5EX1VOU1BFQ0lGSUVEEAASEwoPUkVQT1JUX0tJTkRfQlVHEAESFAoQUkVQT1JUX0tJTkRfSURFQRACEhgKFFJFUE9SVF9LSU5EX1FVRVNUSU9OEAMqYwoMUmVwb3J0VGFyZ2V0Eh0KGVJFUE9SVF9UQVJHRVRfVU5TUEVDSUZJRUQQABIaChZSRVBPUlRfVEFSR0VUX09QRVJBVE9SEAESGAoUUkVQT1JUX1RBUkdFVF9BVVRIT1IQAjLFAQoNUmVwb3J0U2VydmljZRJfChBHZXRSZXBvcnRPcHRpb25zEiQubWFpbGdhdGUudjEuR2V0UmVwb3J0T3B0aW9uc1JlcXVlc3QaJS5tYWlsZ2F0ZS52MS5HZXRSZXBvcnRPcHRpb25zUmVzcG9uc2USUwoMU3VibWl0UmVwb3J0EiAubWFpbGdhdGUudjEuU3VibWl0UmVwb3J0UmVxdWVzdBohLm1haWxnYXRlLnYxLlN1Ym1pdFJlcG9ydFJlc3BvbnNlQpABCg9jb20ubWFpbGdhdGUudjFCC1JlcG9ydFByb3RvUAFaI21haWxnYXRlL2dlbi9tYWlsZ2F0ZS92MTttYWlsZ2F0ZXYxogIDTVhYqgILTWFpbGdhdGUuVjHKAgtNYWlsZ2F0ZVxWMeICF01haWxnYXRlXFYxXEdQQk1ldGFkYXRh6gIMTWFpbGdhdGU6OlYxYgZwcm90bzM");
+  fileDesc("ChhtYWlsZ2F0ZS92MS9yZXBvcnQucHJvdG8SC21haWxnYXRlLnYxIlMKC1JlcG9ydFJlcGx5EgwKBHRleHQYASABKAkSDgoGYXV0aG9yGAIgASgJEiYKAmF0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKQAgoKU2VudFJlcG9ydBIKCgJpZBgBIAEoCRIpCgZ0YXJnZXQYAiABKA4yGS5tYWlsZ2F0ZS52MS5SZXBvcnRUYXJnZXQSDgoGbnVtYmVyGAMgASgFEg0KBXRpdGxlGAQgASgJEg4KBnN0YXR1cxgFIAEoCRIRCglpc3N1ZV91cmwYBiABKAkSKQoHcmVwbGllcxgHIAMoCzIYLm1haWxnYXRlLnYxLlJlcG9ydFJlcGx5Ei4KCmNyZWF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhYKFExpc3RNeVJlcG9ydHNSZXF1ZXN0IkEKFUxpc3RNeVJlcG9ydHNSZXNwb25zZRIoCgdyZXBvcnRzGAEgAygLMhcubWFpbGdhdGUudjEuU2VudFJlcG9ydCIZChdHZXRSZXBvcnRPcHRpb25zUmVxdWVzdCJsChhHZXRSZXBvcnRPcHRpb25zUmVzcG9uc2USDwoHZW5hYmxlZBgBIAEoCBIqCgd0YXJnZXRzGAIgAygOMhkubWFpbGdhdGUudjEuUmVwb3J0VGFyZ2V0EhMKC2F1dGhvcl9pbmZvGAMgAygJIqMBChNTdWJtaXRSZXBvcnRSZXF1ZXN0EiUKBGtpbmQYASABKA4yFy5tYWlsZ2F0ZS52MS5SZXBvcnRLaW5kEg0KBXRpdGxlGAIgASgJEgwKBHRleHQYAyABKAkSDAoEcGFnZRgEIAEoCRIPCgdjb250YWN0GAUgASgJEikKBnRhcmdldBgGIAEoDjIZLm1haWxnYXRlLnYxLlJlcG9ydFRhcmdldCImChRTdWJtaXRSZXBvcnRSZXNwb25zZRIOCgZudW1iZXIYASABKAUqbgoKUmVwb3J0S2luZBIbChdSRVBPUlRfS0lORF9VTlNQRUNJRklFRBAAEhMKD1JFUE9SVF9LSU5EX0JVRxABEhQKEFJFUE9SVF9LSU5EX0lERUEQAhIYChRSRVBPUlRfS0lORF9RVUVTVElPThADKmMKDFJlcG9ydFRhcmdldBIdChlSRVBPUlRfVEFSR0VUX1VOU1BFQ0lGSUVEEAASGgoWUkVQT1JUX1RBUkdFVF9PUEVSQVRPUhABEhgKFFJFUE9SVF9UQVJHRVRfQVVUSE9SEAIynQIKDVJlcG9ydFNlcnZpY2USXwoQR2V0UmVwb3J0T3B0aW9ucxIkLm1haWxnYXRlLnYxLkdldFJlcG9ydE9wdGlvbnNSZXF1ZXN0GiUubWFpbGdhdGUudjEuR2V0UmVwb3J0T3B0aW9uc1Jlc3BvbnNlElMKDFN1Ym1pdFJlcG9ydBIgLm1haWxnYXRlLnYxLlN1Ym1pdFJlcG9ydFJlcXVlc3QaIS5tYWlsZ2F0ZS52MS5TdWJtaXRSZXBvcnRSZXNwb25zZRJWCg1MaXN0TXlSZXBvcnRzEiEubWFpbGdhdGUudjEuTGlzdE15UmVwb3J0c1JlcXVlc3QaIi5tYWlsZ2F0ZS52MS5MaXN0TXlSZXBvcnRzUmVzcG9uc2VCkAEKD2NvbS5tYWlsZ2F0ZS52MUILUmVwb3J0UHJvdG9QAVojbWFpbGdhdGUvZ2VuL21haWxnYXRlL3YxO21haWxnYXRldjGiAgNNWFiqAgtNYWlsZ2F0ZS5WMcoCC01haWxnYXRlXFYx4gIXTWFpbGdhdGVcVjFcR1BCTWV0YWRhdGHqAgxNYWlsZ2F0ZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+
+/**
+ * @generated from message mailgate.v1.ReportReply
+ */
+export type ReportReply = Message<"mailgate.v1.ReportReply"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * @generated from field: string author = 2;
+   */
+  author: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp at = 3;
+   */
+  at?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message mailgate.v1.ReportReply.
+ * Use `create(ReportReplySchema)` to create a new message.
+ */
+export const ReportReplySchema: GenMessage<ReportReply> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_report, 0);
+
+/**
+ * @generated from message mailgate.v1.SentReport
+ */
+export type SentReport = Message<"mailgate.v1.SentReport"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: mailgate.v1.ReportTarget target = 2;
+   */
+  target: ReportTarget;
+
+  /**
+   * @generated from field: int32 number = 3;
+   */
+  number: number;
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * new, open, done, declined or deleted
+   *
+   * @generated from field: string status = 5;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string issue_url = 6;
+   */
+  issueUrl: string;
+
+  /**
+   * @generated from field: repeated mailgate.v1.ReportReply replies = 7;
+   */
+  replies: ReportReply[];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 8;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 9;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message mailgate.v1.SentReport.
+ * Use `create(SentReportSchema)` to create a new message.
+ */
+export const SentReportSchema: GenMessage<SentReport> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_report, 1);
+
+/**
+ * @generated from message mailgate.v1.ListMyReportsRequest
+ */
+export type ListMyReportsRequest = Message<"mailgate.v1.ListMyReportsRequest"> & {
+};
+
+/**
+ * Describes the message mailgate.v1.ListMyReportsRequest.
+ * Use `create(ListMyReportsRequestSchema)` to create a new message.
+ */
+export const ListMyReportsRequestSchema: GenMessage<ListMyReportsRequest> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_report, 2);
+
+/**
+ * @generated from message mailgate.v1.ListMyReportsResponse
+ */
+export type ListMyReportsResponse = Message<"mailgate.v1.ListMyReportsResponse"> & {
+  /**
+   * @generated from field: repeated mailgate.v1.SentReport reports = 1;
+   */
+  reports: SentReport[];
+};
+
+/**
+ * Describes the message mailgate.v1.ListMyReportsResponse.
+ * Use `create(ListMyReportsResponseSchema)` to create a new message.
+ */
+export const ListMyReportsResponseSchema: GenMessage<ListMyReportsResponse> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_report, 3);
 
 /**
  * @generated from message mailgate.v1.GetReportOptionsRequest
@@ -23,7 +141,7 @@ export type GetReportOptionsRequest = Message<"mailgate.v1.GetReportOptionsReque
  * Use `create(GetReportOptionsRequestSchema)` to create a new message.
  */
 export const GetReportOptionsRequestSchema: GenMessage<GetReportOptionsRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_report, 0);
+  messageDesc(file_mailgate_v1_report, 4);
 
 /**
  * @generated from message mailgate.v1.GetReportOptionsResponse
@@ -55,7 +173,7 @@ export type GetReportOptionsResponse = Message<"mailgate.v1.GetReportOptionsResp
  * Use `create(GetReportOptionsResponseSchema)` to create a new message.
  */
 export const GetReportOptionsResponseSchema: GenMessage<GetReportOptionsResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_report, 1);
+  messageDesc(file_mailgate_v1_report, 5);
 
 /**
  * @generated from message mailgate.v1.SubmitReportRequest
@@ -104,7 +222,7 @@ export type SubmitReportRequest = Message<"mailgate.v1.SubmitReportRequest"> & {
  * Use `create(SubmitReportRequestSchema)` to create a new message.
  */
 export const SubmitReportRequestSchema: GenMessage<SubmitReportRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_report, 2);
+  messageDesc(file_mailgate_v1_report, 6);
 
 /**
  * @generated from message mailgate.v1.SubmitReportResponse
@@ -123,7 +241,7 @@ export type SubmitReportResponse = Message<"mailgate.v1.SubmitReportResponse"> &
  * Use `create(SubmitReportResponseSchema)` to create a new message.
  */
 export const SubmitReportResponseSchema: GenMessage<SubmitReportResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_report, 3);
+  messageDesc(file_mailgate_v1_report, 7);
 
 /**
  * @generated from enum mailgate.v1.ReportKind
@@ -211,6 +329,17 @@ export const ReportService: GenService<{
     methodKind: "unary";
     input: typeof SubmitReportRequestSchema;
     output: typeof SubmitReportResponseSchema;
+  },
+  /**
+   * ListMyReports returns the caller's reports with their state and the
+   * answers they got, newest first.
+   *
+   * @generated from rpc mailgate.v1.ReportService.ListMyReports
+   */
+  listMyReports: {
+    methodKind: "unary";
+    input: typeof ListMyReportsRequestSchema;
+    output: typeof ListMyReportsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_mailgate_v1_report, 0);
