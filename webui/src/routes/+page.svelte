@@ -6,6 +6,7 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { errorText, mailboxes } from '#lib/api.js';
+	import { live, Topic } from '#lib/live.svelte.js';
 	import type { Mailbox } from '#lib/gen/mailgate/v1/mailbox_pb.js';
 	import { level } from '#lib/mailbox/mailbox.js';
 
@@ -24,6 +25,7 @@
 	$effect(() => {
 		load();
 	});
+	$effect(() => live.on(Topic.MAILBOX, () => load()));
 </script>
 
 <svelte:head><title>Mailboxes · mailgate</title></svelte:head>

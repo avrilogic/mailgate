@@ -137,6 +137,15 @@ Mail is written by outsiders. Every tool that returns mail content says so
 in its description and marks the result `untrusted: true`. Whatever a mail
 says, sending is decided by the mailbox's send level and the owner.
 
+## Live updates
+
+`LiveService.Watch` is a server stream per open tab while the page is in the
+foreground. `internal/live` is a hub in memory (one process, no broker); the
+mail, oauth and audit modules tell it what changed, and pages read again on a
+hint (`webui/src/lib/live.svelte.ts`). A hidden tab closes its stream; push
+notifications cover that time. The stream answers with
+`X-Accel-Buffering: no`, so nginx in front passes the messages on at once.
+
 ## The web app
 
 `src/lib/api.ts` makes the clients; `src/routes/` holds the pages:

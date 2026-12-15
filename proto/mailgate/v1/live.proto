@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+// LiveService tells an open web app what changed, so its pages update
+// without reloading. One stream per open tab, while it is in the
+// foreground; push notifications cover the rest.
+service LiveService {
+  // Watch sends a Change for every change of the person's data, and an
+  // empty Change every 25 seconds to keep the connection alive.
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+}
+
+enum Topic {
+  TOPIC_UNSPECIFIED = 0;
+  TOPIC_DRAFT = 1;
+  TOPIC_MAILBOX = 2;
+  TOPIC_CONNECTION = 3;
+  TOPIC_AUDIT = 4;
+}
+
+message WatchRequest {}
+
+message WatchResponse {
+  // Unspecified: a heartbeat.
+  Topic topic = 1;
+  // The id of what changed; empty if many.
+  string id = 2;
+}

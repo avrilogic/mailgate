@@ -11,12 +11,14 @@
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import ThemePicker from '#lib/components/ThemePicker.svelte';
-	import { accounts, errorText, reports } from '#lib/api.js';
+	import { accounts, drafts, errorText, reports } from '#lib/api.js';
 	import { session } from '#lib/session.svelte.js';
 	import { defaultTheme } from '#lib/themes.js';
 	import { cn } from '#lib/utils.js';
 	import Footer from '#lib/pages/Footer.svelte';
 	import ReportDialog from '#lib/report/ReportDialog.svelte';
+	import { live, Topic } from '#lib/live.svelte.js';
+	import { DraftState } from '#lib/gen/mailgate/v1/draft_pb.js';
 	import type { ReportTarget } from '#lib/gen/mailgate/v1/report_pb.js';
 
 	let { children } = $props();
@@ -41,6 +43,21 @@
 	let reporting = $state(false);
 	onMount(() => {
 		if (!signingIn) load();
+	});
+	// How many drafts wait for approval, shown on Outbox and kept live.
+	let waiting = $state(0);
+	async function countWaiting() {
+		try {
+			waiting = (await drafts.listDrafts({ states: [DraftState.WAITING], pageSize: 100 })).drafts.length;
+		} catch {
+			// the badge is a courtesy
+		}
+	}
+	$effect(() => {
+		if (!session.me) return;
+		live.start();
+		countWaiting();
+		return live.on(Topic.DRAFT, countWaiting);
 	});
 	$effect(() => {
 		if (session.me)
@@ -100,7 +117,11 @@
 						class={cn(
 							'rounded-md px-2 py-1.5 sm:px-3 transition-colors hover:bg-accent hover:text-accent-foreground',
 							active(n.href) ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground'
-						)}>{n.label}</a
+						)}
+						>{n.label}{#if n.href === '/drafts' && waiting}<span
+								class="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground"
+								>{waiting}</span
+							>{/if}</a
 					>
 				{/each}
 			</nav>

@@ -27,8 +27,9 @@ type Service struct {
 	SMTP      SMTP
 	Discovery Discovery
 	Audit     Audit
-	// Notifier is optional.
+	// Notifier and Changes are optional.
 	Notifier Notifier
+	Changes  Changes
 	Now      kernel.Clock
 	NewID    kernel.IDs
 }
@@ -104,6 +105,7 @@ func (s *Service) Create(ctx context.Context, actor kernel.Actor, st Settings, p
 		return nil, err
 	}
 	s.Audit.Record(ctx, actor, "mailbox.create", id, "", nil)
+	s.mailboxChanged(actor, id)
 	return m, nil
 }
 
@@ -144,6 +146,7 @@ func (s *Service) Update(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 	}
 	saved, err := s.Store.SaveMailbox(ctx, actor, m)
 	s.Audit.Record(ctx, actor, "mailbox.update", id, "", err)
+	s.mailboxChanged(actor, id)
 	return saved, err
 }
 
@@ -158,6 +161,7 @@ func (s *Service) Delete(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 	}
 	err = s.Store.DeleteMailbox(ctx, actor, m)
 	s.Audit.Record(ctx, actor, "mailbox.delete", id, "", err)
+	s.mailboxChanged(actor, id)
 	return err
 }
 
@@ -267,4 +271,16 @@ func (s *Service) Read(ctx context.Context, actor kernel.Actor, id uuid.UUID, fo
 		return Message{}, err
 	}
 	return s.IMAP.Message(ctx, l, folder, uid, limit)
+}
+
+func (s *Service) draftChanged(actor kernel.Actor, d *Draft) {
+	if s.Changes != nil && d != nil {
+		s.Changes.DraftChanged(actor.ID, d.d.ID)
+	}
+}
+
+func (s *Service) mailboxChanged(actor kernel.Actor, id uuid.UUID) {
+	if s.Changes != nil {
+		s.Changes.MailboxChanged(actor.ID, id)
+	}
 }

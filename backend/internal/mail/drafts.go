@@ -20,7 +20,7 @@ type ReplyTo struct {
 // takes its threading headers from the message, and its subject and
 // recipient when none are given.
 func (s *Service) CreateDraft(ctx context.Context, actor kernel.Actor, mailbox uuid.UUID, c Content, reply *ReplyTo) (d *Draft, err error) {
-	defer func() { s.Audit.Record(ctx, actor, "create_draft", mailbox, object(d), err) }()
+	defer func() { s.draftChanged(actor, d); s.Audit.Record(ctx, actor, "create_draft", mailbox, object(d), err) }()
 	m, l, err := s.open(ctx, actor, mailbox)
 	if err != nil {
 		return nil, err
@@ -136,7 +136,10 @@ func (s *Service) ListDrafts(ctx context.Context, actor kernel.Actor, f DraftFil
 
 // UpdateDraft replaces the content of a draft and its copy.
 func (s *Service) UpdateDraft(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, c Content) (d *Draft, err error) {
-	defer func() { s.Audit.Record(ctx, actor, "update_draft", mailboxOf(d), id.String(), err) }()
+	defer func() {
+		s.draftChanged(actor, d)
+		s.Audit.Record(ctx, actor, "update_draft", mailboxOf(d), id.String(), err)
+	}()
 	if d, err = s.loadDraft(ctx, actor, id, version); err != nil {
 		return d, err
 	}
@@ -164,7 +167,10 @@ func mailboxOf(d *Draft) uuid.UUID {
 // DeleteDraft removes a draft and its copy.
 func (s *Service) DeleteDraft(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64) (err error) {
 	var d *Draft
-	defer func() { s.Audit.Record(ctx, actor, "delete_draft", mailboxOf(d), id.String(), err) }()
+	defer func() {
+		s.draftChanged(actor, d)
+		s.Audit.Record(ctx, actor, "delete_draft", mailboxOf(d), id.String(), err)
+	}()
 	if d, err = s.loadDraft(ctx, actor, id, version); err != nil {
 		return err
 	}
@@ -189,7 +195,10 @@ func (s *Service) DeleteDraft(ctx context.Context, actor kernel.Actor, id uuid.U
 // SendDraft asks for a draft to be sent. Depending on the mailbox it waits
 // for the owner or goes out at once.
 func (s *Service) SendDraft(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64) (d *Draft, err error) {
-	defer func() { s.Audit.Record(ctx, actor, "send_draft", mailboxOf(d), id.String(), err) }()
+	defer func() {
+		s.draftChanged(actor, d)
+		s.Audit.Record(ctx, actor, "send_draft", mailboxOf(d), id.String(), err)
+	}()
 	if d, err = s.loadDraft(ctx, actor, id, version); err != nil {
 		return d, err
 	}
@@ -219,7 +228,10 @@ func (s *Service) SendDraft(ctx context.Context, actor kernel.Actor, id uuid.UUI
 
 // Approve lets a waiting draft go and sends it. Only the owner may.
 func (s *Service) Approve(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64) (d *Draft, err error) {
-	defer func() { s.Audit.Record(ctx, actor, "approve", mailboxOf(d), id.String(), err) }()
+	defer func() {
+		s.draftChanged(actor, d)
+		s.Audit.Record(ctx, actor, "approve", mailboxOf(d), id.String(), err)
+	}()
 	if actor.Agent() {
 		return nil, kernel.Fail(kernel.Forbidden, "only the owner can approve a draft")
 	}
@@ -241,7 +253,7 @@ func (s *Service) Approve(ctx context.Context, actor kernel.Actor, id uuid.UUID,
 
 // Reject stops a waiting draft. Only the owner may.
 func (s *Service) Reject(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, note string) (d *Draft, err error) {
-	defer func() { s.Audit.Record(ctx, actor, "reject", mailboxOf(d), id.String(), err) }()
+	defer func() { s.draftChanged(actor, d); s.Audit.Record(ctx, actor, "reject", mailboxOf(d), id.String(), err) }()
 	if actor.Agent() {
 		return nil, kernel.Fail(kernel.Forbidden, "only the owner can reject a draft")
 	}
@@ -257,7 +269,7 @@ func (s *Service) Reject(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 // Retry sends a failed or stalled draft again. Only the owner may: whether
 // the earlier try arrived is unknown.
 func (s *Service) Retry(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64) (d *Draft, err error) {
-	defer func() { s.Audit.Record(ctx, actor, "retry", mailboxOf(d), id.String(), err) }()
+	defer func() { s.draftChanged(actor, d); s.Audit.Record(ctx, actor, "retry", mailboxOf(d), id.String(), err) }()
 	if actor.Agent() {
 		return nil, kernel.Fail(kernel.Forbidden, "only the owner can send a draft again")
 	}

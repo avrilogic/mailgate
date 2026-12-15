@@ -58,8 +58,10 @@ type Filter struct {
 // Service records and lists.
 type Service struct {
 	Store Store
-	Now   kernel.Clock
-	NewID kernel.IDs
+	// Changed, if set, hears of every new entry.
+	Changed func(account uuid.UUID)
+	Now     kernel.Clock
+	NewID   kernel.IDs
 }
 
 // Record writes one entry for the actor. A failure to record is logged and
@@ -81,6 +83,10 @@ func (s *Service) Record(ctx context.Context, actor kernel.Actor, action string,
 	}
 	if err := s.Store.Insert(context.WithoutCancel(ctx), e); err != nil {
 		slog.Error("audit entry lost", "action", action, "err", err)
+		return
+	}
+	if s.Changed != nil {
+		s.Changed(actor.ID)
 	}
 }
 

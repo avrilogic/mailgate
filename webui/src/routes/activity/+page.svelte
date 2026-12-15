@@ -5,6 +5,7 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { audit, connections, errorText, mailboxes } from '#lib/api.js';
+	import { live, Topic } from '#lib/live.svelte.js';
 	import { when } from '#lib/format.js';
 	import { AuditOutcome, type AuditEntry } from '#lib/gen/mailgate/v1/audit_pb.js';
 
@@ -35,6 +36,8 @@
 		load('');
 		loadNames().catch(() => {});
 	});
+	// New entries come in at the top; pages already shown stay.
+	$effect(() => live.on(Topic.AUDIT, () => load('')));
 
 	const outcome: Record<number, { label: string; variant: 'outline' | 'secondary' | 'destructive' }> = {
 		[AuditOutcome.OK]: { label: 'ok', variant: 'outline' },

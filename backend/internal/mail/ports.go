@@ -43,6 +43,13 @@ type DraftFilter struct {
 	Limit  int
 }
 
+// Changes tells open web apps that something changed (a hint to read
+// again). Optional.
+type Changes interface {
+	DraftChanged(account uuid.UUID, id uuid.UUID)
+	MailboxChanged(account uuid.UUID, id uuid.UUID)
+}
+
 // Notifier tells the owner that a draft waits for approval. It never fails
 // the action.
 type Notifier interface {

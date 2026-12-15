@@ -7,6 +7,7 @@
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { connections, errorText, isStale, mailboxes } from '#lib/api.js';
+	import { live, Topic } from '#lib/live.svelte.js';
 	import { when } from '#lib/format.js';
 	import type { Connection } from '#lib/gen/mailgate/v1/connection_pb.js';
 	import type { Mailbox } from '#lib/gen/mailgate/v1/mailbox_pb.js';
@@ -29,6 +30,7 @@
 	$effect(() => {
 		load();
 	});
+	$effect(() => live.on(Topic.CONNECTION, () => load()));
 
 	const endpoint = $derived(`${location.origin}/mcp`);
 

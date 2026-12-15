@@ -22,6 +22,14 @@ type Service struct {
 	Issuer string
 	Now    kernel.Clock
 	NewID  kernel.IDs
+	// Changed, if set, hears of every change of a connection.
+	Changed func(account uuid.UUID, connection uuid.UUID)
+}
+
+func (s *Service) changed(account, connection uuid.UUID) {
+	if s.Changed != nil {
+		s.Changed(account, connection)
+	}
 }
 
 // Register stores a new client. The secret is returned once and is empty
@@ -139,6 +147,7 @@ func (s *Service) Decide(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 	if err := s.Store.Grant(ctx, actor, id, conn, isNew, NewCode(s.Secrets.HashToken(code), p.Request, conn.d.ID, now)); err != nil {
 		return "", err
 	}
+	s.changed(actor.ID, conn.d.ID)
 	return s.redirect(p.Request, url.Values{"code": {code}}), nil
 }
 
@@ -286,6 +295,7 @@ func (s *Service) ChangeConnection(ctx context.Context, actor kernel.Actor, id u
 	if err := c.Change(name, mailboxes); err != nil {
 		return nil, err
 	}
+	defer s.changed(actor.ID, id)
 	return s.Store.SaveConnection(ctx, actor, c)
 }
 
@@ -298,6 +308,7 @@ func (s *Service) RevokeConnection(ctx context.Context, actor kernel.Actor, id u
 	if err := c.Revoke(s.Now()); err != nil {
 		return nil, err
 	}
+	defer s.changed(actor.ID, id)
 	return s.Store.SaveConnection(ctx, actor, c)
 }
 

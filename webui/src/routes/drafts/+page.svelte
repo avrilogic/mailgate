@@ -9,6 +9,7 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { connections, drafts, errorText, isStale, mailboxes } from '#lib/api.js';
+	import { live, Topic } from '#lib/live.svelte.js';
 	import { when } from '#lib/format.js';
 	import { DraftState, type Draft } from '#lib/gen/mailgate/v1/draft_pb.js';
 
@@ -55,6 +56,7 @@
 		load();
 		loadNames().catch(() => {});
 	});
+	$effect(() => live.on(Topic.DRAFT, () => load()));
 
 	const look: Record<number, { label: string; class: string }> = {
 		[DraftState.DRAFT]: { label: 'Draft', class: '' },

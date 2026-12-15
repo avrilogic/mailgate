@@ -31,6 +31,8 @@ import (
 	auditpg "mailgate/internal/audit/pg"
 	auditrpc "mailgate/internal/audit/rpc"
 	"mailgate/internal/kernel"
+	"mailgate/internal/live"
+	liverpc "mailgate/internal/live/rpc"
 	"mailgate/internal/mail"
 	"mailgate/internal/mail/autoconfig"
 	mailimap "mailgate/internal/mail/imap"
@@ -98,6 +100,14 @@ func (w waiting) Waiting(ctx context.Context, account uuid.UUID, d mail.DraftDat
 	})
 }
 
+// changes passes the mail module's changes to the hub.
+type changes struct{ hub *live.Hub }
+
+func (c changes) DraftChanged(account, id uuid.UUID) { c.hub.Changed(account, live.Draft, id.String()) }
+func (c changes) MailboxChanged(account, id uuid.UUID) {
+	c.hub.Changed(account, live.Mailbox, id.String())
+}
+
 // owned lets oauth check mailboxes through the mail module.
 type owned struct{ mail *mail.Service }
 
@@ -135,7 +145,9 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 			PublicURL: cfg.PublicURL, SessionCookie: accountrpc.CookieName, CookieSecure: cfg.CookieSecure,
 		}
 	}
-	audits := &audit.Service{Store: auditpg.NewStore(db), Now: now, NewID: uuid.NewV7}
+	hub := live.New()
+	audits := &audit.Service{Store: auditpg.NewStore(db), Now: now, NewID: uuid.NewV7,
+		Changed: func(account uuid.UUID) { hub.Changed(account, live.Audit, "") }}
 
 	guard := netguard.Guard{Ports: cfg.MailPorts, AllowPrivate: cfg.MailAllowPrivate}
 	pushes := &push.Service{Store: pushpg.NewStore(db), Now: now, NewID: uuid.NewV7}
@@ -162,12 +174,13 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		Store: mailpg.NewStore(db), Drafts: mailpg.NewDrafts(db), Vault: box,
 		IMAP:      mailimap.Client{Guard: guard, TLS: extra.MailTLS},
 		SMTP:      mailsmtp.Client{Guard: guard, TLS: extra.MailTLS, Hello: hello},
-		Discovery: discovery, Audit: audits, Notifier: waiting{pushes}, Now: now, NewID: uuid.NewV7,
+		Discovery: discovery, Audit: audits, Notifier: waiting{pushes}, Changes: changes{hub}, Now: now, NewID: uuid.NewV7,
 	}
 	resource := cfg.PublicURL + "/mcp"
 	oauths := &oauth.Service{
 		Store: oauthpg.NewStore(db), Secrets: password.New(), Mailboxes: owned{mails},
 		Resource: resource, Issuer: cfg.PublicURL, Now: now, NewID: uuid.NewV7,
+		Changed: func(account, id uuid.UUID) { hub.Changed(account, live.Connection, id.String()) },
 	}
 	web := oauthweb.Handler{Service: oauths, Issuer: cfg.PublicURL, Resource: resource}
 
@@ -177,6 +190,7 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 	mailgatev1connect.RegisterDraftServiceHandler(rpc, mailrpc.Drafts{Service: mails})
 	mailgatev1connect.RegisterConnectionServiceHandler(rpc, oauthrpc.Handler{Service: oauths})
 	mailgatev1connect.RegisterAuditServiceHandler(rpc, auditrpc.Handler{Service: audits})
+	mailgatev1connect.RegisterLiveServiceHandler(rpc, liverpc.Handler{Hub: hub})
 	mailgatev1connect.RegisterPushServiceHandler(rpc, pushrpc.Handler{Service: pushes})
 	texts := &pages.Service{}
 	if cfg.PagesDir != "" {
