@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+// PageService returns the operator's texts (imprint, privacy policy, …),
+// written as Markdown files in MAILGATE_PAGES_DIR. No session needed.
+service PageService {
+  // ListPages returns slugs and titles for the links in the footer.
+  rpc ListPages(ListPagesRequest) returns (ListPagesResponse);
+  rpc GetPage(GetPageRequest) returns (GetPageResponse);
+}
+
+message PageLink {
+  string slug = 1;
+  string title = 2;
+}
+
+message ListPagesRequest {}
+
+message ListPagesResponse {
+  repeated PageLink pages = 1;
+}
+
+message GetPageRequest {
+  string slug = 1;
+}
+
+message GetPageResponse {
+  string title = 1;
+  // Rendered from Markdown; raw HTML in the file is dropped.
+  string html = 2;
+}

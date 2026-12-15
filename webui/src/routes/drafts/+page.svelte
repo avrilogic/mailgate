@@ -1,0 +1,224 @@
+<script lang="ts">
+	import { toast } from 'svelte-sonner';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as Empty from '#lib/components/ui/empty/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { connections, drafts, errorText, isStale, mailboxes } from '#lib/api.js';
+	import { when } from '#lib/format.js';
+	import { DraftState, type Draft } from '#lib/gen/mailgate/v1/draft_pb.js';
+
+	let waiting = $state<Draft[]>([]);
+	let others = $state<Draft[]>([]);
+	let next = $state('');
+	let names = $state<Record<string, string>>({});
+	let loaded = $state(false);
+	let error = $state('');
+	let busy = $state('');
+
+	const others_ = [
+		DraftState.DRAFT,
+		DraftState.APPROVED,
+		DraftState.SENDING,
+		DraftState.SENT,
+		DraftState.REJECTED,
+		DraftState.FAILED
+	];
+
+	async function load(pageToken = '') {
+		try {
+			const [w, o] = await Promise.all([
+				pageToken ? Promise.resolve(null) : drafts.listDrafts({ states: [DraftState.WAITING], pageSize: 100 }),
+				drafts.listDrafts({ states: others_, pageToken })
+			]);
+			if (w) waiting = w.drafts;
+			others = pageToken ? [...others, ...o.drafts] : o.drafts;
+			next = o.nextPageToken;
+			loaded = true;
+			error = '';
+		} catch (err) {
+			error = errorText(err);
+		}
+	}
+	async function loadNames() {
+		const [c, m] = await Promise.all([connections.listConnections({}), mailboxes.listMailboxes({})]);
+		const n: Record<string, string> = {};
+		for (const x of c.connections) n[x.id] = x.name;
+		for (const x of m.mailboxes) n[x.id] = x.settings?.name ?? '';
+		names = n;
+	}
+	$effect(() => {
+		load();
+		loadNames().catch(() => {});
+	});
+
+	const look: Record<number, { label: string; class: string }> = {
+		[DraftState.DRAFT]: { label: 'Draft', class: '' },
+		[DraftState.WAITING]: { label: 'Waiting', class: 'border-amber-500 text-amber-600' },
+		[DraftState.APPROVED]: { label: 'Approved', class: '' },
+		[DraftState.SENDING]: { label: 'Sending', class: '' },
+		[DraftState.SENT]: { label: 'Sent', class: 'border-emerald-500 text-emerald-600' },
+		[DraftState.REJECTED]: { label: 'Rejected', class: 'text-muted-foreground' },
+		[DraftState.FAILED]: { label: 'Failed', class: 'border-destructive text-destructive' }
+	};
+
+	async function act(d: Draft, what: 'approve' | 'retry' | 'delete') {
+		busy = d.id;
+		try {
+			if (what === 'approve') {
+				const r = await drafts.approveDraft({ id: d.id, version: d.version });
+				if (r.draft?.state === DraftState.SENT) toast.success(`Sent: ${d.subject || '(no subject)'}`);
+				else toast.error(`Not sent: ${r.draft?.lastError}`);
+			} else if (what === 'retry') {
+				const r = await drafts.retryDraft({ id: d.id, version: d.version });
+				if (r.draft?.state === DraftState.SENT) toast.success('Sent.');
+				else toast.error(`Not sent: ${r.draft?.lastError}`);
+			} else {
+				await drafts.deleteDraft({ id: d.id, version: d.version });
+				toast.success('Deleted.');
+			}
+		} catch (err) {
+			toast.error(isStale(err) ? 'The agent changed this draft in the meantime. Look at it again.' : errorText(err));
+		} finally {
+			busy = '';
+		}
+		await load();
+	}
+
+	let rejecting = $state<Draft | null>(null);
+	let note = $state('');
+	async function reject(e: SubmitEvent) {
+		e.preventDefault();
+		const d = rejecting!;
+		busy = d.id;
+		try {
+			await drafts.rejectDraft({ id: d.id, version: d.version, note });
+			toast.success('Rejected. The agent sees your note.');
+			rejecting = null;
+			note = '';
+		} catch (err) {
+			toast.error(errorText(err));
+		} finally {
+			busy = '';
+		}
+		await load();
+	}
+
+	function who(d: Draft) {
+		return d.connectionId ? (names[d.connectionId] ?? 'An agent') : 'You';
+	}
+</script>
+
+<svelte:head><title>Outbox · mailgate</title></svelte:head>
+
+<div class="mb-4 flex items-center gap-3">
+	<h1 class="mr-auto text-xl font-semibold tracking-tight">Outbox</h1>
+	<Button variant="outline" onclick={() => load()}>Refresh</Button>
+</div>
+
+{#if error}
+	<Alert.Root variant="destructive" class="mb-4"><Alert.Description>{error}</Alert.Description></Alert.Root>
+{/if}
+
+{#if waiting.length}
+	<h2 class="mb-2 text-sm font-medium text-muted-foreground">Waiting for your approval</h2>
+	<div class="mb-8 grid gap-4">
+		{#each waiting as d (d.id)}
+			<Card.Root class="border-amber-500/60">
+				<Card.Header>
+					<Card.Title>{d.subject || '(no subject)'}</Card.Title>
+					<Card.Description>
+						From <span class="font-medium">{names[d.mailboxId] ?? 'a mailbox'}</span> · written by {who(d)} ·
+						{when(d.updatedAt)}
+					</Card.Description>
+				</Card.Header>
+				<Card.Content class="grid gap-3">
+					<dl class="grid grid-cols-[4rem_1fr] gap-x-3 gap-y-1 text-sm">
+						<dt class="text-muted-foreground">To</dt>
+						<dd class="break-all">{d.to.join(', ')}</dd>
+						{#if d.cc.length}<dt class="text-muted-foreground">Cc</dt>
+							<dd class="break-all">{d.cc.join(', ')}</dd>{/if}
+						{#if d.bcc.length}<dt class="text-muted-foreground">Bcc</dt>
+							<dd class="break-all">{d.bcc.join(', ')}</dd>{/if}
+					</dl>
+					<pre class="max-h-96 overflow-auto rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{d.text}</pre>
+				</Card.Content>
+				<Card.Footer class="flex justify-end gap-2">
+					<Button variant="outline" disabled={busy === d.id} onclick={() => (rejecting = d)}>Reject</Button>
+					<Button disabled={busy === d.id} onclick={() => act(d, 'approve')}>
+						{busy === d.id ? 'Sending…' : 'Approve and send'}
+					</Button>
+				</Card.Footer>
+			</Card.Root>
+		{/each}
+	</div>
+{/if}
+
+{#if others.length}
+	<div class="overflow-hidden rounded-lg border bg-card">
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>Subject</Table.Head>
+					<Table.Head class="hidden sm:table-cell">To</Table.Head>
+					<Table.Head class="w-28">State</Table.Head>
+					<Table.Head class="hidden w-44 md:table-cell">Changed</Table.Head>
+					<Table.Head class="w-28"></Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each others as d (d.id)}
+					<Table.Row>
+						<Table.Cell class="max-w-0">
+							<span class="block truncate font-medium">{d.subject || '(no subject)'}</span>
+							<span class="block truncate text-sm text-muted-foreground">
+								{names[d.mailboxId] ?? ''} · {who(d)}
+								{#if d.lastError}· {d.lastError}{/if}
+								{#if d.decisionNote}· “{d.decisionNote}”{/if}
+							</span>
+						</Table.Cell>
+						<Table.Cell class="hidden max-w-0 truncate sm:table-cell">{d.to.join(', ')}</Table.Cell>
+						<Table.Cell>
+							<Badge variant="outline" class={look[d.state]?.class}>{d.stalled ? 'Stalled' : look[d.state]?.label}</Badge>
+						</Table.Cell>
+						<Table.Cell class="hidden text-muted-foreground md:table-cell">{when(d.updatedAt)}</Table.Cell>
+						<Table.Cell class="text-right">
+							{#if d.state === DraftState.FAILED || d.stalled}
+								<Button size="sm" variant="outline" disabled={busy === d.id} onclick={() => act(d, 'retry')}>Retry</Button>
+							{:else if d.state !== DraftState.SENDING}
+								<Button size="sm" variant="ghost" disabled={busy === d.id} onclick={() => act(d, 'delete')}>Delete</Button>
+							{/if}
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
+	</div>
+	{#if next}
+		<div class="mt-4 text-center"><Button variant="outline" onclick={() => load(next)}>Show more</Button></div>
+	{/if}
+{:else if loaded && !waiting.length}
+	<Empty.Root class="border">
+		<Empty.Header>
+			<Empty.Title>Nothing here yet</Empty.Title>
+			<Empty.Description>Drafts agents write show up here; the ones they want to send wait for you at the top.</Empty.Description>
+		</Empty.Header>
+	</Empty.Root>
+{/if}
+
+<Dialog.Root open={rejecting !== null} onOpenChange={(o) => !o && (rejecting = null)}>
+	<Dialog.Content>
+		<form class="grid gap-4" onsubmit={reject}>
+			<Dialog.Header>
+				<Dialog.Title>Reject “{rejecting?.subject || '(no subject)'}”</Dialog.Title>
+				<Dialog.Description>Nothing is sent. The agent reads your note and can change the draft.</Dialog.Description>
+			</Dialog.Header>
+			<Textarea rows={3} maxlength={500} bind:value={note} placeholder="Why, or what to change (optional)" />
+			<Dialog.Footer><Button type="submit" disabled={busy !== ''}>Reject</Button></Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

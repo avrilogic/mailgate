@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ConnectionService shows and changes the agents a person let in, and
+// answers their requests to connect (the consent page).
+service ConnectionService {
+  // GetAuthorizationRequest returns a request that waits for consent.
+  rpc GetAuthorizationRequest(GetAuthorizationRequestRequest) returns (GetAuthorizationRequestResponse);
+  // DecideAuthorization allows or refuses it and returns where the browser
+  // goes next: back to the application.
+  rpc DecideAuthorization(DecideAuthorizationRequest) returns (DecideAuthorizationResponse);
+  // ListConnections returns the person's connections, newest first.
+  rpc ListConnections(ListConnectionsRequest) returns (ListConnectionsResponse);
+  // UpdateConnection renames a connection and sets its mailboxes.
+  rpc UpdateConnection(UpdateConnectionRequest) returns (UpdateConnectionResponse);
+  // RevokeConnection ends it; its agent must connect again.
+  rpc RevokeConnection(RevokeConnectionRequest) returns (RevokeConnectionResponse);
+}
+
+message Connection {
+  string id = 1;
+  int64 version = 2;
+  string name = 3;
+  string client_name = 4;
+  repeated string mailbox_ids = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp last_used_at = 7;
+  // Set once revoked.
+  google.protobuf.Timestamp revoked_at = 8;
+}
+
+message GetAuthorizationRequestRequest {
+  string id = 1;
+}
+
+message GetAuthorizationRequestResponse {
+  string client_name = 1;
+  // Where the browser goes back to, so the person sees who asks.
+  string redirect_host = 2;
+  // The person's connection to this client, if there is one: its mailboxes
+  // are the default choice.
+  Connection existing = 3;
+}
+
+message DecideAuthorizationRequest {
+  string id = 1;
+  bool allow = 2;
+  // Empty takes the client's name.
+  string name = 3;
+  repeated string mailbox_ids = 4;
+}
+
+message DecideAuthorizationResponse {
+  string redirect_url = 1;
+}
+
+message ListConnectionsRequest {}
+
+message ListConnectionsResponse {
+  repeated Connection connections = 1;
+}
+
+message UpdateConnectionRequest {
+  string id = 1;
+  int64 version = 2;
+  string name = 3;
+  repeated string mailbox_ids = 4;
+}
+
+message UpdateConnectionResponse {
+  Connection connection = 1;
+}
+
+message RevokeConnectionRequest {
+  string id = 1;
+  int64 version = 2;
+}
+
+message RevokeConnectionResponse {
+  Connection connection = 1;
+}

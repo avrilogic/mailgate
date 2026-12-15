@@ -1,0 +1,123 @@
+package rpc
+
+import (
+	"context"
+	"uuid"
+
+	pb "mailgate/gen/mailgate/v1"
+	"mailgate/internal/kernel"
+	"mailgate/internal/mail"
+	"mailgate/internal/platform/rpcx"
+)
+
+// Drafts implements mailgatev1connect.DraftServiceHandler.
+type Drafts struct{ Service *mail.Service }
+
+var draftStates = map[mail.DraftState]pb.DraftState{
+	mail.StateDraft: pb.DraftState_DRAFT_STATE_DRAFT, mail.StateWaiting: pb.DraftState_DRAFT_STATE_WAITING,
+	mail.StateApproved: pb.DraftState_DRAFT_STATE_APPROVED, mail.StateSending: pb.DraftState_DRAFT_STATE_SENDING,
+	mail.StateSent: pb.DraftState_DRAFT_STATE_SENT, mail.StateRejected: pb.DraftState_DRAFT_STATE_REJECTED,
+	mail.StateFailed: pb.DraftState_DRAFT_STATE_FAILED,
+}
+
+func text(id uuid.UUID) string {
+	if id == uuid.Nil() {
+		return ""
+	}
+	return id.String()
+}
+
+func (h Drafts) toProto(x *mail.Draft) *pb.Draft {
+	d := x.Data()
+	return &pb.Draft{
+		Id: d.ID.String(), Version: d.Version, MailboxId: d.MailboxID.String(), State: draftStates[d.State],
+		To: d.To, Cc: d.Cc, Bcc: d.Bcc, Subject: d.Subject, Text: d.Text, InReplyTo: d.InReplyTo,
+		ConnectionId: text(d.Connection), DecisionNote: d.DecisionNote, LastError: d.LastError, CopyError: d.CopyError,
+		Attempts: int32(d.Attempts), Stalled: h.Service.Stalled(x),
+		DecidedAt: rpcx.Time(d.DecidedAt), SentAt: rpcx.Time(d.SentAt),
+		CreatedAt: rpcx.Time(d.CreatedAt), UpdatedAt: rpcx.Time(d.UpdatedAt),
+	}
+}
+
+func (h Drafts) ListDrafts(ctx context.Context, r *pb.ListDraftsRequest) (*pb.ListDraftsResponse, error) {
+	f := mail.DraftFilter{Limit: int(r.PageSize)}
+	var err error
+	if r.MailboxId != "" {
+		if f.Mailbox, err = rpcx.ID(r.MailboxId); err != nil {
+			return nil, err
+		}
+	}
+	for _, st := range r.States {
+		f.States = append(f.States, back(draftStates, st))
+	}
+	if r.PageToken != "" {
+		if f.Before, err = uuid.Parse(r.PageToken); err != nil {
+			return nil, kernel.Fail(kernel.Invalid, "the page token is not valid; start with the first page")
+		}
+	}
+	list, next, err := h.Service.ListDrafts(ctx, rpcx.Actor(ctx), f)
+	if err != nil {
+		return nil, err
+	}
+	out := &pb.ListDraftsResponse{NextPageToken: text(next), Drafts: make([]*pb.Draft, len(list))}
+	for i, d := range list {
+		out.Drafts[i] = h.toProto(d)
+	}
+	return out, nil
+}
+
+func (h Drafts) GetDraft(ctx context.Context, r *pb.GetDraftRequest) (*pb.GetDraftResponse, error) {
+	id, err := rpcx.ID(r.Id)
+	if err != nil {
+		return nil, err
+	}
+	d, err := h.Service.GetDraft(ctx, rpcx.Actor(ctx), id)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetDraftResponse{Draft: h.toProto(d)}, nil
+}
+
+func (h Drafts) ApproveDraft(ctx context.Context, r *pb.ApproveDraftRequest) (*pb.ApproveDraftResponse, error) {
+	id, err := rpcx.ID(r.Id)
+	if err != nil {
+		return nil, err
+	}
+	d, err := h.Service.Approve(ctx, rpcx.Actor(ctx), id, r.Version)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.ApproveDraftResponse{Draft: h.toProto(d)}, nil
+}
+
+func (h Drafts) RejectDraft(ctx context.Context, r *pb.RejectDraftRequest) (*pb.RejectDraftResponse, error) {
+	id, err := rpcx.ID(r.Id)
+	if err != nil {
+		return nil, err
+	}
+	d, err := h.Service.Reject(ctx, rpcx.Actor(ctx), id, r.Version, r.Note)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.RejectDraftResponse{Draft: h.toProto(d)}, nil
+}
+
+func (h Drafts) RetryDraft(ctx context.Context, r *pb.RetryDraftRequest) (*pb.RetryDraftResponse, error) {
+	id, err := rpcx.ID(r.Id)
+	if err != nil {
+		return nil, err
+	}
+	d, err := h.Service.Retry(ctx, rpcx.Actor(ctx), id, r.Version)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.RetryDraftResponse{Draft: h.toProto(d)}, nil
+}
+
+func (h Drafts) DeleteDraft(ctx context.Context, r *pb.DeleteDraftRequest) (*pb.DeleteDraftResponse, error) {
+	id, err := rpcx.ID(r.Id)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.DeleteDraftResponse{}, h.Service.DeleteDraft(ctx, rpcx.Actor(ctx), id, r.Version)
+}

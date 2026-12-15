@@ -1,0 +1,146 @@
+# Architecture
+
+One binary serves the API of the web app, the OAuth endpoints, the MCP
+endpoint, the probes and the web app, and talks to one PostgreSQL database
+and to the users' mail servers. The rules behind this page are in the
+constitution (`.specify/memory/constitution.md`).
+
+```mermaid
+flowchart LR
+    B[Browser<br/>webui/] -- Connect, session cookie --> RPC
+    A[Agent<br/>claude.ai, Claude Code] -- "MCP + bearer token" --> MCP
+    A -- "OAuth: register, authorize, token" --> OW
+    subgraph service[mailgate, one process]
+        RPC[rpc adapters]
+        MCP[mail/mcp]
+        OW[oauth/web]
+        subgraph core[Cores: no SQL, no HTTP, no protobuf]
+            MAIL[mail<br/>Mailbox, Draft]
+            OAUTH[oauth<br/>Client, Connection, Code, Token]
+            ACC[account]
+            AUD[audit]
+            PUSH[push]
+        end
+        PG[pg adapters]
+        IMAP[mail/imap]
+        SMTP[mail/smtp]
+        AC[mail/autoconfig]
+        WP[push/webpush]
+    end
+    DB[(PostgreSQL)]
+    MS[Mail servers]
+    PS[Push services]
+
+    RPC --> MAIL & OAUTH & ACC & AUD & PUSH
+    MCP --> MAIL
+    OW --> OAUTH
+    PG --> DB
+    IMAP & SMTP --> MS
+    WP --> PS
+```
+
+Arrows of use point inwards: adapters know their core, cores know nobody.
+`internal/server` is the only package that knows everything; it also adapts
+one module to another's port (oauth asks mail whether mailboxes belong to a
+person; mail tells push that a draft waits).
+
+## Modules (Go, `backend/internal`)
+
+| Module | Core | Adapters |
+|---|---|---|
+| `mail` | `Mailbox` (settings, send level, allowlist), `Draft` (states, compose), service | `pg`, `imap`, `smtp`, `autoconfig`, `rpc` (MailboxService, DraftService), `mcp` (tools) |
+| `oauth` | `Client`, `Request`, `Code`, `Token`, `Connection`, service | `pg`, `web` (HTTP endpoints, bearer check), `rpc` (ConnectionService) |
+| `account` | accounts, sessions, invitations, Google identities | `pg`, `rpc`, `google` (sign-in redirect flow) |
+| `audit` | entries | `pg`, `rpc` |
+| `push` | subscriptions | `pg`, `rpc`, `webpush` |
+| `platform` | config, db, password, rpcx, seal (AES-GCM), netguard, mcpx, mailtest, testdb, webui | |
+
+Mailbox and draft are one module because a draft's rules need the mailbox's
+send level, and a module never reaches into another (`internal/arch_test.go`).
+
+## Who is calling: the actor
+
+Every store method over owned data takes a `kernel.Actor` and filters by
+it; what belongs to someone else is "not found".
+
+- A person in the web app: `Actor{ID, Admin}`.
+- An agent: `Actor{ID, Connection, Mailboxes}`, made from its access token.
+  `MayUse(mailbox)` keeps it inside the mailboxes the person granted; only
+  a person approves, rejects, retries, adds mailboxes or changes
+  connections.
+
+## Connecting an agent
+
+```mermaid
+sequenceDiagram
+    participant C as Agent (claude.ai)
+    participant M as mailgate
+    participant P as Person (browser)
+    C->>M: POST /mcp
+    M-->>C: 401, resource_metadata=/.well-known/oauth-protected-resource/mcp
+    C->>M: GET metadata, POST /oauth/register
+    C->>P: open /oauth/authorize (PKCE S256)
+    P->>M: sign in, consent page: choose mailboxes
+    M-->>P: redirect to the client with code
+    C->>M: POST /oauth/token (code + verifier)
+    M-->>C: access (1 h) + refresh (30 d, rotating)
+    C->>M: POST /mcp, Bearer
+```
+
+Tokens are random strings; the database keeps their SHA-256. A refresh
+token that comes back after it was used revokes its whole family. Revoking a
+connection deletes its tokens.
+
+## A draft's way out
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft: create_draft
+    draft --> draft: update_draft
+    draft --> waiting: send_draft (level approve, or not all on the allowlist)
+    draft --> approved: send_draft (allowlist covers all)
+    waiting --> draft: update_draft
+    waiting --> approved: owner approves
+    waiting --> rejected: owner rejects (note)
+    rejected --> draft: update_draft
+    approved --> sending
+    sending --> sent: SMTP accepted
+    sending --> failed: refused or broken
+    failed --> sending: owner retries
+    failed --> draft: update_draft
+    sent --> [*]
+```
+
+- Any change of the content takes the draft back to `draft`: the owner
+  approves exactly the version that is sent, and approving carries the
+  version the owner saw.
+- Sending runs in three steps without an open transaction: save `sending`,
+  talk to SMTP, save the result. A draft `sending` for more than five
+  minutes is *stalled*; only the owner may send it again, because nobody
+  knows whether it left.
+- After sending, the same bytes go to the Sent folder (unless the server
+  files them itself) and the copy leaves the Drafts folder.
+
+## Mail servers
+
+One IMAP or SMTP connection per call, logged in with the app password, which
+is sealed with AES-256-GCM (key from a file, the mailbox id bound in).
+`platform/netguard` dials only allowed ports and refuses private addresses
+unless the operator allows them. Messages are read part by part from the
+body structure, so attachments are never downloaded; HTML becomes plain
+text. Server settings for a new address come from the domain's autoconfig
+file, Thunderbird's ISPDB or the MX's provider, like Thunderbird.
+
+## Agents and untrusted text
+
+Mail is written by outsiders. Every tool that returns mail content says so
+in its description and marks the result `untrusted: true`. Whatever a mail
+says, sending is decided by the mailbox's send level and the owner.
+
+## The web app
+
+`src/lib/api.ts` makes the clients; `src/routes/` holds the pages:
+Mailboxes, Outbox (waiting drafts first), Agents (connections and how to
+connect), Activity (audit), the consent page `/oauth/consent`, sign-up and
+sign-in. `src/service-worker.ts` shows push notifications with
+"Approve and send" and caches nothing.

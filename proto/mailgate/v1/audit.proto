@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// AuditService shows what agents and the person did with mail. It never
+// holds message text or secrets.
+service AuditService {
+  // ListAudit returns the person's entries, newest first.
+  rpc ListAudit(ListAuditRequest) returns (ListAuditResponse);
+}
+
+enum AuditOutcome {
+  AUDIT_OUTCOME_UNSPECIFIED = 0;
+  AUDIT_OUTCOME_OK = 1;
+  // Refused by a rule, with the reason in detail.
+  AUDIT_OUTCOME_REFUSED = 2;
+  AUDIT_OUTCOME_ERROR = 3;
+}
+
+message AuditEntry {
+  string id = 1;
+  google.protobuf.Timestamp at = 2;
+  // Empty when the person acted in the web app.
+  string connection_id = 3;
+  string action = 4;
+  string mailbox_id = 5;
+  string object = 6;
+  AuditOutcome outcome = 7;
+  string detail = 8;
+}
+
+message ListAuditRequest {
+  string connection_id = 1;
+  string mailbox_id = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListAuditResponse {
+  repeated AuditEntry entries = 1;
+  string next_page_token = 2;
+}

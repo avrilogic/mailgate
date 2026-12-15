@@ -1,0 +1,150 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// MailboxService keeps the mail accounts of the signed-in person. A mailbox
+// is saved only after mailgate could log in to its IMAP and SMTP servers.
+// The app password goes in and never comes out.
+//
+// Calls that change a mailbox carry the version the caller last read. If the
+// mailbox has changed since, the call fails with `aborted`.
+service MailboxService {
+  // SuggestSettings finds server settings for an address, like Thunderbird.
+  rpc SuggestSettings(SuggestSettingsRequest) returns (SuggestSettingsResponse);
+  // TestMailbox logs in with settings and password and saves nothing.
+  rpc TestMailbox(TestMailboxRequest) returns (TestMailboxResponse);
+  rpc CreateMailbox(CreateMailboxRequest) returns (CreateMailboxResponse);
+  rpc GetMailbox(GetMailboxRequest) returns (GetMailboxResponse);
+  // ListMailboxes returns the person's mailboxes by name.
+  rpc ListMailboxes(ListMailboxesRequest) returns (ListMailboxesResponse);
+  // UpdateMailbox replaces the settings. An empty password keeps the old
+  // one; a change of servers, user name or password is tried first.
+  rpc UpdateMailbox(UpdateMailboxRequest) returns (UpdateMailboxResponse);
+  rpc DeleteMailbox(DeleteMailboxRequest) returns (DeleteMailboxResponse);
+}
+
+enum Security {
+  SECURITY_UNSPECIFIED = 0;
+  // TLS from the first byte (IMAP 993, SMTP 465).
+  SECURITY_TLS = 1;
+  // STARTTLS (IMAP 143, SMTP 587).
+  SECURITY_STARTTLS = 2;
+}
+
+// SendLevel says how far an agent may go.
+enum SendLevel {
+  SEND_LEVEL_UNSPECIFIED = 0;
+  SEND_LEVEL_READ = 1;
+  SEND_LEVEL_DRAFTS = 2;
+  SEND_LEVEL_APPROVE = 3;
+  SEND_LEVEL_ALLOWLIST = 4;
+}
+
+enum SentCopy {
+  SENT_COPY_UNSPECIFIED = 0;
+  // mailgate files the copy in the Sent folder.
+  SENT_COPY_APPEND = 1;
+  // The server does it itself (Gmail).
+  SENT_COPY_SERVER = 2;
+}
+
+message Server {
+  string host = 1;
+  int32 port = 2;
+  Security security = 3;
+}
+
+message MailboxSettings {
+  string name = 1;
+  string address = 2;
+  // Empty means the address.
+  string username = 3;
+  Server imap = 4;
+  Server smtp = 5;
+  SendLevel send_level = 6;
+  // Addresses and domains (@example.com) a draft may go to without approval
+  // on SEND_LEVEL_ALLOWLIST.
+  repeated string allowlist = 7;
+  SentCopy sent_copy = 8;
+  // Empty keeps what the check found.
+  string drafts_folder = 9;
+  string sent_folder = 10;
+}
+
+message Mailbox {
+  string id = 1;
+  int64 version = 2;
+  MailboxSettings settings = 3;
+  google.protobuf.Timestamp checked_at = 4;
+  // Why the last login test failed; empty otherwise.
+  string check_error = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message SuggestSettingsRequest {
+  string address = 1;
+}
+
+message SuggestSettingsResponse {
+  bool found = 1;
+  // Where it came from: autoconfig, ispdb or mx.
+  string source = 2;
+  string provider = 3;
+  string username = 4;
+  Server imap = 5;
+  Server smtp = 6;
+}
+
+message TestMailboxRequest {
+  MailboxSettings settings = 1;
+  string password = 2;
+}
+
+message TestMailboxResponse {
+  string drafts_folder = 1;
+  string sent_folder = 2;
+}
+
+message CreateMailboxRequest {
+  MailboxSettings settings = 1;
+  string password = 2;
+}
+
+message CreateMailboxResponse {
+  Mailbox mailbox = 1;
+}
+
+message GetMailboxRequest {
+  string id = 1;
+}
+
+message GetMailboxResponse {
+  Mailbox mailbox = 1;
+}
+
+message ListMailboxesRequest {}
+
+message ListMailboxesResponse {
+  repeated Mailbox mailboxes = 1;
+}
+
+message UpdateMailboxRequest {
+  string id = 1;
+  int64 version = 2;
+  MailboxSettings settings = 3;
+  string password = 4;
+}
+
+message UpdateMailboxResponse {
+  Mailbox mailbox = 1;
+}
+
+message DeleteMailboxRequest {
+  string id = 1;
+  int64 version = 2;
+}
+
+message DeleteMailboxResponse {}

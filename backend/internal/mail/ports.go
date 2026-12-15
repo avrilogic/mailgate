@@ -1,0 +1,166 @@
+package mail
+
+import (
+	"context"
+	"time"
+	"uuid"
+
+	"mailgate/internal/kernel"
+)
+
+// Store keeps mailboxes. Every method is one transaction and sees only the
+// actor's own mailboxes; anything else is kernel.NotFound.
+type Store interface {
+	InsertMailbox(ctx context.Context, m *Mailbox) error
+	GetMailbox(ctx context.Context, actor kernel.Actor, id uuid.UUID) (*Mailbox, error)
+	// SaveMailbox writes m if the stored version is still the one m was read
+	// with; otherwise kernel.Conflict.
+	SaveMailbox(ctx context.Context, actor kernel.Actor, m *Mailbox) (*Mailbox, error)
+	DeleteMailbox(ctx context.Context, actor kernel.Actor, m *Mailbox) error
+	ListMailboxes(ctx context.Context, actor kernel.Actor) ([]*Mailbox, error)
+}
+
+// Drafts keeps drafts, with the same rules as Store.
+type Drafts interface {
+	InsertDraft(ctx context.Context, d *Draft) error
+	GetDraft(ctx context.Context, actor kernel.Actor, id uuid.UUID) (*Draft, error)
+	SaveDraft(ctx context.Context, actor kernel.Actor, d *Draft) (*Draft, error)
+	DeleteDraft(ctx context.Context, actor kernel.Actor, d *Draft) error
+	// ListDrafts is a read model: newest first.
+	ListDrafts(ctx context.Context, actor kernel.Actor, f DraftFilter) ([]*Draft, error)
+}
+
+// DraftFilter selects a page of drafts.
+type DraftFilter struct {
+	// Mailbox is zero for all mailboxes.
+	Mailbox uuid.UUID
+	// States are empty for every state.
+	States []DraftState
+	Before uuid.UUID
+	Limit  int
+}
+
+// Notifier tells the owner that a draft waits for approval. It never fails
+// the action.
+type Notifier interface {
+	Waiting(ctx context.Context, account uuid.UUID, d DraftData, mailbox string)
+}
+
+// Vault seals the app passwords. The mailbox id is bound in, so a sealed
+// password works only for its own mailbox.
+type Vault interface {
+	Seal(mailbox uuid.UUID, password string) ([]byte, error)
+	Open(mailbox uuid.UUID, sealed []byte) (string, error)
+}
+
+// Login is everything needed to reach a mailbox.
+type Login struct {
+	Address  string
+	Username string
+	Password string
+	IMAP     Server
+	SMTP     Server
+}
+
+// IMAP reads and files messages. Its refusals are kernel errors with a text
+// for the owner (wrong password, server not reachable); they never show the
+// password.
+type IMAP interface {
+	// Check logs in and finds the special folders.
+	Check(ctx context.Context, l Login) (Folders, error)
+	Folders(ctx context.Context, l Login) ([]Folder, error)
+	Search(ctx context.Context, l Login, q Query) ([]Summary, error)
+	Message(ctx context.Context, l Login, folder string, uid uint32, maxChars int) (Message, error)
+	// Append files a message; draft marks it as a draft, otherwise as seen.
+	Append(ctx context.Context, l Login, folder string, msg []byte, draft bool) (Copy, error)
+	// Remove deletes a message filed by Append, if the folder still has it.
+	Remove(ctx context.Context, l Login, folder string, c Copy) error
+}
+
+// SMTP sends messages; refusals as with IMAP.
+type SMTP interface {
+	// Check logs in without sending anything.
+	Check(ctx context.Context, l Login) error
+	// Send hands a message to the server. A kernel.Precondition is the
+	// server's refusal; any other error leaves open whether it left.
+	Send(ctx context.Context, l Login, from string, to []string, msg []byte) error
+}
+
+// Discovery suggests server settings for an address.
+type Discovery interface {
+	Suggest(ctx context.Context, address string) (Suggestion, error)
+}
+
+// Audit records what happened. It never fails the action.
+type Audit interface {
+	Record(ctx context.Context, actor kernel.Actor, action string, mailbox uuid.UUID, object string, err error)
+}
+
+// Suggestion are server settings found for an address.
+type Suggestion struct {
+	Found    bool
+	Source   string // "autoconfig", "ispdb", "mx"
+	Provider string
+	Username string
+	IMAP     Server
+	SMTP     Server
+}
+
+// Folder is one folder of a mailbox.
+type Folder struct {
+	Name string
+	// Special is "inbox", "drafts", "sent", "trash", "junk", "archive" or "".
+	Special  string
+	Messages uint32
+	Unseen   uint32
+}
+
+// Query selects messages of one folder.
+type Query struct {
+	Folder  string
+	From    string
+	To      string
+	Subject string
+	Text    string
+	Since   time.Time
+	Before  time.Time
+	Unread  bool
+	Limit   int
+}
+
+// Summary is one message in a list.
+type Summary struct {
+	UID            uint32
+	Date           time.Time
+	From           []string
+	To             []string
+	Subject        string
+	Snippet        string
+	Flags          []string
+	HasAttachments bool
+}
+
+// Attachment is listed, not returned.
+type Attachment struct {
+	Name string
+	Type string
+	Size int64
+}
+
+// Message is one message to read.
+type Message struct {
+	UID         uint32
+	Folder      string
+	Date        time.Time
+	From        []string
+	To          []string
+	Cc          []string
+	ReplyTo     []string
+	Subject     string
+	MessageID   string
+	InReplyTo   string
+	References  []string
+	Text        string
+	Truncated   bool
+	Attachments []Attachment
+}

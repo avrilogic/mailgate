@@ -1,0 +1,49 @@
+package config
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestLoad(t *testing.T) {
+	env := map[string]string{}
+	get := func(k string) string { return env[k] }
+	if _, err := Load(get); err == nil {
+		t.Error("the database address is required")
+	}
+	env["MAILGATE_DATABASE_URL"] = "postgres://x"
+	if _, err := Load(get); err == nil {
+		t.Error("the key file is required")
+	}
+	env["MAILGATE_SECRET_KEY_FILE"] = "/run/key"
+	if _, err := Load(get); err == nil {
+		t.Error("the public address is required")
+	}
+	env["MAILGATE_PUBLIC_URL"] = "https://mail.example.test/"
+	want := Config{
+		DatabaseURL: "postgres://x", Addr: ":8840", CookieSecure: true,
+		PublicURL: "https://mail.example.test", SecretKeyFile: "/run/key",
+		MailPorts: []int{143, 465, 587, 993}, VAPIDSubject: "https://mail.example.test",
+	}
+	if c, err := Load(get); err != nil || !reflect.DeepEqual(c, want) {
+		t.Errorf("defaults: %+v %v", c, err)
+	}
+	env["MAILGATE_MAIL_PORTS"] = "993, 2525"
+	env["MAILGATE_COOKIE_SECURE"] = "false"
+	env["MAILGATE_MAIL_ALLOW_PRIVATE"] = "true"
+	if c, err := Load(get); err != nil || c.CookieSecure || !c.MailAllowPrivate || !reflect.DeepEqual(c.MailPorts, []int{993, 2525}) {
+		t.Errorf("settings: %+v %v", c, err)
+	}
+	for k, v := range map[string]string{
+		"MAILGATE_COOKIE_SECURE": "maybe",
+		"MAILGATE_MAIL_PORTS":    "993,x",
+		"MAILGATE_PUBLIC_URL":    "https://mail.example.test/app",
+	} {
+		old := env[k]
+		env[k] = v
+		if _, err := Load(get); err == nil {
+			t.Errorf("%s=%q must be refused, not ignored", k, v)
+		}
+		env[k] = old
+	}
+}

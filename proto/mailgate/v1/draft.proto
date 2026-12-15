@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// DraftService shows the drafts agents wrote and lets the owner decide about
+// the ones that wait: approve sends exactly the version shown, reject stops
+// it with a note for the agent. A failed or stalled send is tried again only
+// here, because nobody knows whether the first try arrived.
+service DraftService {
+  // ListDrafts returns drafts, newest first.
+  rpc ListDrafts(ListDraftsRequest) returns (ListDraftsResponse);
+  rpc GetDraft(GetDraftRequest) returns (GetDraftResponse);
+  // ApproveDraft sends a waiting draft and returns it as sent or failed.
+  rpc ApproveDraft(ApproveDraftRequest) returns (ApproveDraftResponse);
+  rpc RejectDraft(RejectDraftRequest) returns (RejectDraftResponse);
+  // RetryDraft sends a failed or stalled draft again.
+  rpc RetryDraft(RetryDraftRequest) returns (RetryDraftResponse);
+  rpc DeleteDraft(DeleteDraftRequest) returns (DeleteDraftResponse);
+}
+
+enum DraftState {
+  DRAFT_STATE_UNSPECIFIED = 0;
+  DRAFT_STATE_DRAFT = 1;
+  DRAFT_STATE_WAITING = 2;
+  DRAFT_STATE_APPROVED = 3;
+  DRAFT_STATE_SENDING = 4;
+  DRAFT_STATE_SENT = 5;
+  DRAFT_STATE_REJECTED = 6;
+  DRAFT_STATE_FAILED = 7;
+}
+
+message Draft {
+  string id = 1;
+  int64 version = 2;
+  string mailbox_id = 3;
+  DraftState state = 4;
+  repeated string to = 5;
+  repeated string cc = 6;
+  repeated string bcc = 7;
+  string subject = 8;
+  string text = 9;
+  string in_reply_to = 10;
+  // The connection that wrote it; empty if the owner did.
+  string connection_id = 11;
+  string decision_note = 12;
+  string last_error = 13;
+  // Why the copy in the Drafts folder failed.
+  string copy_error = 14;
+  int32 attempts = 15;
+  // The send never finished; whether it arrived is unknown.
+  bool stalled = 16;
+  google.protobuf.Timestamp decided_at = 17;
+  google.protobuf.Timestamp sent_at = 18;
+  google.protobuf.Timestamp created_at = 19;
+  google.protobuf.Timestamp updated_at = 20;
+}
+
+message ListDraftsRequest {
+  string mailbox_id = 1;
+  // Empty for every state.
+  repeated DraftState states = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListDraftsResponse {
+  repeated Draft drafts = 1;
+  string next_page_token = 2;
+}
+
+message GetDraftRequest {
+  string id = 1;
+}
+
+message GetDraftResponse {
+  Draft draft = 1;
+}
+
+message ApproveDraftRequest {
+  string id = 1;
+  int64 version = 2;
+}
+
+message ApproveDraftResponse {
+  Draft draft = 1;
+}
+
+message RejectDraftRequest {
+  string id = 1;
+  int64 version = 2;
+  string note = 3;
+}
+
+message RejectDraftResponse {
+  Draft draft = 1;
+}
+
+message RetryDraftRequest {
+  string id = 1;
+  int64 version = 2;
+}
+
+message RetryDraftResponse {
+  Draft draft = 1;
+}
+
+message DeleteDraftRequest {
+  string id = 1;
+  int64 version = 2;
+}
+
+message DeleteDraftResponse {}

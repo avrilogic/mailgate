@@ -1,0 +1,78 @@
+# sqlc reads the migrations and the queries of each module and writes the Go
+# code next to them: `npm run gen` in webui/.
+# A query that does not fit the tables fails there, not in production.
+#
+# A new module: one more entry below, with its own query.sql.
+version: "2"
+sql:
+  - &module
+    engine: postgresql
+    schema: internal/platform/db/migrations
+    queries: internal/account/pg/query.sql
+    gen:
+      go: &go
+        package: pg
+        out: internal/account/pg
+        output_db_file_name: sqlc_db.go
+        output_models_file_name: sqlc_models.go
+        sql_package: pgx/v5
+        omit_unused_structs: true
+        emit_pointers_for_null_types: true
+        rename:
+          imap_host: IMAPHost
+          imap_port: IMAPPort
+          imap_security: IMAPSecurity
+          smtp_host: SMTPHost
+          smtp_port: SMTPPort
+          smtp_security: SMTPSecurity
+          mailbox_ids: MailboxIDs
+          redirect_uris: RedirectURIs
+          redirect_uri: RedirectURI
+        overrides:
+          - db_type: uuid
+            go_type: { import: uuid, type: UUID }
+          - db_type: uuid
+            nullable: true
+            go_type: { import: uuid, type: UUID, pointer: true }
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type: { import: time, type: Time, pointer: true }
+          # Columns that have a type of their own in a core.
+          - column: mailboxes.send_level
+            go_type: mailgate/internal/mail.Level
+          - column: mailboxes.imap_security
+            go_type: mailgate/internal/mail.Security
+          - column: mailboxes.smtp_security
+            go_type: mailgate/internal/mail.Security
+          - column: mailboxes.sent_copy
+            go_type: mailgate/internal/mail.SentCopy
+          - column: drafts.state
+            go_type: mailgate/internal/mail.DraftState
+          - column: audit_entries.outcome
+            go_type: mailgate/internal/audit.Outcome
+  - <<: *module
+    queries: internal/mail/pg/query.sql
+    gen:
+      go:
+        <<: *go
+        out: internal/mail/pg
+  - <<: *module
+    queries: internal/oauth/pg/query.sql
+    gen:
+      go:
+        <<: *go
+        out: internal/oauth/pg
+  - <<: *module
+    queries: internal/audit/pg/query.sql
+    gen:
+      go:
+        <<: *go
+        out: internal/audit/pg
+  - <<: *module
+    queries: internal/push/pg/query.sql
+    gen:
+      go:
+        <<: *go
+        out: internal/push/pg

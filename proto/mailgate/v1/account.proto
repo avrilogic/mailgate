@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+package mailgate.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// AccountService signs people in with e-mail and password. The session is an
+// HttpOnly cookie; every other call needs it.
+service AccountService {
+  // SignIn checks e-mail and password and sets the session cookie. It is the
+  // only call that works without a session.
+  rpc SignIn(SignInRequest) returns (SignInResponse);
+  // SignOut ends the session of this browser.
+  rpc SignOut(SignOutRequest) returns (SignOutResponse);
+  // GetMe returns the signed-in account.
+  rpc GetMe(GetMeRequest) returns (GetMeResponse);
+  // ChangePassword sets a new password and ends all other sessions.
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  // ListAccounts returns every account. Admins only.
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+  // CreateAccount adds an account and returns its first password, which is
+  // shown once. Admins only.
+  rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
+
+  // GetSignInOptions tells the sign-in page what it may offer. No session
+  // needed.
+  rpc GetSignInOptions(GetSignInOptionsRequest) returns (GetSignInOptionsResponse);
+  // CheckInvitation says whether an invitation link works. No session
+  // needed.
+  rpc CheckInvitation(CheckInvitationRequest) returns (CheckInvitationResponse);
+  // SignUp makes an account with an invitation and signs it in. No session
+  // needed.
+  rpc SignUp(SignUpRequest) returns (SignUpResponse);
+  // CreateInvitation returns a link that is shown once. Admins only.
+  rpc CreateInvitation(CreateInvitationRequest) returns (CreateInvitationResponse);
+  // ListInvitations returns every invitation. Admins only.
+  rpc ListInvitations(ListInvitationsRequest) returns (ListInvitationsResponse);
+  // RevokeInvitation removes an unused invitation. Admins only.
+  rpc RevokeInvitation(RevokeInvitationRequest) returns (RevokeInvitationResponse);
+  // GetGoogleLink returns the Google account linked to the signed-in one.
+  rpc GetGoogleLink(GetGoogleLinkRequest) returns (GetGoogleLinkResponse);
+  // UnlinkGoogle removes it; only with a password set.
+  rpc UnlinkGoogle(UnlinkGoogleRequest) returns (UnlinkGoogleResponse);
+}
+
+message Account {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  bool is_admin = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message SignInRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message SignInResponse {
+  Account account = 1;
+}
+
+message SignOutRequest {}
+
+message SignOutResponse {}
+
+message GetMeRequest {}
+
+message GetMeResponse {
+  Account account = 1;
+}
+
+message ChangePasswordRequest {
+  string current_password = 1;
+  // At least 12 characters.
+  string new_password = 2;
+}
+
+message ChangePasswordResponse {}
+
+message ListAccountsRequest {}
+
+message ListAccountsResponse {
+  // Sorted by e-mail.
+  repeated Account accounts = 1;
+}
+
+message CreateAccountRequest {
+  string email = 1;
+  string name = 2;
+  bool is_admin = 3;
+}
+
+message CreateAccountResponse {
+  Account account = 1;
+  string password = 2;
+}
+
+message GetSignInOptionsRequest {}
+
+message GetSignInOptionsResponse {
+  bool google = 1;
+  bool open_sign_up = 2;
+}
+
+message CheckInvitationRequest {
+  string token = 1;
+}
+
+message CheckInvitationResponse {
+  // The address the invitation is for; empty if any.
+  string email = 1;
+}
+
+message SignUpRequest {
+  // Empty only when sign-up is open.
+  string invitation = 1;
+  string email = 2;
+  string name = 3;
+  string password = 4;
+}
+
+message SignUpResponse {
+  Account account = 1;
+}
+
+message Invitation {
+  string id = 1;
+  string email = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  google.protobuf.Timestamp used_at = 5;
+}
+
+message CreateInvitationRequest {
+  // Optional: only this address may use it.
+  string email = 1;
+}
+
+message CreateInvitationResponse {
+  Invitation invitation = 1;
+  // The path of the link, e.g. /signup?invitation=…; shown once.
+  string link = 2;
+}
+
+message ListInvitationsRequest {}
+
+message ListInvitationsResponse {
+  repeated Invitation invitations = 1;
+}
+
+message RevokeInvitationRequest {
+  string id = 1;
+}
+
+message RevokeInvitationResponse {}
+
+message GetGoogleLinkRequest {}
+
+message GetGoogleLinkResponse {
+  // The linked Google address; empty if none.
+  string email = 1;
+  // Whether the account has a password (else it cannot unlink).
+  bool has_password = 2;
+}
+
+message UnlinkGoogleRequest {}
+
+message UnlinkGoogleResponse {}
