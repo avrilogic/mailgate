@@ -6,6 +6,7 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { googleError } from '#lib/account/google.js';
 	import { accounts, errorText } from '#lib/api.js';
 	import Notifications from '#lib/push/Notifications.svelte';
 	import Appearance from '#lib/components/Appearance.svelte';
@@ -15,7 +16,7 @@
 	let busy = $state(false);
 	let google = $state({ email: '', hasPassword: true });
 	let googleOn = $state(false);
-	const error = $derived(page.url.searchParams.get('error') ?? '');
+	const error = $derived(googleError(page.url.searchParams.get('error')));
 
 	async function load() {
 		try {

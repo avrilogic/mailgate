@@ -7,12 +7,13 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { googleError } from '#lib/account/google.js';
 	import { accounts, errorText } from '#lib/api.js';
 	import { session } from '#lib/session.svelte.js';
 
 	let email = $state('');
 	let password = $state('');
-	let error = $state(page.url.searchParams.get('error') ?? '');
+	let error = $state(googleError(page.url.searchParams.get('error')));
 	let busy = $state(false);
 	let options = $state({ google: false, openSignUp: false });
 
