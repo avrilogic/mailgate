@@ -38,6 +38,10 @@ type Servers struct {
 	IMAPPort int // implicit TLS
 	SMTPPort int // STARTTLS
 	Mailbox  *imapmemserver.User
+	// StuckPort takes connections and never says a word; Stuck hears of
+	// each one.
+	StuckPort int
+	Stuck     chan struct{}
 
 	mu   sync.Mutex
 	sent []Sent
@@ -92,9 +96,26 @@ func Start(t testing.TB) *Servers {
 	go func() { _ = ss.Serve(sl) }()
 	s.SMTPPort = port(sl)
 
+	stuck, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.StuckPort, s.Stuck = port(stuck), make(chan struct{}, 8)
+	go func() {
+		for {
+			c, err := stuck.Accept()
+			if err != nil {
+				return
+			}
+			defer c.Close()
+			s.Stuck <- struct{}{}
+		}
+	}()
+
 	t.Cleanup(func() {
 		_ = is.Close()
 		_ = ss.Close()
+		_ = stuck.Close()
 	})
 	return s
 }
@@ -105,8 +126,8 @@ func port(l net.Listener) int {
 	return n
 }
 
-// Ports are both ports, for netguard.
-func (s *Servers) Ports() []int { return []int{s.IMAPPort, s.SMTPPort} }
+// Ports are all ports, for netguard.
+func (s *Servers) Ports() []int { return []int{s.IMAPPort, s.SMTPPort, s.StuckPort} }
 
 // Add puts a message into a folder and returns its UID.
 func (s *Servers) Add(t testing.TB, folder string, raw string, flags ...imap.Flag) uint32 {

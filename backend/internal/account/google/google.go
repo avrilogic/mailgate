@@ -134,12 +134,15 @@ const (
 	taken        = "google_taken"
 	invitation   = "google_invitation"
 	otherAddress = "google_other_address"
+	disabled     = "google_disabled"
 	failed       = "google_failed"
 )
 
 // code says what an error of SignInGoogle means for the person.
 func code(err error, f flow) string {
 	switch {
+	case errors.Is(err, account.ErrDisabled):
+		return disabled // Google confirmed that it is their account
 	case kernel.Is(err, kernel.Unauthenticated):
 		return refused
 	case kernel.Is(err, kernel.Forbidden) && f.Invitation != "":

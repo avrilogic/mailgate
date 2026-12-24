@@ -3,6 +3,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import { toast } from 'svelte-sonner';
 	import * as Alert from '#lib/components/ui/alert/index.js';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -55,6 +56,31 @@
 			busy = false;
 		}
 	}
+
+	/** The account the admin is asked about before it is disabled. */
+	let disabling = $state<Account>();
+	let confirming = $state(false);
+
+	async function disable() {
+		confirming = false;
+		try {
+			await accounts.disableAccount({ id: disabling!.id });
+			toast.success(`${disabling!.name} is disabled.`);
+		} catch (err) {
+			toast.error(errorText(err));
+		}
+		await load();
+	}
+
+	async function enable(a: Account) {
+		try {
+			await accounts.enableAccount({ id: a.id });
+			toast.success(`${a.name} can sign in again.`);
+		} catch (err) {
+			toast.error(errorText(err));
+		}
+		await load();
+	}
 </script>
 
 <svelte:head><title>Accounts · mailgate</title></svelte:head>
@@ -75,22 +101,47 @@
 				<Table.Head>Name</Table.Head>
 				<Table.Head>E-mail</Table.Head>
 				<Table.Head class="hidden w-48 sm:table-cell">Since</Table.Head>
+				<Table.Head class="w-24"><span class="sr-only">Action</span></Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
 			{#each rows as a (a.id)}
-				<Table.Row>
+				<Table.Row class={a.disabledAt ? 'text-muted-foreground' : ''}>
 					<Table.Cell class="font-medium">
 						{a.name}
 						{#if a.isAdmin}<Badge variant="secondary" class="ml-2">Admin</Badge>{/if}
+						{#if a.disabledAt}<Badge variant="outline" class="ml-2">Disabled {when(a.disabledAt)}</Badge>{/if}
 					</Table.Cell>
 					<Table.Cell>{a.email}</Table.Cell>
 					<Table.Cell class="hidden text-muted-foreground sm:table-cell">{when(a.createdAt)}</Table.Cell>
+					<Table.Cell class="text-right">
+						{#if a.disabledAt}
+							<Button size="sm" variant="ghost" onclick={() => enable(a)}>Enable</Button>
+						{:else}
+							<Button size="sm" variant="ghost" onclick={() => ((disabling = a), (confirming = true))}>Disable</Button>
+						{/if}
+					</Table.Cell>
 				</Table.Row>
 			{/each}
 		</Table.Body>
 	</Table.Root>
 </div>
+
+<AlertDialog.Root bind:open={confirming}>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>Disable this account?</AlertDialog.Title>
+			<AlertDialog.Description>
+				{disabling?.email} is signed out everywhere and their agents lose access at once. Nothing is deleted. You can enable
+				the account again; the agents then have to connect again.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>Keep</AlertDialog.Cancel>
+			<AlertDialog.Action onclick={disable}>Disable</AlertDialog.Action>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
 
 <Dialog.Root bind:open={adding}>
 	<Dialog.Content>

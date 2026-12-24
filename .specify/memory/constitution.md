@@ -39,7 +39,7 @@ protobuf are adapters around it. `docu/architecture.md` shows the parts.
 7. **The core reads no clock and makes no ids.** They come in as values, so
    every rule can be tested with fixed ones.
 8. **A module without a rule of its own gets no aggregate.** Use case and
-   store are enough (`account`). A list that decides nothing reads flat rows,
+   store are enough (`audit`). A list that decides nothing reads flat rows,
    but still through the port and with the actor.
 
 Deliberately absent: event buses, CQRS, unit-of-work objects, a repository
@@ -118,4 +118,4 @@ says why under *Complexity Tracking*. Amendments change the version (MAJOR: a
 principle removed or redefined; MINOR: one added; PATCH: wording) and the
 date below.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 1.0.2 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24

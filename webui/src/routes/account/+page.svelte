@@ -4,6 +4,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { googleError } from '#lib/account/google.js';
@@ -13,6 +14,7 @@
 
 	let current = $state('');
 	let next = $state('');
+	let endConnections = $state(false);
 	let busy = $state(false);
 	let google = $state({ email: '', hasPassword: true });
 	let googleOn = $state(false);
@@ -35,9 +37,10 @@
 		e.preventDefault();
 		busy = true;
 		try {
-			await accounts.changePassword({ currentPassword: current, newPassword: next });
+			await accounts.changePassword({ currentPassword: current, newPassword: next, endConnections });
+			toast.success(`Password saved; other browsers are signed out${endConnections ? ' and apps disconnected' : ''}`);
 			current = next = '';
-			toast.success('Password saved; other browsers are signed out');
+			endConnections = false;
 			await load();
 		} catch (err) {
 			toast.error(errorText(err));
@@ -81,6 +84,15 @@
 				<div class="grid gap-2">
 					<Label for="next">New password (at least 12 characters)</Label>
 					<Input id="next" type="password" required minlength={12} maxlength={200} bind:value={next} />
+				</div>
+				<div class="flex items-start gap-2">
+					<Checkbox id="end-connections" class="mt-0.5" bind:checked={endConnections} aria-describedby="end-connections-hint" />
+					<div class="grid gap-1">
+						<Label for="end-connections">Also end connections of apps</Label>
+						<p id="end-connections-hint" class="text-sm text-muted-foreground">
+							Agents such as Claude must connect again. Otherwise they keep their access.
+						</p>
+					</div>
 				</div>
 				<Button type="submit" class="justify-self-start" disabled={busy}>Save password</Button>
 			</form>

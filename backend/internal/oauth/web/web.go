@@ -251,7 +251,8 @@ func (h Handler) revoke(w http.ResponseWriter, r *http.Request) {
 // Verifier checks bearer tokens for the MCP endpoint.
 func (h Handler) Verifier() auth.TokenVerifier {
 	return func(ctx context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
-		actor, expires, err := h.Service.Verify(ctx, strings.TrimSpace(token))
+		token = strings.TrimSpace(token)
+		actor, expires, err := h.Service.Verify(ctx, token)
 		if kernel.Is(err, kernel.Unauthenticated) {
 			return nil, auth.ErrInvalidToken
 		}
@@ -260,7 +261,10 @@ func (h Handler) Verifier() auth.TokenVerifier {
 		}
 		return &auth.TokenInfo{
 			Scopes: []string{oauth.Scope}, Expiration: expires, UserID: actor.ID.String(),
-			Extra: map[string]any{mcpx.ActorKey: actor},
+			Extra: map[string]any{
+				mcpx.ActorKey: actor,
+				mcpx.StillKey: func(ctx context.Context) error { return h.Service.Still(ctx, actor, token, expires) },
+			},
 		}, nil
 	}
 }

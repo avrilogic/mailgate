@@ -14,6 +14,7 @@ const words: Record<string, string> = {
 	google_taken: 'A Google account is already linked; unlink it first, or this Google account belongs to somebody else.',
 	google_invitation: 'This invitation is not valid any more; ask for a new one.',
 	google_other_address: 'This invitation is for another e-mail address.',
+	google_disabled: 'This account is disabled; ask the administrator of this mailgate.',
 	google_failed: 'Signing in with Google failed; try again later.'
 };
 

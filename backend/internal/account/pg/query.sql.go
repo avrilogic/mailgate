@@ -13,7 +13,7 @@ import (
 )
 
 const accountByEmail = `-- name: AccountByEmail :one
-SELECT id, email, name, password_hash, is_admin, created_at FROM accounts WHERE email = $1
+SELECT id, email, name, password_hash, is_admin, created_at, version, disabled_at FROM accounts WHERE email = $1
 `
 
 func (q *Queries) AccountByEmail(ctx context.Context, email string) (Account, error) {
@@ -26,12 +26,14 @@ func (q *Queries) AccountByEmail(ctx context.Context, email string) (Account, er
 		&i.PasswordHash,
 		&i.IsAdmin,
 		&i.CreatedAt,
+		&i.Version,
+		&i.DisabledAt,
 	)
 	return i, err
 }
 
 const accountByGoogle = `-- name: AccountByGoogle :one
-SELECT a.id, a.email, a.name, a.password_hash, a.is_admin, a.created_at FROM accounts a JOIN google_identities g ON g.account_id = a.id WHERE g.subject = $1
+SELECT a.id, a.email, a.name, a.password_hash, a.is_admin, a.created_at, a.version, a.disabled_at FROM accounts a JOIN google_identities g ON g.account_id = a.id WHERE g.subject = $1
 `
 
 func (q *Queries) AccountByGoogle(ctx context.Context, subject string) (Account, error) {
@@ -44,12 +46,34 @@ func (q *Queries) AccountByGoogle(ctx context.Context, subject string) (Account,
 		&i.PasswordHash,
 		&i.IsAdmin,
 		&i.CreatedAt,
+		&i.Version,
+		&i.DisabledAt,
+	)
+	return i, err
+}
+
+const accountByID = `-- name: AccountByID :one
+SELECT id, email, name, password_hash, is_admin, created_at, version, disabled_at FROM accounts WHERE id = $1
+`
+
+func (q *Queries) AccountByID(ctx context.Context, id uuid.UUID) (Account, error) {
+	row := q.db.QueryRow(ctx, accountByID, id)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PasswordHash,
+		&i.IsAdmin,
+		&i.CreatedAt,
+		&i.Version,
+		&i.DisabledAt,
 	)
 	return i, err
 }
 
 const accountBySession = `-- name: AccountBySession :one
-SELECT a.id, a.email, a.name, a.password_hash, a.is_admin, a.created_at FROM accounts a JOIN sessions s ON s.account_id = a.id
+SELECT a.id, a.email, a.name, a.password_hash, a.is_admin, a.created_at, a.version, a.disabled_at FROM accounts a JOIN sessions s ON s.account_id = a.id
 WHERE s.token_hash = $1 AND s.expires_at > $2
 `
 
@@ -68,8 +92,28 @@ func (q *Queries) AccountBySession(ctx context.Context, arg AccountBySessionPara
 		&i.PasswordHash,
 		&i.IsAdmin,
 		&i.CreatedAt,
+		&i.Version,
+		&i.DisabledAt,
 	)
 	return i, err
+}
+
+const deleteAgentCodes = `-- name: DeleteAgentCodes :exec
+DELETE FROM oauth_codes k USING connections c WHERE c.id = k.connection_id AND c.account_id = $1
+`
+
+func (q *Queries) DeleteAgentCodes(ctx context.Context, accountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAgentCodes, accountID)
+	return err
+}
+
+const deleteAgentTokens = `-- name: DeleteAgentTokens :exec
+DELETE FROM oauth_tokens t USING connections c WHERE c.id = t.connection_id AND c.account_id = $1
+`
+
+func (q *Queries) DeleteAgentTokens(ctx context.Context, accountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAgentTokens, accountID)
+	return err
 }
 
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :exec
@@ -122,6 +166,15 @@ DELETE FROM sessions WHERE token_hash = $1
 
 func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, deleteSession, tokenHash)
+	return err
+}
+
+const deleteSessions = `-- name: DeleteSessions :exec
+DELETE FROM sessions WHERE account_id = $1
+`
+
+func (q *Queries) DeleteSessions(ctx context.Context, accountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSessions, accountID)
 	return err
 }
 
@@ -230,6 +283,36 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 	return err
 }
 
+const insertSessionAt = `-- name: InsertSessionAt :execrows
+INSERT INTO sessions (token_hash, account_id, created_at, expires_at)
+SELECT $1::bytea, a.id, $2::timestamptz, $3::timestamptz
+FROM accounts a WHERE a.id = $4 AND a.version = $5 FOR SHARE
+`
+
+type InsertSessionAtParams struct {
+	TokenHash []byte
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	AccountID uuid.UUID
+	Version   int64
+}
+
+// Nothing is stored if somebody changed the account since it was read. The
+// lock makes such a change wait until the session is there to be ended.
+func (q *Queries) InsertSessionAt(ctx context.Context, arg InsertSessionAtParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertSessionAt,
+		arg.TokenHash,
+		arg.CreatedAt,
+		arg.ExpiresAt,
+		arg.AccountID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const invitationByToken = `-- name: InvitationByToken :one
 SELECT id, token_hash, created_by, email, created_at, expires_at, used_at, used_by FROM invitations WHERE token_hash = $1
 `
@@ -251,7 +334,7 @@ func (q *Queries) InvitationByToken(ctx context.Context, tokenHash []byte) (Invi
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT id, email, name, password_hash, is_admin, created_at FROM accounts ORDER BY email
+SELECT id, email, name, password_hash, is_admin, created_at, version, disabled_at FROM accounts ORDER BY email
 `
 
 func (q *Queries) ListAccounts(ctx context.Context) ([]Account, error) {
@@ -270,6 +353,8 @@ func (q *Queries) ListAccounts(ctx context.Context) ([]Account, error) {
 			&i.PasswordHash,
 			&i.IsAdmin,
 			&i.CreatedAt,
+			&i.Version,
+			&i.DisabledAt,
 		); err != nil {
 			return nil, err
 		}
@@ -314,18 +399,79 @@ func (q *Queries) ListInvitations(ctx context.Context) ([]Invitation, error) {
 	return items, nil
 }
 
-const setPasswordHash = `-- name: SetPasswordHash :exec
-UPDATE accounts SET password_hash = $2 WHERE id = $1
+const lockActiveAdmins = `-- name: LockActiveAdmins :many
+SELECT id FROM accounts WHERE is_admin AND disabled_at IS NULL ORDER BY id FOR NO KEY UPDATE
 `
 
-type SetPasswordHashParams struct {
-	ID           uuid.UUID
-	PasswordHash string
+func (q *Queries) LockActiveAdmins(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockActiveAdmins)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
-func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
-	_, err := q.db.Exec(ctx, setPasswordHash, arg.ID, arg.PasswordHash)
-	return err
+const lockConnections = `-- name: LockConnections :many
+SELECT id FROM connections WHERE account_id = $1 ORDER BY id FOR UPDATE
+`
+
+// Tokens being issued for them are stored first, so that they end too.
+func (q *Queries) LockConnections(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockConnections, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const saveAccount = `-- name: SaveAccount :execrows
+UPDATE accounts SET version = version + 1, password_hash = $1, disabled_at = $2
+WHERE id = $3 AND version = $4
+`
+
+type SaveAccountParams struct {
+	PasswordHash string
+	DisabledAt   *time.Time
+	ID           uuid.UUID
+	Version      int64
+}
+
+// Nothing changes if somebody changed the account since it was read.
+func (q *Queries) SaveAccount(ctx context.Context, arg SaveAccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveAccount,
+		arg.PasswordHash,
+		arg.DisabledAt,
+		arg.ID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const useInvitation = `-- name: UseInvitation :execrows

@@ -164,24 +164,38 @@ func (s Store) Connection(ctx context.Context, actor kernel.Actor, id uuid.UUID)
 
 // SaveConnection writes a connection; a revoked one loses its tokens.
 func (s Store) SaveConnection(ctx context.Context, actor kernel.Actor, c *oauth.Connection) (*oauth.Connection, error) {
-	d := c.Data()
 	var saved Connection
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		q := s.q.WithTx(tx)
-		var err error
-		saved, err = q.SaveConnection(ctx, saveParams(actor, d))
-		if errors.Is(err, pgx.ErrNoRows) {
-			return kernel.Fail(kernel.Conflict, "the connection was changed in the meantime; reload it")
-		}
-		if err != nil || d.RevokedAt.IsZero() {
-			return err
-		}
-		return q.DeleteConnectionTokens(ctx, d.ID)
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) (err error) {
+		saved, err = writeConnection(ctx, s.q.WithTx(tx), actor, c.Data())
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return restoreConnection(saved), nil
+}
+
+// SaveConnections writes several connections, all or none.
+func (s Store) SaveConnections(ctx context.Context, actor kernel.Actor, list []*oauth.Connection) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		for _, c := range list {
+			if _, err := writeConnection(ctx, s.q.WithTx(tx), actor, c.Data()); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func writeConnection(ctx context.Context, q *Queries, actor kernel.Actor, d oauth.ConnectionData) (Connection, error) {
+	saved, err := q.SaveConnection(ctx, saveParams(actor, d))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return saved, kernel.Fail(kernel.Conflict, "the connection was changed in the meantime; reload it")
+	}
+	if err != nil || d.RevokedAt.IsZero() {
+		return saved, err
+	}
+	return saved, q.DeleteConnectionTokens(ctx, d.ID)
 }
 
 // ListConnections reads the actor's connections, newest first.
@@ -235,6 +249,11 @@ func (s Store) Token(ctx context.Context, hash []byte) (oauth.Token, *oauth.Conn
 func (s Store) IssueTokens(ctx context.Context, old []byte, tokens []oauth.Token, connection uuid.UUID, now time.Time) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
+		// The connection's row first, as everywhere: whoever ends its tokens
+		// waits for these, and no two wait for each other.
+		if err := q.TouchConnection(ctx, TouchConnectionParams{ID: connection, LastUsedAt: &now}); err != nil {
+			return err
+		}
 		if old != nil {
 			n, err := q.UseToken(ctx, UseTokenParams{Hash: old, UsedAt: &now})
 			if err != nil {
@@ -254,7 +273,7 @@ func (s Store) IssueTokens(ctx context.Context, old []byte, tokens []oauth.Token
 				return err
 			}
 		}
-		return q.TouchConnection(ctx, TouchConnectionParams{ID: connection, LastUsedAt: &now})
+		return nil
 	})
 }
 

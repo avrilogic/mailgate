@@ -15,6 +15,7 @@ import (
 	"mailgate/gen/mailgate/v1/mailgatev1connect"
 	"mailgate/internal/account"
 	"mailgate/internal/kernel"
+	"mailgate/internal/platform/recheck"
 	"mailgate/internal/platform/rpcx"
 )
 
@@ -53,7 +54,8 @@ type signedInKey struct{}
 
 func me(ctx context.Context) signedIn { return ctx.Value(signedInKey{}).(signedIn) }
 
-// RequireSession lets a call through only for a signed-in account.
+// RequireSession lets a call through only for a signed-in account, and cuts
+// it when the session ends while it runs.
 func (h Handler) RequireSession(next connect.ServerFunc) connect.ServerFunc {
 	return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
 		if slices.Contains(public, spec.Procedure) {
@@ -71,7 +73,11 @@ func (h Handler) RequireSession(next connect.ServerFunc) connect.ServerFunc {
 			return err
 		}
 		ctx = context.WithValue(ctx, signedInKey{}, signedIn{a, token})
-		return next(rpcx.WithActor(ctx, kernel.Actor{ID: a.ID, Admin: a.Admin}), spec, stream)
+		ctx = rpcx.WithActor(ctx, kernel.Actor{ID: a.ID, Admin: a.Admin})
+		return recheck.Run(ctx, func(ctx context.Context) error {
+			_, err := h.Service.Authenticate(ctx, token)
+			return err
+		}, func(ctx context.Context) error { return next(ctx, spec, stream) })
 	}
 }
 
@@ -103,7 +109,10 @@ func (h Handler) client(ctx context.Context) string {
 }
 
 func toProto(a account.Account) *pb.Account {
-	return &pb.Account{Id: a.ID.String(), Email: a.Email, Name: a.Name, IsAdmin: a.Admin, CreatedAt: rpcx.Time(a.CreatedAt)}
+	return &pb.Account{
+		Id: a.ID.String(), Email: a.Email, Name: a.Name, IsAdmin: a.Admin,
+		CreatedAt: rpcx.Time(a.CreatedAt), DisabledAt: rpcx.Time(a.DisabledAt),
+	}
 }
 
 func (h Handler) SignIn(ctx context.Context, r *pb.SignInRequest) (*pb.SignInResponse, error) {
@@ -129,7 +138,7 @@ func (h Handler) GetMe(ctx context.Context, _ *pb.GetMeRequest) (*pb.GetMeRespon
 
 func (h Handler) ChangePassword(ctx context.Context, r *pb.ChangePasswordRequest) (*pb.ChangePasswordResponse, error) {
 	m := me(ctx)
-	if err := h.Service.ChangePassword(ctx, m.account, m.token, r.CurrentPassword, r.NewPassword); err != nil {
+	if err := h.Service.ChangePassword(ctx, m.account, m.token, r.CurrentPassword, r.NewPassword, r.EndConnections); err != nil {
 		return nil, err
 	}
 	return &pb.ChangePasswordResponse{}, nil
@@ -153,6 +162,30 @@ func (h Handler) CreateAccount(ctx context.Context, r *pb.CreateAccountRequest) 
 		return nil, err
 	}
 	return &pb.CreateAccountResponse{Account: toProto(a), Password: password}, nil
+}
+
+func (h Handler) DisableAccount(ctx context.Context, r *pb.DisableAccountRequest) (*pb.DisableAccountResponse, error) {
+	id, err := rpcx.ID(r.Id)
+	if err != nil {
+		return nil, err
+	}
+	a, err := h.Service.Disable(ctx, rpcx.Actor(ctx), id)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.DisableAccountResponse{Account: toProto(a)}, nil
+}
+
+func (h Handler) EnableAccount(ctx context.Context, r *pb.EnableAccountRequest) (*pb.EnableAccountResponse, error) {
+	id, err := rpcx.ID(r.Id)
+	if err != nil {
+		return nil, err
+	}
+	a, err := h.Service.Enable(ctx, rpcx.Actor(ctx), id)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.EnableAccountResponse{Account: toProto(a)}, nil
 }
 
 func (h Handler) GetSignInOptions(context.Context, *pb.GetSignInOptionsRequest) (*pb.GetSignInOptionsResponse, error) {

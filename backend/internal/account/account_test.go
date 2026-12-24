@@ -3,9 +3,54 @@ package account_test
 import (
 	"testing"
 	"time"
+	"uuid"
 
 	"mailgate/internal/account"
+	"mailgate/internal/kernel"
 )
+
+// Every action in every state, by everybody.
+func TestDisableAndEnable(t *testing.T) {
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	admin := kernel.Actor{ID: uuid.NewV7(), Admin: true}
+	person := kernel.Actor{ID: uuid.NewV7()}
+	const ok = kernel.Kind(0)
+	for _, c := range []struct {
+		name     string
+		isAdmin  bool
+		disabled bool
+		by       kernel.Actor
+		admins   int
+		disable  kernel.Kind
+		enable   kernel.Kind
+	}{
+		{"active", false, false, admin, 1, ok, kernel.Precondition},
+		{"disabled", false, true, admin, 1, kernel.Precondition, ok},
+		{"one of two admins", true, false, admin, 2, ok, kernel.Precondition},
+		{"the last admin", true, false, admin, 1, kernel.Precondition, kernel.Precondition},
+		{"a disabled admin", true, true, admin, 1, kernel.Precondition, ok},
+		{"active, by a person", false, false, person, 1, kernel.Forbidden, kernel.Forbidden},
+		{"disabled, by a person", false, true, person, 1, kernel.Forbidden, kernel.Forbidden},
+	} {
+		before := account.Account{ID: uuid.NewV7(), Admin: c.isAdmin}
+		if c.disabled {
+			before.DisabledAt = now.Add(-time.Hour)
+		}
+		check := func(action string, a account.Account, err error, want kernel.Kind, active bool) {
+			t.Helper()
+			switch {
+			case want == ok && (err != nil || a.Active() != active):
+				t.Errorf("%s: %s: active %v, %v", c.name, action, a.Active(), err)
+			case want != ok && (!kernel.Is(err, want) || a != before):
+				t.Errorf("%s: %s must be refused and change nothing: %+v, %v", c.name, action, a, err)
+			}
+		}
+		a := before
+		check("disable", a, a.Disable(c.by, c.admins, now), c.disable, false)
+		a = before
+		check("enable", a, a.Enable(c.by), c.enable, true)
+	}
+}
 
 func TestThrottle(t *testing.T) {
 	var th account.Throttle

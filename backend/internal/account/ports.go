@@ -4,22 +4,32 @@ import (
 	"context"
 	"time"
 	"uuid"
+
+	"mailgate/internal/kernel"
 )
 
 // Store keeps accounts and sessions. Every method is one transaction.
 type Store interface {
 	// Insert adds an account; kernel.Exists if the e-mail is taken.
 	Insert(ctx context.Context, a Account) error
-	// ByEmail and BySession return kernel.NotFound if there is none. An
-	// expired session is none.
+	// ByID, ByEmail and BySession return kernel.NotFound if there is none.
+	// An expired session is none.
+	ByID(ctx context.Context, id uuid.UUID) (Account, error)
 	ByEmail(ctx context.Context, email string) (Account, error)
 	BySession(ctx context.Context, tokenHash []byte, now time.Time) (Account, error)
 	List(ctx context.Context) ([]Account, error)
-	// StartSession stores a session and forgets expired ones.
-	StartSession(ctx context.Context, s Session) error
+	// StartSession stores a session and forgets expired ones. version is
+	// that of the account the sign-in was checked with; kernel.Conflict if it
+	// changed since.
+	StartSession(ctx context.Context, s Session, version int64) error
 	EndSession(ctx context.Context, tokenHash []byte) error
-	// SetPassword stores the hash and ends every session except keep.
-	SetPassword(ctx context.Context, id uuid.UUID, hash string, keep []byte) error
+	// SavePassword stores a and ends every session except keep;
+	// kernel.Conflict if a changed since it was read.
+	SavePassword(ctx context.Context, a Account, keep []byte) error
+	// EndAccess stores a and ends all access to it: sessions, and the codes
+	// and tokens of agents. admins is the number of active admins the
+	// decision was made with; kernel.Conflict if it or a changed since.
+	EndAccess(ctx context.Context, a Account, admins int) error
 
 	InsertInvitation(ctx context.Context, i Invitation) error
 	ListInvitations(ctx context.Context) ([]Invitation, error)
@@ -39,6 +49,12 @@ type Store interface {
 	UnlinkGoogle(ctx context.Context, account uuid.UUID) error
 	// GoogleOf returns the linked Google address, kernel.NotFound if none.
 	GoogleOf(ctx context.Context, account uuid.UUID) (string, error)
+}
+
+// Connections are the agents a person let in; another module keeps them.
+type Connections interface {
+	// RevokeConnections ends all of the actor's connections, or none.
+	RevokeConnections(ctx context.Context, actor kernel.Actor) error
 }
 
 // Identity is a verified Google account.

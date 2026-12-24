@@ -23,12 +23,14 @@ const (
 )
 
 type Account struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	IsAdmin       bool                   `protobuf:"varint,4,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Email     string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	Name      string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	IsAdmin   bool                   `protobuf:"varint,4,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Set while the account is disabled.
+	DisabledAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=disabled_at,json=disabledAt,proto3" json:"disabled_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -94,6 +96,13 @@ func (x *Account) GetIsAdmin() bool {
 func (x *Account) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Account) GetDisabledAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DisabledAt
 	}
 	return nil
 }
@@ -350,9 +359,11 @@ type ChangePasswordRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	CurrentPassword string                 `protobuf:"bytes,1,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
 	// At least 12 characters.
-	NewPassword   string `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	NewPassword string `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	// Also ends every connection of an agent; each must connect again.
+	EndConnections bool `protobuf:"varint,3,opt,name=end_connections,json=endConnections,proto3" json:"end_connections,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ChangePasswordRequest) Reset() {
@@ -397,6 +408,13 @@ func (x *ChangePasswordRequest) GetNewPassword() string {
 		return x.NewPassword
 	}
 	return ""
+}
+
+func (x *ChangePasswordRequest) GetEndConnections() bool {
+	if x != nil {
+		return x.EndConnections
+	}
+	return false
 }
 
 type ChangePasswordResponse struct {
@@ -628,6 +646,182 @@ func (x *CreateAccountResponse) GetPassword() string {
 	return ""
 }
 
+type DisableAccountRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisableAccountRequest) Reset() {
+	*x = DisableAccountRequest{}
+	mi := &file_mailgate_v1_account_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisableAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisableAccountRequest) ProtoMessage() {}
+
+func (x *DisableAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_account_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisableAccountRequest.ProtoReflect.Descriptor instead.
+func (*DisableAccountRequest) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *DisableAccountRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DisableAccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Account       *Account               `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisableAccountResponse) Reset() {
+	*x = DisableAccountResponse{}
+	mi := &file_mailgate_v1_account_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisableAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisableAccountResponse) ProtoMessage() {}
+
+func (x *DisableAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_account_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisableAccountResponse.ProtoReflect.Descriptor instead.
+func (*DisableAccountResponse) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *DisableAccountResponse) GetAccount() *Account {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
+type EnableAccountRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnableAccountRequest) Reset() {
+	*x = EnableAccountRequest{}
+	mi := &file_mailgate_v1_account_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnableAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnableAccountRequest) ProtoMessage() {}
+
+func (x *EnableAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_account_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnableAccountRequest.ProtoReflect.Descriptor instead.
+func (*EnableAccountRequest) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *EnableAccountRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type EnableAccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Account       *Account               `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnableAccountResponse) Reset() {
+	*x = EnableAccountResponse{}
+	mi := &file_mailgate_v1_account_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnableAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnableAccountResponse) ProtoMessage() {}
+
+func (x *EnableAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_account_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnableAccountResponse.ProtoReflect.Descriptor instead.
+func (*EnableAccountResponse) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *EnableAccountResponse) GetAccount() *Account {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
 type GetSignInOptionsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -636,7 +830,7 @@ type GetSignInOptionsRequest struct {
 
 func (x *GetSignInOptionsRequest) Reset() {
 	*x = GetSignInOptionsRequest{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[13]
+	mi := &file_mailgate_v1_account_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -648,7 +842,7 @@ func (x *GetSignInOptionsRequest) String() string {
 func (*GetSignInOptionsRequest) ProtoMessage() {}
 
 func (x *GetSignInOptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[13]
+	mi := &file_mailgate_v1_account_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -661,7 +855,7 @@ func (x *GetSignInOptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSignInOptionsRequest.ProtoReflect.Descriptor instead.
 func (*GetSignInOptionsRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{13}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{17}
 }
 
 type GetSignInOptionsResponse struct {
@@ -674,7 +868,7 @@ type GetSignInOptionsResponse struct {
 
 func (x *GetSignInOptionsResponse) Reset() {
 	*x = GetSignInOptionsResponse{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[14]
+	mi := &file_mailgate_v1_account_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -686,7 +880,7 @@ func (x *GetSignInOptionsResponse) String() string {
 func (*GetSignInOptionsResponse) ProtoMessage() {}
 
 func (x *GetSignInOptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[14]
+	mi := &file_mailgate_v1_account_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -699,7 +893,7 @@ func (x *GetSignInOptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSignInOptionsResponse.ProtoReflect.Descriptor instead.
 func (*GetSignInOptionsResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{14}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetSignInOptionsResponse) GetGoogle() bool {
@@ -725,7 +919,7 @@ type CheckInvitationRequest struct {
 
 func (x *CheckInvitationRequest) Reset() {
 	*x = CheckInvitationRequest{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[15]
+	mi := &file_mailgate_v1_account_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -737,7 +931,7 @@ func (x *CheckInvitationRequest) String() string {
 func (*CheckInvitationRequest) ProtoMessage() {}
 
 func (x *CheckInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[15]
+	mi := &file_mailgate_v1_account_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -750,7 +944,7 @@ func (x *CheckInvitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckInvitationRequest.ProtoReflect.Descriptor instead.
 func (*CheckInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{15}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CheckInvitationRequest) GetToken() string {
@@ -770,7 +964,7 @@ type CheckInvitationResponse struct {
 
 func (x *CheckInvitationResponse) Reset() {
 	*x = CheckInvitationResponse{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[16]
+	mi := &file_mailgate_v1_account_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -782,7 +976,7 @@ func (x *CheckInvitationResponse) String() string {
 func (*CheckInvitationResponse) ProtoMessage() {}
 
 func (x *CheckInvitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[16]
+	mi := &file_mailgate_v1_account_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -795,7 +989,7 @@ func (x *CheckInvitationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckInvitationResponse.ProtoReflect.Descriptor instead.
 func (*CheckInvitationResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{16}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CheckInvitationResponse) GetEmail() string {
@@ -818,7 +1012,7 @@ type SignUpRequest struct {
 
 func (x *SignUpRequest) Reset() {
 	*x = SignUpRequest{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[17]
+	mi := &file_mailgate_v1_account_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -830,7 +1024,7 @@ func (x *SignUpRequest) String() string {
 func (*SignUpRequest) ProtoMessage() {}
 
 func (x *SignUpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[17]
+	mi := &file_mailgate_v1_account_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -843,7 +1037,7 @@ func (x *SignUpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignUpRequest.ProtoReflect.Descriptor instead.
 func (*SignUpRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{17}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SignUpRequest) GetInvitation() string {
@@ -883,7 +1077,7 @@ type SignUpResponse struct {
 
 func (x *SignUpResponse) Reset() {
 	*x = SignUpResponse{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[18]
+	mi := &file_mailgate_v1_account_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -895,7 +1089,7 @@ func (x *SignUpResponse) String() string {
 func (*SignUpResponse) ProtoMessage() {}
 
 func (x *SignUpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[18]
+	mi := &file_mailgate_v1_account_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -908,7 +1102,7 @@ func (x *SignUpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignUpResponse.ProtoReflect.Descriptor instead.
 func (*SignUpResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{18}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SignUpResponse) GetAccount() *Account {
@@ -931,7 +1125,7 @@ type Invitation struct {
 
 func (x *Invitation) Reset() {
 	*x = Invitation{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[19]
+	mi := &file_mailgate_v1_account_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -943,7 +1137,7 @@ func (x *Invitation) String() string {
 func (*Invitation) ProtoMessage() {}
 
 func (x *Invitation) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[19]
+	mi := &file_mailgate_v1_account_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -956,7 +1150,7 @@ func (x *Invitation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Invitation.ProtoReflect.Descriptor instead.
 func (*Invitation) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{19}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Invitation) GetId() string {
@@ -1004,7 +1198,7 @@ type CreateInvitationRequest struct {
 
 func (x *CreateInvitationRequest) Reset() {
 	*x = CreateInvitationRequest{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[20]
+	mi := &file_mailgate_v1_account_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1016,7 +1210,7 @@ func (x *CreateInvitationRequest) String() string {
 func (*CreateInvitationRequest) ProtoMessage() {}
 
 func (x *CreateInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[20]
+	mi := &file_mailgate_v1_account_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1029,7 +1223,7 @@ func (x *CreateInvitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateInvitationRequest.ProtoReflect.Descriptor instead.
 func (*CreateInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{20}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CreateInvitationRequest) GetEmail() string {
@@ -1050,7 +1244,7 @@ type CreateInvitationResponse struct {
 
 func (x *CreateInvitationResponse) Reset() {
 	*x = CreateInvitationResponse{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[21]
+	mi := &file_mailgate_v1_account_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1062,7 +1256,7 @@ func (x *CreateInvitationResponse) String() string {
 func (*CreateInvitationResponse) ProtoMessage() {}
 
 func (x *CreateInvitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[21]
+	mi := &file_mailgate_v1_account_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1075,7 +1269,7 @@ func (x *CreateInvitationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateInvitationResponse.ProtoReflect.Descriptor instead.
 func (*CreateInvitationResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{21}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CreateInvitationResponse) GetInvitation() *Invitation {
@@ -1100,7 +1294,7 @@ type ListInvitationsRequest struct {
 
 func (x *ListInvitationsRequest) Reset() {
 	*x = ListInvitationsRequest{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[22]
+	mi := &file_mailgate_v1_account_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1112,7 +1306,7 @@ func (x *ListInvitationsRequest) String() string {
 func (*ListInvitationsRequest) ProtoMessage() {}
 
 func (x *ListInvitationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[22]
+	mi := &file_mailgate_v1_account_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1125,7 +1319,7 @@ func (x *ListInvitationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInvitationsRequest.ProtoReflect.Descriptor instead.
 func (*ListInvitationsRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{22}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{26}
 }
 
 type ListInvitationsResponse struct {
@@ -1137,7 +1331,7 @@ type ListInvitationsResponse struct {
 
 func (x *ListInvitationsResponse) Reset() {
 	*x = ListInvitationsResponse{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[23]
+	mi := &file_mailgate_v1_account_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1149,7 +1343,7 @@ func (x *ListInvitationsResponse) String() string {
 func (*ListInvitationsResponse) ProtoMessage() {}
 
 func (x *ListInvitationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[23]
+	mi := &file_mailgate_v1_account_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1162,7 +1356,7 @@ func (x *ListInvitationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInvitationsResponse.ProtoReflect.Descriptor instead.
 func (*ListInvitationsResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{23}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListInvitationsResponse) GetInvitations() []*Invitation {
@@ -1181,7 +1375,7 @@ type RevokeInvitationRequest struct {
 
 func (x *RevokeInvitationRequest) Reset() {
 	*x = RevokeInvitationRequest{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[24]
+	mi := &file_mailgate_v1_account_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1193,7 +1387,7 @@ func (x *RevokeInvitationRequest) String() string {
 func (*RevokeInvitationRequest) ProtoMessage() {}
 
 func (x *RevokeInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[24]
+	mi := &file_mailgate_v1_account_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1206,7 +1400,7 @@ func (x *RevokeInvitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeInvitationRequest.ProtoReflect.Descriptor instead.
 func (*RevokeInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{24}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *RevokeInvitationRequest) GetId() string {
@@ -1224,7 +1418,7 @@ type RevokeInvitationResponse struct {
 
 func (x *RevokeInvitationResponse) Reset() {
 	*x = RevokeInvitationResponse{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[25]
+	mi := &file_mailgate_v1_account_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1236,7 +1430,7 @@ func (x *RevokeInvitationResponse) String() string {
 func (*RevokeInvitationResponse) ProtoMessage() {}
 
 func (x *RevokeInvitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[25]
+	mi := &file_mailgate_v1_account_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1249,7 +1443,7 @@ func (x *RevokeInvitationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeInvitationResponse.ProtoReflect.Descriptor instead.
 func (*RevokeInvitationResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{25}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{29}
 }
 
 type GetGoogleLinkRequest struct {
@@ -1260,7 +1454,7 @@ type GetGoogleLinkRequest struct {
 
 func (x *GetGoogleLinkRequest) Reset() {
 	*x = GetGoogleLinkRequest{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[26]
+	mi := &file_mailgate_v1_account_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1272,7 +1466,7 @@ func (x *GetGoogleLinkRequest) String() string {
 func (*GetGoogleLinkRequest) ProtoMessage() {}
 
 func (x *GetGoogleLinkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[26]
+	mi := &file_mailgate_v1_account_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1285,7 +1479,7 @@ func (x *GetGoogleLinkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGoogleLinkRequest.ProtoReflect.Descriptor instead.
 func (*GetGoogleLinkRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{26}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{30}
 }
 
 type GetGoogleLinkResponse struct {
@@ -1300,7 +1494,7 @@ type GetGoogleLinkResponse struct {
 
 func (x *GetGoogleLinkResponse) Reset() {
 	*x = GetGoogleLinkResponse{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[27]
+	mi := &file_mailgate_v1_account_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1312,7 +1506,7 @@ func (x *GetGoogleLinkResponse) String() string {
 func (*GetGoogleLinkResponse) ProtoMessage() {}
 
 func (x *GetGoogleLinkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[27]
+	mi := &file_mailgate_v1_account_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1325,7 +1519,7 @@ func (x *GetGoogleLinkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGoogleLinkResponse.ProtoReflect.Descriptor instead.
 func (*GetGoogleLinkResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{27}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetGoogleLinkResponse) GetEmail() string {
@@ -1350,7 +1544,7 @@ type UnlinkGoogleRequest struct {
 
 func (x *UnlinkGoogleRequest) Reset() {
 	*x = UnlinkGoogleRequest{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[28]
+	mi := &file_mailgate_v1_account_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1362,7 +1556,7 @@ func (x *UnlinkGoogleRequest) String() string {
 func (*UnlinkGoogleRequest) ProtoMessage() {}
 
 func (x *UnlinkGoogleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[28]
+	mi := &file_mailgate_v1_account_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1375,7 +1569,7 @@ func (x *UnlinkGoogleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkGoogleRequest.ProtoReflect.Descriptor instead.
 func (*UnlinkGoogleRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{28}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{32}
 }
 
 type UnlinkGoogleResponse struct {
@@ -1386,7 +1580,7 @@ type UnlinkGoogleResponse struct {
 
 func (x *UnlinkGoogleResponse) Reset() {
 	*x = UnlinkGoogleResponse{}
-	mi := &file_mailgate_v1_account_proto_msgTypes[29]
+	mi := &file_mailgate_v1_account_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1398,7 +1592,7 @@ func (x *UnlinkGoogleResponse) String() string {
 func (*UnlinkGoogleResponse) ProtoMessage() {}
 
 func (x *UnlinkGoogleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_account_proto_msgTypes[29]
+	mi := &file_mailgate_v1_account_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1411,21 +1605,23 @@ func (x *UnlinkGoogleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkGoogleResponse.ProtoReflect.Descriptor instead.
 func (*UnlinkGoogleResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{29}
+	return file_mailgate_v1_account_proto_rawDescGZIP(), []int{33}
 }
 
 var File_mailgate_v1_account_proto protoreflect.FileDescriptor
 
 const file_mailgate_v1_account_proto_rawDesc = "" +
 	"\n" +
-	"\x19mailgate/v1/account.proto\x12\vmailgate.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x99\x01\n" +
+	"\x19mailgate/v1/account.proto\x12\vmailgate.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd6\x01\n" +
 	"\aAccount\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x19\n" +
 	"\bis_admin\x18\x04 \x01(\bR\aisAdmin\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"A\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12;\n" +
+	"\vdisabled_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"disabledAt\"A\n" +
 	"\rSignInRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\"@\n" +
@@ -1435,10 +1631,11 @@ const file_mailgate_v1_account_proto_rawDesc = "" +
 	"\x0fSignOutResponse\"\x0e\n" +
 	"\fGetMeRequest\"?\n" +
 	"\rGetMeResponse\x12.\n" +
-	"\aaccount\x18\x01 \x01(\v2\x14.mailgate.v1.AccountR\aaccount\"e\n" +
+	"\aaccount\x18\x01 \x01(\v2\x14.mailgate.v1.AccountR\aaccount\"\x8e\x01\n" +
 	"\x15ChangePasswordRequest\x12)\n" +
 	"\x10current_password\x18\x01 \x01(\tR\x0fcurrentPassword\x12!\n" +
-	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"\x18\n" +
+	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\x12'\n" +
+	"\x0fend_connections\x18\x03 \x01(\bR\x0eendConnections\"\x18\n" +
 	"\x16ChangePasswordResponse\"\x15\n" +
 	"\x13ListAccountsRequest\"H\n" +
 	"\x14ListAccountsResponse\x120\n" +
@@ -1449,7 +1646,15 @@ const file_mailgate_v1_account_proto_rawDesc = "" +
 	"\bis_admin\x18\x03 \x01(\bR\aisAdmin\"c\n" +
 	"\x15CreateAccountResponse\x12.\n" +
 	"\aaccount\x18\x01 \x01(\v2\x14.mailgate.v1.AccountR\aaccount\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"\x19\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"'\n" +
+	"\x15DisableAccountRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"H\n" +
+	"\x16DisableAccountResponse\x12.\n" +
+	"\aaccount\x18\x01 \x01(\v2\x14.mailgate.v1.AccountR\aaccount\"&\n" +
+	"\x14EnableAccountRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"G\n" +
+	"\x15EnableAccountResponse\x12.\n" +
+	"\aaccount\x18\x01 \x01(\v2\x14.mailgate.v1.AccountR\aaccount\"\x19\n" +
 	"\x17GetSignInOptionsRequest\"T\n" +
 	"\x18GetSignInOptionsResponse\x12\x16\n" +
 	"\x06google\x18\x01 \x01(\bR\x06google\x12 \n" +
@@ -1495,14 +1700,17 @@ const file_mailgate_v1_account_proto_rawDesc = "" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12!\n" +
 	"\fhas_password\x18\x02 \x01(\bR\vhasPassword\"\x15\n" +
 	"\x13UnlinkGoogleRequest\"\x16\n" +
-	"\x14UnlinkGoogleResponse2\xb0\t\n" +
+	"\x14UnlinkGoogleResponse2\xe3\n" +
+	"\n" +
 	"\x0eAccountService\x12A\n" +
 	"\x06SignIn\x12\x1a.mailgate.v1.SignInRequest\x1a\x1b.mailgate.v1.SignInResponse\x12D\n" +
 	"\aSignOut\x12\x1b.mailgate.v1.SignOutRequest\x1a\x1c.mailgate.v1.SignOutResponse\x12>\n" +
 	"\x05GetMe\x12\x19.mailgate.v1.GetMeRequest\x1a\x1a.mailgate.v1.GetMeResponse\x12Y\n" +
 	"\x0eChangePassword\x12\".mailgate.v1.ChangePasswordRequest\x1a#.mailgate.v1.ChangePasswordResponse\x12S\n" +
 	"\fListAccounts\x12 .mailgate.v1.ListAccountsRequest\x1a!.mailgate.v1.ListAccountsResponse\x12V\n" +
-	"\rCreateAccount\x12!.mailgate.v1.CreateAccountRequest\x1a\".mailgate.v1.CreateAccountResponse\x12_\n" +
+	"\rCreateAccount\x12!.mailgate.v1.CreateAccountRequest\x1a\".mailgate.v1.CreateAccountResponse\x12Y\n" +
+	"\x0eDisableAccount\x12\".mailgate.v1.DisableAccountRequest\x1a#.mailgate.v1.DisableAccountResponse\x12V\n" +
+	"\rEnableAccount\x12!.mailgate.v1.EnableAccountRequest\x1a\".mailgate.v1.EnableAccountResponse\x12_\n" +
 	"\x10GetSignInOptions\x12$.mailgate.v1.GetSignInOptionsRequest\x1a%.mailgate.v1.GetSignInOptionsResponse\x12\\\n" +
 	"\x0fCheckInvitation\x12#.mailgate.v1.CheckInvitationRequest\x1a$.mailgate.v1.CheckInvitationResponse\x12A\n" +
 	"\x06SignUp\x12\x1a.mailgate.v1.SignUpRequest\x1a\x1b.mailgate.v1.SignUpResponse\x12_\n" +
@@ -1525,7 +1733,7 @@ func file_mailgate_v1_account_proto_rawDescGZIP() []byte {
 	return file_mailgate_v1_account_proto_rawDescData
 }
 
-var file_mailgate_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_mailgate_v1_account_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_mailgate_v1_account_proto_goTypes = []any{
 	(*Account)(nil),                  // 0: mailgate.v1.Account
 	(*SignInRequest)(nil),            // 1: mailgate.v1.SignInRequest
@@ -1540,70 +1748,81 @@ var file_mailgate_v1_account_proto_goTypes = []any{
 	(*ListAccountsResponse)(nil),     // 10: mailgate.v1.ListAccountsResponse
 	(*CreateAccountRequest)(nil),     // 11: mailgate.v1.CreateAccountRequest
 	(*CreateAccountResponse)(nil),    // 12: mailgate.v1.CreateAccountResponse
-	(*GetSignInOptionsRequest)(nil),  // 13: mailgate.v1.GetSignInOptionsRequest
-	(*GetSignInOptionsResponse)(nil), // 14: mailgate.v1.GetSignInOptionsResponse
-	(*CheckInvitationRequest)(nil),   // 15: mailgate.v1.CheckInvitationRequest
-	(*CheckInvitationResponse)(nil),  // 16: mailgate.v1.CheckInvitationResponse
-	(*SignUpRequest)(nil),            // 17: mailgate.v1.SignUpRequest
-	(*SignUpResponse)(nil),           // 18: mailgate.v1.SignUpResponse
-	(*Invitation)(nil),               // 19: mailgate.v1.Invitation
-	(*CreateInvitationRequest)(nil),  // 20: mailgate.v1.CreateInvitationRequest
-	(*CreateInvitationResponse)(nil), // 21: mailgate.v1.CreateInvitationResponse
-	(*ListInvitationsRequest)(nil),   // 22: mailgate.v1.ListInvitationsRequest
-	(*ListInvitationsResponse)(nil),  // 23: mailgate.v1.ListInvitationsResponse
-	(*RevokeInvitationRequest)(nil),  // 24: mailgate.v1.RevokeInvitationRequest
-	(*RevokeInvitationResponse)(nil), // 25: mailgate.v1.RevokeInvitationResponse
-	(*GetGoogleLinkRequest)(nil),     // 26: mailgate.v1.GetGoogleLinkRequest
-	(*GetGoogleLinkResponse)(nil),    // 27: mailgate.v1.GetGoogleLinkResponse
-	(*UnlinkGoogleRequest)(nil),      // 28: mailgate.v1.UnlinkGoogleRequest
-	(*UnlinkGoogleResponse)(nil),     // 29: mailgate.v1.UnlinkGoogleResponse
-	(*timestamppb.Timestamp)(nil),    // 30: google.protobuf.Timestamp
+	(*DisableAccountRequest)(nil),    // 13: mailgate.v1.DisableAccountRequest
+	(*DisableAccountResponse)(nil),   // 14: mailgate.v1.DisableAccountResponse
+	(*EnableAccountRequest)(nil),     // 15: mailgate.v1.EnableAccountRequest
+	(*EnableAccountResponse)(nil),    // 16: mailgate.v1.EnableAccountResponse
+	(*GetSignInOptionsRequest)(nil),  // 17: mailgate.v1.GetSignInOptionsRequest
+	(*GetSignInOptionsResponse)(nil), // 18: mailgate.v1.GetSignInOptionsResponse
+	(*CheckInvitationRequest)(nil),   // 19: mailgate.v1.CheckInvitationRequest
+	(*CheckInvitationResponse)(nil),  // 20: mailgate.v1.CheckInvitationResponse
+	(*SignUpRequest)(nil),            // 21: mailgate.v1.SignUpRequest
+	(*SignUpResponse)(nil),           // 22: mailgate.v1.SignUpResponse
+	(*Invitation)(nil),               // 23: mailgate.v1.Invitation
+	(*CreateInvitationRequest)(nil),  // 24: mailgate.v1.CreateInvitationRequest
+	(*CreateInvitationResponse)(nil), // 25: mailgate.v1.CreateInvitationResponse
+	(*ListInvitationsRequest)(nil),   // 26: mailgate.v1.ListInvitationsRequest
+	(*ListInvitationsResponse)(nil),  // 27: mailgate.v1.ListInvitationsResponse
+	(*RevokeInvitationRequest)(nil),  // 28: mailgate.v1.RevokeInvitationRequest
+	(*RevokeInvitationResponse)(nil), // 29: mailgate.v1.RevokeInvitationResponse
+	(*GetGoogleLinkRequest)(nil),     // 30: mailgate.v1.GetGoogleLinkRequest
+	(*GetGoogleLinkResponse)(nil),    // 31: mailgate.v1.GetGoogleLinkResponse
+	(*UnlinkGoogleRequest)(nil),      // 32: mailgate.v1.UnlinkGoogleRequest
+	(*UnlinkGoogleResponse)(nil),     // 33: mailgate.v1.UnlinkGoogleResponse
+	(*timestamppb.Timestamp)(nil),    // 34: google.protobuf.Timestamp
 }
 var file_mailgate_v1_account_proto_depIdxs = []int32{
-	30, // 0: mailgate.v1.Account.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 1: mailgate.v1.SignInResponse.account:type_name -> mailgate.v1.Account
-	0,  // 2: mailgate.v1.GetMeResponse.account:type_name -> mailgate.v1.Account
-	0,  // 3: mailgate.v1.ListAccountsResponse.accounts:type_name -> mailgate.v1.Account
-	0,  // 4: mailgate.v1.CreateAccountResponse.account:type_name -> mailgate.v1.Account
-	0,  // 5: mailgate.v1.SignUpResponse.account:type_name -> mailgate.v1.Account
-	30, // 6: mailgate.v1.Invitation.created_at:type_name -> google.protobuf.Timestamp
-	30, // 7: mailgate.v1.Invitation.expires_at:type_name -> google.protobuf.Timestamp
-	30, // 8: mailgate.v1.Invitation.used_at:type_name -> google.protobuf.Timestamp
-	19, // 9: mailgate.v1.CreateInvitationResponse.invitation:type_name -> mailgate.v1.Invitation
-	19, // 10: mailgate.v1.ListInvitationsResponse.invitations:type_name -> mailgate.v1.Invitation
-	1,  // 11: mailgate.v1.AccountService.SignIn:input_type -> mailgate.v1.SignInRequest
-	3,  // 12: mailgate.v1.AccountService.SignOut:input_type -> mailgate.v1.SignOutRequest
-	5,  // 13: mailgate.v1.AccountService.GetMe:input_type -> mailgate.v1.GetMeRequest
-	7,  // 14: mailgate.v1.AccountService.ChangePassword:input_type -> mailgate.v1.ChangePasswordRequest
-	9,  // 15: mailgate.v1.AccountService.ListAccounts:input_type -> mailgate.v1.ListAccountsRequest
-	11, // 16: mailgate.v1.AccountService.CreateAccount:input_type -> mailgate.v1.CreateAccountRequest
-	13, // 17: mailgate.v1.AccountService.GetSignInOptions:input_type -> mailgate.v1.GetSignInOptionsRequest
-	15, // 18: mailgate.v1.AccountService.CheckInvitation:input_type -> mailgate.v1.CheckInvitationRequest
-	17, // 19: mailgate.v1.AccountService.SignUp:input_type -> mailgate.v1.SignUpRequest
-	20, // 20: mailgate.v1.AccountService.CreateInvitation:input_type -> mailgate.v1.CreateInvitationRequest
-	22, // 21: mailgate.v1.AccountService.ListInvitations:input_type -> mailgate.v1.ListInvitationsRequest
-	24, // 22: mailgate.v1.AccountService.RevokeInvitation:input_type -> mailgate.v1.RevokeInvitationRequest
-	26, // 23: mailgate.v1.AccountService.GetGoogleLink:input_type -> mailgate.v1.GetGoogleLinkRequest
-	28, // 24: mailgate.v1.AccountService.UnlinkGoogle:input_type -> mailgate.v1.UnlinkGoogleRequest
-	2,  // 25: mailgate.v1.AccountService.SignIn:output_type -> mailgate.v1.SignInResponse
-	4,  // 26: mailgate.v1.AccountService.SignOut:output_type -> mailgate.v1.SignOutResponse
-	6,  // 27: mailgate.v1.AccountService.GetMe:output_type -> mailgate.v1.GetMeResponse
-	8,  // 28: mailgate.v1.AccountService.ChangePassword:output_type -> mailgate.v1.ChangePasswordResponse
-	10, // 29: mailgate.v1.AccountService.ListAccounts:output_type -> mailgate.v1.ListAccountsResponse
-	12, // 30: mailgate.v1.AccountService.CreateAccount:output_type -> mailgate.v1.CreateAccountResponse
-	14, // 31: mailgate.v1.AccountService.GetSignInOptions:output_type -> mailgate.v1.GetSignInOptionsResponse
-	16, // 32: mailgate.v1.AccountService.CheckInvitation:output_type -> mailgate.v1.CheckInvitationResponse
-	18, // 33: mailgate.v1.AccountService.SignUp:output_type -> mailgate.v1.SignUpResponse
-	21, // 34: mailgate.v1.AccountService.CreateInvitation:output_type -> mailgate.v1.CreateInvitationResponse
-	23, // 35: mailgate.v1.AccountService.ListInvitations:output_type -> mailgate.v1.ListInvitationsResponse
-	25, // 36: mailgate.v1.AccountService.RevokeInvitation:output_type -> mailgate.v1.RevokeInvitationResponse
-	27, // 37: mailgate.v1.AccountService.GetGoogleLink:output_type -> mailgate.v1.GetGoogleLinkResponse
-	29, // 38: mailgate.v1.AccountService.UnlinkGoogle:output_type -> mailgate.v1.UnlinkGoogleResponse
-	25, // [25:39] is the sub-list for method output_type
-	11, // [11:25] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	34, // 0: mailgate.v1.Account.created_at:type_name -> google.protobuf.Timestamp
+	34, // 1: mailgate.v1.Account.disabled_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: mailgate.v1.SignInResponse.account:type_name -> mailgate.v1.Account
+	0,  // 3: mailgate.v1.GetMeResponse.account:type_name -> mailgate.v1.Account
+	0,  // 4: mailgate.v1.ListAccountsResponse.accounts:type_name -> mailgate.v1.Account
+	0,  // 5: mailgate.v1.CreateAccountResponse.account:type_name -> mailgate.v1.Account
+	0,  // 6: mailgate.v1.DisableAccountResponse.account:type_name -> mailgate.v1.Account
+	0,  // 7: mailgate.v1.EnableAccountResponse.account:type_name -> mailgate.v1.Account
+	0,  // 8: mailgate.v1.SignUpResponse.account:type_name -> mailgate.v1.Account
+	34, // 9: mailgate.v1.Invitation.created_at:type_name -> google.protobuf.Timestamp
+	34, // 10: mailgate.v1.Invitation.expires_at:type_name -> google.protobuf.Timestamp
+	34, // 11: mailgate.v1.Invitation.used_at:type_name -> google.protobuf.Timestamp
+	23, // 12: mailgate.v1.CreateInvitationResponse.invitation:type_name -> mailgate.v1.Invitation
+	23, // 13: mailgate.v1.ListInvitationsResponse.invitations:type_name -> mailgate.v1.Invitation
+	1,  // 14: mailgate.v1.AccountService.SignIn:input_type -> mailgate.v1.SignInRequest
+	3,  // 15: mailgate.v1.AccountService.SignOut:input_type -> mailgate.v1.SignOutRequest
+	5,  // 16: mailgate.v1.AccountService.GetMe:input_type -> mailgate.v1.GetMeRequest
+	7,  // 17: mailgate.v1.AccountService.ChangePassword:input_type -> mailgate.v1.ChangePasswordRequest
+	9,  // 18: mailgate.v1.AccountService.ListAccounts:input_type -> mailgate.v1.ListAccountsRequest
+	11, // 19: mailgate.v1.AccountService.CreateAccount:input_type -> mailgate.v1.CreateAccountRequest
+	13, // 20: mailgate.v1.AccountService.DisableAccount:input_type -> mailgate.v1.DisableAccountRequest
+	15, // 21: mailgate.v1.AccountService.EnableAccount:input_type -> mailgate.v1.EnableAccountRequest
+	17, // 22: mailgate.v1.AccountService.GetSignInOptions:input_type -> mailgate.v1.GetSignInOptionsRequest
+	19, // 23: mailgate.v1.AccountService.CheckInvitation:input_type -> mailgate.v1.CheckInvitationRequest
+	21, // 24: mailgate.v1.AccountService.SignUp:input_type -> mailgate.v1.SignUpRequest
+	24, // 25: mailgate.v1.AccountService.CreateInvitation:input_type -> mailgate.v1.CreateInvitationRequest
+	26, // 26: mailgate.v1.AccountService.ListInvitations:input_type -> mailgate.v1.ListInvitationsRequest
+	28, // 27: mailgate.v1.AccountService.RevokeInvitation:input_type -> mailgate.v1.RevokeInvitationRequest
+	30, // 28: mailgate.v1.AccountService.GetGoogleLink:input_type -> mailgate.v1.GetGoogleLinkRequest
+	32, // 29: mailgate.v1.AccountService.UnlinkGoogle:input_type -> mailgate.v1.UnlinkGoogleRequest
+	2,  // 30: mailgate.v1.AccountService.SignIn:output_type -> mailgate.v1.SignInResponse
+	4,  // 31: mailgate.v1.AccountService.SignOut:output_type -> mailgate.v1.SignOutResponse
+	6,  // 32: mailgate.v1.AccountService.GetMe:output_type -> mailgate.v1.GetMeResponse
+	8,  // 33: mailgate.v1.AccountService.ChangePassword:output_type -> mailgate.v1.ChangePasswordResponse
+	10, // 34: mailgate.v1.AccountService.ListAccounts:output_type -> mailgate.v1.ListAccountsResponse
+	12, // 35: mailgate.v1.AccountService.CreateAccount:output_type -> mailgate.v1.CreateAccountResponse
+	14, // 36: mailgate.v1.AccountService.DisableAccount:output_type -> mailgate.v1.DisableAccountResponse
+	16, // 37: mailgate.v1.AccountService.EnableAccount:output_type -> mailgate.v1.EnableAccountResponse
+	18, // 38: mailgate.v1.AccountService.GetSignInOptions:output_type -> mailgate.v1.GetSignInOptionsResponse
+	20, // 39: mailgate.v1.AccountService.CheckInvitation:output_type -> mailgate.v1.CheckInvitationResponse
+	22, // 40: mailgate.v1.AccountService.SignUp:output_type -> mailgate.v1.SignUpResponse
+	25, // 41: mailgate.v1.AccountService.CreateInvitation:output_type -> mailgate.v1.CreateInvitationResponse
+	27, // 42: mailgate.v1.AccountService.ListInvitations:output_type -> mailgate.v1.ListInvitationsResponse
+	29, // 43: mailgate.v1.AccountService.RevokeInvitation:output_type -> mailgate.v1.RevokeInvitationResponse
+	31, // 44: mailgate.v1.AccountService.GetGoogleLink:output_type -> mailgate.v1.GetGoogleLinkResponse
+	33, // 45: mailgate.v1.AccountService.UnlinkGoogle:output_type -> mailgate.v1.UnlinkGoogleResponse
+	30, // [30:46] is the sub-list for method output_type
+	14, // [14:30] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_mailgate_v1_account_proto_init() }
@@ -1617,7 +1836,7 @@ func file_mailgate_v1_account_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mailgate_v1_account_proto_rawDesc), len(file_mailgate_v1_account_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   30,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

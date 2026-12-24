@@ -72,7 +72,7 @@ func (s *Service) SignUp(ctx context.Context, token, email, name, password strin
 	if err := checkNewPassword(password); err != nil {
 		return Account{}, "", err
 	}
-	a := Account{ID: s.NewID(), Email: email, Name: name, PasswordHash: s.Secrets.HashPassword(password), CreatedAt: s.Now()}
+	a := Account{ID: s.NewID(), Version: 1, Email: email, Name: name, PasswordHash: s.Secrets.HashPassword(password), CreatedAt: s.Now()}
 	return s.join(ctx, token, a, nil)
 }
 
@@ -138,14 +138,7 @@ func (s *Service) SignInGoogle(ctx context.Context, id Identity, invite string, 
 	if name, err = cleanName(name); err != nil {
 		return Account{}, "", err
 	}
-	return s.join(ctx, invite, Account{ID: s.NewID(), Email: email, Name: name, CreatedAt: s.Now()}, &id)
-}
-
-func (s *Service) startSession(ctx context.Context, a Account) (string, error) {
-	token, now := s.Secrets.NewToken(), s.Now()
-	return token, s.Store.StartSession(ctx, Session{
-		TokenHash: s.Secrets.HashToken(token), AccountID: a.ID, CreatedAt: now, ExpiresAt: now.Add(SessionLength),
-	})
+	return s.join(ctx, invite, Account{ID: s.NewID(), Version: 1, Email: email, Name: name, CreatedAt: s.Now()}, &id)
 }
 
 // UnlinkGoogle removes the link; an account without a password keeps it.

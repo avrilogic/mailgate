@@ -3,7 +3,8 @@
 // subscribe to the topics they show. In the background the stream closes:
 // push notifications cover that time, and a page reads again when it comes
 // back.
-import { live as client } from './api.js';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { accounts, live as client } from './api.js';
 import { Topic } from './gen/mailgate/v1/live_pb.js';
 
 type Listener = (id: string) => void;
@@ -53,8 +54,11 @@ class Live {
 				this.retry = 1000;
 				if (m.topic !== Topic.UNSPECIFIED) this.emit(m.topic, m.id);
 			}
-		} catch {
-			// closed, offline or signed out: try again below
+		} catch (err) {
+			// Closed, offline or signed out: try again below. The end of the
+			// session arrives inside the stream, where api.ts does not see it;
+			// a plain call takes the browser to the login page.
+			if (ConnectError.from(err).code === Code.Unauthenticated) await accounts.getMe({}).catch(() => {});
 		}
 		this.connected = false;
 		if (this.abort !== abort || abort.signal.aborted) return;

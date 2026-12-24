@@ -3,6 +3,7 @@ import { createConnectTransport } from '@connectrpc/connect-web';
 import { expect, inject } from 'vitest';
 import { AccountService } from '../../src/lib/gen/mailgate/v1/account_pb.js';
 import { ConnectionService } from '../../src/lib/gen/mailgate/v1/connection_pb.js';
+import { LiveService } from '../../src/lib/gen/mailgate/v1/live_pb.js';
 import { MailboxService } from '../../src/lib/gen/mailgate/v1/mailbox_pb.js';
 
 /** A browser of its own: the two services sharing one cookie jar. */
@@ -31,6 +32,14 @@ export class Browser {
 	accounts = createClient(AccountService, this.transport);
 	mailboxes = createClient(MailboxService, this.transport);
 	connections = createClient(ConnectionService, this.transport);
+	live = createClient(LiveService, this.transport);
+
+	/** Opens the live stream; resolves when the server ends it. */
+	async watch(): Promise<void> {
+		for await (const _ of this.live.watch({})) {
+			// changes do not matter here
+		}
+	}
 }
 
 export async function signedIn(who = inject('admin')): Promise<Browser> {
@@ -44,7 +53,7 @@ export async function newPerson() {
 	const admin = await signedIn();
 	const email = `p-${crypto.randomUUID()}@example.test`;
 	const { password } = await admin.accounts.createAccount({ email, name: 'Person' });
-	return { browser: await signedIn({ email, password }), email, password };
+	return { admin, browser: await signedIn({ email, password }), email, password };
 }
 
 /** Expects a call to fail with this code and returns the message. */

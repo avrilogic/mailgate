@@ -13,6 +13,10 @@ offers it. New accounts come by invitation unless the operator opened
 sign-up. Under **Account** (user menu) you change your password, link
 Google, pick theme and brightness, and turn on push notifications.
 
+A new password signs out every other browser. Agents keep their access
+unless you tick **Also end connections of apps**; then each has to connect
+again.
+
 ## Add a mailbox
 
 ![Mailboxes](images/mailboxes.png)
@@ -78,6 +82,13 @@ desktop. Below the waiting drafts is the history: sent, rejected, failed
 
 Every search, read, draft, send and change, by you or by an agent, with its
 result. Entries are kept for a year.
+
+## Shut somebody out
+
+Admins only, under **Administration → Accounts**. **Disable** signs the person
+out everywhere, cuts off their agents at once and refuses every new sign-in.
+Nothing is deleted. **Enable** lets them in again; their agents then have to
+connect again. The last admin cannot be disabled.
 
 ## Dark mode and themes
 

@@ -51,6 +51,8 @@ describe('without a session', () => {
 			() => b.accounts.listAccounts({}),
 			() => b.accounts.createAccount({}),
 			() => b.accounts.changePassword({}),
+			() => b.accounts.disableAccount({}),
+			() => b.accounts.enableAccount({}),
 			() => b.mailboxes.listMailboxes({}),
 			() => b.mailboxes.createMailbox({}),
 			() => b.connections.listConnections({})
@@ -89,6 +91,32 @@ describe('accounts', () => {
 		await refused(other.accounts.getMe({}), Code.Unauthenticated);
 		await refused(new Browser().accounts.signIn({ email, password }), Code.Unauthenticated);
 		await signedIn({ email, password: next });
+	});
+
+	it('are disabled and enabled by admins', async () => {
+		const { admin: a, browser, email, password } = await newPerson();
+		const { id } = (await browser.accounts.getMe({})).account!;
+		await refused(browser.accounts.disableAccount({ id }), Code.PermissionDenied);
+		await refused(browser.accounts.enableAccount({ id }), Code.PermissionDenied);
+		await refused(a.accounts.enableAccount({ id }), Code.FailedPrecondition);
+		const stream = refused(browser.watch(), Code.Unauthenticated);
+
+		expect((await a.accounts.disableAccount({ id })).account?.disabledAt).toBeDefined();
+		await refused(browser.accounts.getMe({}), Code.Unauthenticated);
+		const listed = (await a.accounts.listAccounts({})).accounts.find((x) => x.id === id);
+		expect(listed?.disabledAt).toBeDefined();
+		await refused(a.accounts.disableAccount({ id }), Code.FailedPrecondition);
+		// Only the right password learns why.
+		const b = new Browser();
+		expect(await refused(b.accounts.signIn({ email, password }), Code.PermissionDenied)).toContain('disabled');
+		expect(b.cookie).toBe('');
+		const wrong = await refused(b.accounts.signIn({ email, password: 'x' }), Code.Unauthenticated);
+		expect(wrong).toBe(await refused(b.accounts.signIn({ email: 'nobody@example.test', password: 'x' }), Code.Unauthenticated));
+		await stream; // cut by the server, within the time limit of a test
+
+		expect((await a.accounts.enableAccount({ id })).account?.disabledAt).toBeUndefined();
+		await refused(browser.accounts.getMe({}), Code.Unauthenticated);
+		await signedIn({ email, password });
 	});
 });
 

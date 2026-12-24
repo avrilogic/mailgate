@@ -39,6 +39,12 @@ const (
 	// AccountServiceCreateAccountProcedure is the procedure name of the AccountService's CreateAccount
 	// RPC.
 	AccountServiceCreateAccountProcedure = "/mailgate.v1.AccountService/CreateAccount"
+	// AccountServiceDisableAccountProcedure is the procedure name of the AccountService's
+	// DisableAccount RPC.
+	AccountServiceDisableAccountProcedure = "/mailgate.v1.AccountService/DisableAccount"
+	// AccountServiceEnableAccountProcedure is the procedure name of the AccountService's EnableAccount
+	// RPC.
+	AccountServiceEnableAccountProcedure = "/mailgate.v1.AccountService/EnableAccount"
 	// AccountServiceGetSignInOptionsProcedure is the procedure name of the AccountService's
 	// GetSignInOptions RPC.
 	AccountServiceGetSignInOptionsProcedure = "/mailgate.v1.AccountService/GetSignInOptions"
@@ -105,6 +111,20 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_mailgate_v1_account_proto.Services().ByName("AccountService").Methods().ByName("CreateAccount"),
 			Procedure:  AccountServiceCreateAccountProcedure,
+		}
+	})
+	accountServiceDisableAccountSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_mailgate_v1_account_proto.Services().ByName("AccountService").Methods().ByName("DisableAccount"),
+			Procedure:  AccountServiceDisableAccountProcedure,
+		}
+	})
+	accountServiceEnableAccountSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_mailgate_v1_account_proto.Services().ByName("AccountService").Methods().ByName("EnableAccount"),
+			Procedure:  AccountServiceEnableAccountProcedure,
 		}
 	})
 	accountServiceGetSignInOptionsSpec = sync.OnceValue(func() connect.Spec {
@@ -174,13 +194,22 @@ type AccountServiceClient interface {
 	SignOut(context.Context, *v1.SignOutRequest) (*v1.SignOutResponse, error)
 	// GetMe returns the signed-in account.
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
-	// ChangePassword sets a new password and ends all other sessions.
+	// ChangePassword sets a new password and ends all other sessions. The
+	// connections of agents go on unless end_connections is set.
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*v1.ChangePasswordResponse, error)
 	// ListAccounts returns every account. Admins only.
 	ListAccounts(context.Context, *v1.ListAccountsRequest) (*v1.ListAccountsResponse, error)
 	// CreateAccount adds an account and returns its first password, which is
 	// shown once. Admins only.
 	CreateAccount(context.Context, *v1.CreateAccountRequest) (*v1.CreateAccountResponse, error)
+	// DisableAccount shuts an account out: its sessions and the tokens of its
+	// agents end, what runs is cut within seconds, and nobody can sign in to
+	// it. Nothing is deleted. The last active admin cannot be disabled. Admins
+	// only.
+	DisableAccount(context.Context, *v1.DisableAccountRequest) (*v1.DisableAccountResponse, error)
+	// EnableAccount lets a disabled account in again; old sessions and tokens
+	// stay ended. Admins only.
+	EnableAccount(context.Context, *v1.EnableAccountRequest) (*v1.EnableAccountResponse, error)
 	// GetSignInOptions tells the sign-in page what it may offer. No session
 	// needed.
 	GetSignInOptions(context.Context, *v1.GetSignInOptionsRequest) (*v1.GetSignInOptionsResponse, error)
@@ -217,13 +246,22 @@ type AccountServiceHandler interface {
 	SignOut(context.Context, *v1.SignOutRequest) (*v1.SignOutResponse, error)
 	// GetMe returns the signed-in account.
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
-	// ChangePassword sets a new password and ends all other sessions.
+	// ChangePassword sets a new password and ends all other sessions. The
+	// connections of agents go on unless end_connections is set.
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*v1.ChangePasswordResponse, error)
 	// ListAccounts returns every account. Admins only.
 	ListAccounts(context.Context, *v1.ListAccountsRequest) (*v1.ListAccountsResponse, error)
 	// CreateAccount adds an account and returns its first password, which is
 	// shown once. Admins only.
 	CreateAccount(context.Context, *v1.CreateAccountRequest) (*v1.CreateAccountResponse, error)
+	// DisableAccount shuts an account out: its sessions and the tokens of its
+	// agents end, what runs is cut within seconds, and nobody can sign in to
+	// it. Nothing is deleted. The last active admin cannot be disabled. Admins
+	// only.
+	DisableAccount(context.Context, *v1.DisableAccountRequest) (*v1.DisableAccountResponse, error)
+	// EnableAccount lets a disabled account in again; old sessions and tokens
+	// stay ended. Admins only.
+	EnableAccount(context.Context, *v1.EnableAccountRequest) (*v1.EnableAccountResponse, error)
 	// GetSignInOptions tells the sign-in page what it may offer. No session
 	// needed.
 	GetSignInOptions(context.Context, *v1.GetSignInOptionsRequest) (*v1.GetSignInOptionsResponse, error)
@@ -256,6 +294,8 @@ func RegisterAccountServiceHandler(server *connect.Server, svc AccountServiceHan
 		connect.Method{Spec: accountServiceChangePasswordSpec(), Handler: adapter.changePassword},
 		connect.Method{Spec: accountServiceListAccountsSpec(), Handler: adapter.listAccounts},
 		connect.Method{Spec: accountServiceCreateAccountSpec(), Handler: adapter.createAccount},
+		connect.Method{Spec: accountServiceDisableAccountSpec(), Handler: adapter.disableAccount},
+		connect.Method{Spec: accountServiceEnableAccountSpec(), Handler: adapter.enableAccount},
 		connect.Method{Spec: accountServiceGetSignInOptionsSpec(), Handler: adapter.getSignInOptions},
 		connect.Method{Spec: accountServiceCheckInvitationSpec(), Handler: adapter.checkInvitation},
 		connect.Method{Spec: accountServiceSignUpSpec(), Handler: adapter.signUp},
@@ -292,6 +332,14 @@ func (UnimplementedAccountServiceHandler) ListAccounts(context.Context, *v1.List
 
 func (UnimplementedAccountServiceHandler) CreateAccount(context.Context, *v1.CreateAccountRequest) (*v1.CreateAccountResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.AccountService.CreateAccount is not implemented")
+}
+
+func (UnimplementedAccountServiceHandler) DisableAccount(context.Context, *v1.DisableAccountRequest) (*v1.DisableAccountResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.AccountService.DisableAccount is not implemented")
+}
+
+func (UnimplementedAccountServiceHandler) EnableAccount(context.Context, *v1.EnableAccountRequest) (*v1.EnableAccountResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.AccountService.EnableAccount is not implemented")
 }
 
 func (UnimplementedAccountServiceHandler) GetSignInOptions(context.Context, *v1.GetSignInOptionsRequest) (*v1.GetSignInOptionsResponse, error) {
@@ -373,6 +421,22 @@ func (c *accountServiceClient) ListAccounts(ctx context.Context, req *v1.ListAcc
 func (c *accountServiceClient) CreateAccount(ctx context.Context, req *v1.CreateAccountRequest) (*v1.CreateAccountResponse, error) {
 	var res v1.CreateAccountResponse
 	if err := c.client.CallUnary(ctx, accountServiceCreateAccountSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *accountServiceClient) DisableAccount(ctx context.Context, req *v1.DisableAccountRequest) (*v1.DisableAccountResponse, error) {
+	var res v1.DisableAccountResponse
+	if err := c.client.CallUnary(ctx, accountServiceDisableAccountSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *accountServiceClient) EnableAccount(ctx context.Context, req *v1.EnableAccountRequest) (*v1.EnableAccountResponse, error) {
+	var res v1.EnableAccountResponse
+	if err := c.client.CallUnary(ctx, accountServiceEnableAccountSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -510,6 +574,30 @@ func (h accountServiceHandler) createAccount(ctx context.Context, _ connect.Spec
 		return err
 	}
 	res, err := h.svc.CreateAccount(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h accountServiceHandler) disableAccount(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DisableAccountRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DisableAccount(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h accountServiceHandler) enableAccount(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.EnableAccountRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.EnableAccount(ctx, &req)
 	if err != nil {
 		return err
 	}

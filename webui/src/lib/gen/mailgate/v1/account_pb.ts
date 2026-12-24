@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mailgate/v1/account.proto.
  */
 export const file_mailgate_v1_account: GenFile = /*@__PURE__*/
-  fileDesc("ChltYWlsZ2F0ZS92MS9hY2NvdW50LnByb3RvEgttYWlsZ2F0ZS52MSJ0CgdBY2NvdW50EgoKAmlkGAEgASgJEg0KBWVtYWlsGAIgASgJEgwKBG5hbWUYAyABKAkSEAoIaXNfYWRtaW4YBCABKAgSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiMAoNU2lnbkluUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCSI3Cg5TaWduSW5SZXNwb25zZRIlCgdhY2NvdW50GAEgASgLMhQubWFpbGdhdGUudjEuQWNjb3VudCIQCg5TaWduT3V0UmVxdWVzdCIRCg9TaWduT3V0UmVzcG9uc2UiDgoMR2V0TWVSZXF1ZXN0IjYKDUdldE1lUmVzcG9uc2USJQoHYWNjb3VudBgBIAEoCzIULm1haWxnYXRlLnYxLkFjY291bnQiRwoVQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0EhgKEGN1cnJlbnRfcGFzc3dvcmQYASABKAkSFAoMbmV3X3Bhc3N3b3JkGAIgASgJIhgKFkNoYW5nZVBhc3N3b3JkUmVzcG9uc2UiFQoTTGlzdEFjY291bnRzUmVxdWVzdCI+ChRMaXN0QWNjb3VudHNSZXNwb25zZRImCghhY2NvdW50cxgBIAMoCzIULm1haWxnYXRlLnYxLkFjY291bnQiRQoUQ3JlYXRlQWNjb3VudFJlcXVlc3QSDQoFZW1haWwYASABKAkSDAoEbmFtZRgCIAEoCRIQCghpc19hZG1pbhgDIAEoCCJQChVDcmVhdGVBY2NvdW50UmVzcG9uc2USJQoHYWNjb3VudBgBIAEoCzIULm1haWxnYXRlLnYxLkFjY291bnQSEAoIcGFzc3dvcmQYAiABKAkiGQoXR2V0U2lnbkluT3B0aW9uc1JlcXVlc3QiQAoYR2V0U2lnbkluT3B0aW9uc1Jlc3BvbnNlEg4KBmdvb2dsZRgBIAEoCBIUCgxvcGVuX3NpZ25fdXAYAiABKAgiJwoWQ2hlY2tJbnZpdGF0aW9uUmVxdWVzdBINCgV0b2tlbhgBIAEoCSIoChdDaGVja0ludml0YXRpb25SZXNwb25zZRINCgVlbWFpbBgBIAEoCSJSCg1TaWduVXBSZXF1ZXN0EhIKCmludml0YXRpb24YASABKAkSDQoFZW1haWwYAiABKAkSDAoEbmFtZRgDIAEoCRIQCghwYXNzd29yZBgEIAEoCSI3Cg5TaWduVXBSZXNwb25zZRIlCgdhY2NvdW50GAEgASgLMhQubWFpbGdhdGUudjEuQWNjb3VudCK0AQoKSW52aXRhdGlvbhIKCgJpZBgBIAEoCRINCgVlbWFpbBgCIAEoCRIuCgpjcmVhdGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIrCgd1c2VkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIoChdDcmVhdGVJbnZpdGF0aW9uUmVxdWVzdBINCgVlbWFpbBgBIAEoCSJVChhDcmVhdGVJbnZpdGF0aW9uUmVzcG9uc2USKwoKaW52aXRhdGlvbhgBIAEoCzIXLm1haWxnYXRlLnYxLkludml0YXRpb24SDAoEbGluaxgCIAEoCSIYChZMaXN0SW52aXRhdGlvbnNSZXF1ZXN0IkcKF0xpc3RJbnZpdGF0aW9uc1Jlc3BvbnNlEiwKC2ludml0YXRpb25zGAEgAygLMhcubWFpbGdhdGUudjEuSW52aXRhdGlvbiIlChdSZXZva2VJbnZpdGF0aW9uUmVxdWVzdBIKCgJpZBgBIAEoCSIaChhSZXZva2VJbnZpdGF0aW9uUmVzcG9uc2UiFgoUR2V0R29vZ2xlTGlua1JlcXVlc3QiPAoVR2V0R29vZ2xlTGlua1Jlc3BvbnNlEg0KBWVtYWlsGAEgASgJEhQKDGhhc19wYXNzd29yZBgCIAEoCCIVChNVbmxpbmtHb29nbGVSZXF1ZXN0IhYKFFVubGlua0dvb2dsZVJlc3BvbnNlMrAJCg5BY2NvdW50U2VydmljZRJBCgZTaWduSW4SGi5tYWlsZ2F0ZS52MS5TaWduSW5SZXF1ZXN0GhsubWFpbGdhdGUudjEuU2lnbkluUmVzcG9uc2USRAoHU2lnbk91dBIbLm1haWxnYXRlLnYxLlNpZ25PdXRSZXF1ZXN0GhwubWFpbGdhdGUudjEuU2lnbk91dFJlc3BvbnNlEj4KBUdldE1lEhkubWFpbGdhdGUudjEuR2V0TWVSZXF1ZXN0GhoubWFpbGdhdGUudjEuR2V0TWVSZXNwb25zZRJZCg5DaGFuZ2VQYXNzd29yZBIiLm1haWxnYXRlLnYxLkNoYW5nZVBhc3N3b3JkUmVxdWVzdBojLm1haWxnYXRlLnYxLkNoYW5nZVBhc3N3b3JkUmVzcG9uc2USUwoMTGlzdEFjY291bnRzEiAubWFpbGdhdGUudjEuTGlzdEFjY291bnRzUmVxdWVzdBohLm1haWxnYXRlLnYxLkxpc3RBY2NvdW50c1Jlc3BvbnNlElYKDUNyZWF0ZUFjY291bnQSIS5tYWlsZ2F0ZS52MS5DcmVhdGVBY2NvdW50UmVxdWVzdBoiLm1haWxnYXRlLnYxLkNyZWF0ZUFjY291bnRSZXNwb25zZRJfChBHZXRTaWduSW5PcHRpb25zEiQubWFpbGdhdGUudjEuR2V0U2lnbkluT3B0aW9uc1JlcXVlc3QaJS5tYWlsZ2F0ZS52MS5HZXRTaWduSW5PcHRpb25zUmVzcG9uc2USXAoPQ2hlY2tJbnZpdGF0aW9uEiMubWFpbGdhdGUudjEuQ2hlY2tJbnZpdGF0aW9uUmVxdWVzdBokLm1haWxnYXRlLnYxLkNoZWNrSW52aXRhdGlvblJlc3BvbnNlEkEKBlNpZ25VcBIaLm1haWxnYXRlLnYxLlNpZ25VcFJlcXVlc3QaGy5tYWlsZ2F0ZS52MS5TaWduVXBSZXNwb25zZRJfChBDcmVhdGVJbnZpdGF0aW9uEiQubWFpbGdhdGUudjEuQ3JlYXRlSW52aXRhdGlvblJlcXVlc3QaJS5tYWlsZ2F0ZS52MS5DcmVhdGVJbnZpdGF0aW9uUmVzcG9uc2USXAoPTGlzdEludml0YXRpb25zEiMubWFpbGdhdGUudjEuTGlzdEludml0YXRpb25zUmVxdWVzdBokLm1haWxnYXRlLnYxLkxpc3RJbnZpdGF0aW9uc1Jlc3BvbnNlEl8KEFJldm9rZUludml0YXRpb24SJC5tYWlsZ2F0ZS52MS5SZXZva2VJbnZpdGF0aW9uUmVxdWVzdBolLm1haWxnYXRlLnYxLlJldm9rZUludml0YXRpb25SZXNwb25zZRJWCg1HZXRHb29nbGVMaW5rEiEubWFpbGdhdGUudjEuR2V0R29vZ2xlTGlua1JlcXVlc3QaIi5tYWlsZ2F0ZS52MS5HZXRHb29nbGVMaW5rUmVzcG9uc2USUwoMVW5saW5rR29vZ2xlEiAubWFpbGdhdGUudjEuVW5saW5rR29vZ2xlUmVxdWVzdBohLm1haWxnYXRlLnYxLlVubGlua0dvb2dsZVJlc3BvbnNlQpEBCg9jb20ubWFpbGdhdGUudjFCDEFjY291bnRQcm90b1ABWiNtYWlsZ2F0ZS9nZW4vbWFpbGdhdGUvdjE7bWFpbGdhdGV2MaICA01YWKoCC01haWxnYXRlLlYxygILTWFpbGdhdGVcVjHiAhdNYWlsZ2F0ZVxWMVxHUEJNZXRhZGF0YeoCDE1haWxnYXRlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChltYWlsZ2F0ZS92MS9hY2NvdW50LnByb3RvEgttYWlsZ2F0ZS52MSKlAQoHQWNjb3VudBIKCgJpZBgBIAEoCRINCgVlbWFpbBgCIAEoCRIMCgRuYW1lGAMgASgJEhAKCGlzX2FkbWluGAQgASgIEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC2Rpc2FibGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIwCg1TaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIjcKDlNpZ25JblJlc3BvbnNlEiUKB2FjY291bnQYASABKAsyFC5tYWlsZ2F0ZS52MS5BY2NvdW50IhAKDlNpZ25PdXRSZXF1ZXN0IhEKD1NpZ25PdXRSZXNwb25zZSIOCgxHZXRNZVJlcXVlc3QiNgoNR2V0TWVSZXNwb25zZRIlCgdhY2NvdW50GAEgASgLMhQubWFpbGdhdGUudjEuQWNjb3VudCJgChVDaGFuZ2VQYXNzd29yZFJlcXVlc3QSGAoQY3VycmVudF9wYXNzd29yZBgBIAEoCRIUCgxuZXdfcGFzc3dvcmQYAiABKAkSFwoPZW5kX2Nvbm5lY3Rpb25zGAMgASgIIhgKFkNoYW5nZVBhc3N3b3JkUmVzcG9uc2UiFQoTTGlzdEFjY291bnRzUmVxdWVzdCI+ChRMaXN0QWNjb3VudHNSZXNwb25zZRImCghhY2NvdW50cxgBIAMoCzIULm1haWxnYXRlLnYxLkFjY291bnQiRQoUQ3JlYXRlQWNjb3VudFJlcXVlc3QSDQoFZW1haWwYASABKAkSDAoEbmFtZRgCIAEoCRIQCghpc19hZG1pbhgDIAEoCCJQChVDcmVhdGVBY2NvdW50UmVzcG9uc2USJQoHYWNjb3VudBgBIAEoCzIULm1haWxnYXRlLnYxLkFjY291bnQSEAoIcGFzc3dvcmQYAiABKAkiIwoVRGlzYWJsZUFjY291bnRSZXF1ZXN0EgoKAmlkGAEgASgJIj8KFkRpc2FibGVBY2NvdW50UmVzcG9uc2USJQoHYWNjb3VudBgBIAEoCzIULm1haWxnYXRlLnYxLkFjY291bnQiIgoURW5hYmxlQWNjb3VudFJlcXVlc3QSCgoCaWQYASABKAkiPgoVRW5hYmxlQWNjb3VudFJlc3BvbnNlEiUKB2FjY291bnQYASABKAsyFC5tYWlsZ2F0ZS52MS5BY2NvdW50IhkKF0dldFNpZ25Jbk9wdGlvbnNSZXF1ZXN0IkAKGEdldFNpZ25Jbk9wdGlvbnNSZXNwb25zZRIOCgZnb29nbGUYASABKAgSFAoMb3Blbl9zaWduX3VwGAIgASgIIicKFkNoZWNrSW52aXRhdGlvblJlcXVlc3QSDQoFdG9rZW4YASABKAkiKAoXQ2hlY2tJbnZpdGF0aW9uUmVzcG9uc2USDQoFZW1haWwYASABKAkiUgoNU2lnblVwUmVxdWVzdBISCgppbnZpdGF0aW9uGAEgASgJEg0KBWVtYWlsGAIgASgJEgwKBG5hbWUYAyABKAkSEAoIcGFzc3dvcmQYBCABKAkiNwoOU2lnblVwUmVzcG9uc2USJQoHYWNjb3VudBgBIAEoCzIULm1haWxnYXRlLnYxLkFjY291bnQitAEKCkludml0YXRpb24SCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSLgoKY3JlYXRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHdXNlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiKAoXQ3JlYXRlSW52aXRhdGlvblJlcXVlc3QSDQoFZW1haWwYASABKAkiVQoYQ3JlYXRlSW52aXRhdGlvblJlc3BvbnNlEisKCmludml0YXRpb24YASABKAsyFy5tYWlsZ2F0ZS52MS5JbnZpdGF0aW9uEgwKBGxpbmsYAiABKAkiGAoWTGlzdEludml0YXRpb25zUmVxdWVzdCJHChdMaXN0SW52aXRhdGlvbnNSZXNwb25zZRIsCgtpbnZpdGF0aW9ucxgBIAMoCzIXLm1haWxnYXRlLnYxLkludml0YXRpb24iJQoXUmV2b2tlSW52aXRhdGlvblJlcXVlc3QSCgoCaWQYASABKAkiGgoYUmV2b2tlSW52aXRhdGlvblJlc3BvbnNlIhYKFEdldEdvb2dsZUxpbmtSZXF1ZXN0IjwKFUdldEdvb2dsZUxpbmtSZXNwb25zZRINCgVlbWFpbBgBIAEoCRIUCgxoYXNfcGFzc3dvcmQYAiABKAgiFQoTVW5saW5rR29vZ2xlUmVxdWVzdCIWChRVbmxpbmtHb29nbGVSZXNwb25zZTLjCgoOQWNjb3VudFNlcnZpY2USQQoGU2lnbkluEhoubWFpbGdhdGUudjEuU2lnbkluUmVxdWVzdBobLm1haWxnYXRlLnYxLlNpZ25JblJlc3BvbnNlEkQKB1NpZ25PdXQSGy5tYWlsZ2F0ZS52MS5TaWduT3V0UmVxdWVzdBocLm1haWxnYXRlLnYxLlNpZ25PdXRSZXNwb25zZRI+CgVHZXRNZRIZLm1haWxnYXRlLnYxLkdldE1lUmVxdWVzdBoaLm1haWxnYXRlLnYxLkdldE1lUmVzcG9uc2USWQoOQ2hhbmdlUGFzc3dvcmQSIi5tYWlsZ2F0ZS52MS5DaGFuZ2VQYXNzd29yZFJlcXVlc3QaIy5tYWlsZ2F0ZS52MS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNlElMKDExpc3RBY2NvdW50cxIgLm1haWxnYXRlLnYxLkxpc3RBY2NvdW50c1JlcXVlc3QaIS5tYWlsZ2F0ZS52MS5MaXN0QWNjb3VudHNSZXNwb25zZRJWCg1DcmVhdGVBY2NvdW50EiEubWFpbGdhdGUudjEuQ3JlYXRlQWNjb3VudFJlcXVlc3QaIi5tYWlsZ2F0ZS52MS5DcmVhdGVBY2NvdW50UmVzcG9uc2USWQoORGlzYWJsZUFjY291bnQSIi5tYWlsZ2F0ZS52MS5EaXNhYmxlQWNjb3VudFJlcXVlc3QaIy5tYWlsZ2F0ZS52MS5EaXNhYmxlQWNjb3VudFJlc3BvbnNlElYKDUVuYWJsZUFjY291bnQSIS5tYWlsZ2F0ZS52MS5FbmFibGVBY2NvdW50UmVxdWVzdBoiLm1haWxnYXRlLnYxLkVuYWJsZUFjY291bnRSZXNwb25zZRJfChBHZXRTaWduSW5PcHRpb25zEiQubWFpbGdhdGUudjEuR2V0U2lnbkluT3B0aW9uc1JlcXVlc3QaJS5tYWlsZ2F0ZS52MS5HZXRTaWduSW5PcHRpb25zUmVzcG9uc2USXAoPQ2hlY2tJbnZpdGF0aW9uEiMubWFpbGdhdGUudjEuQ2hlY2tJbnZpdGF0aW9uUmVxdWVzdBokLm1haWxnYXRlLnYxLkNoZWNrSW52aXRhdGlvblJlc3BvbnNlEkEKBlNpZ25VcBIaLm1haWxnYXRlLnYxLlNpZ25VcFJlcXVlc3QaGy5tYWlsZ2F0ZS52MS5TaWduVXBSZXNwb25zZRJfChBDcmVhdGVJbnZpdGF0aW9uEiQubWFpbGdhdGUudjEuQ3JlYXRlSW52aXRhdGlvblJlcXVlc3QaJS5tYWlsZ2F0ZS52MS5DcmVhdGVJbnZpdGF0aW9uUmVzcG9uc2USXAoPTGlzdEludml0YXRpb25zEiMubWFpbGdhdGUudjEuTGlzdEludml0YXRpb25zUmVxdWVzdBokLm1haWxnYXRlLnYxLkxpc3RJbnZpdGF0aW9uc1Jlc3BvbnNlEl8KEFJldm9rZUludml0YXRpb24SJC5tYWlsZ2F0ZS52MS5SZXZva2VJbnZpdGF0aW9uUmVxdWVzdBolLm1haWxnYXRlLnYxLlJldm9rZUludml0YXRpb25SZXNwb25zZRJWCg1HZXRHb29nbGVMaW5rEiEubWFpbGdhdGUudjEuR2V0R29vZ2xlTGlua1JlcXVlc3QaIi5tYWlsZ2F0ZS52MS5HZXRHb29nbGVMaW5rUmVzcG9uc2USUwoMVW5saW5rR29vZ2xlEiAubWFpbGdhdGUudjEuVW5saW5rR29vZ2xlUmVxdWVzdBohLm1haWxnYXRlLnYxLlVubGlua0dvb2dsZVJlc3BvbnNlQpEBCg9jb20ubWFpbGdhdGUudjFCDEFjY291bnRQcm90b1ABWiNtYWlsZ2F0ZS9nZW4vbWFpbGdhdGUvdjE7bWFpbGdhdGV2MaICA01YWKoCC01haWxnYXRlLlYxygILTWFpbGdhdGVcVjHiAhdNYWlsZ2F0ZVxWMVxHUEJNZXRhZGF0YeoCDE1haWxnYXRlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message mailgate.v1.Account
@@ -42,6 +42,13 @@ export type Account = Message<"mailgate.v1.Account"> & {
    * @generated from field: google.protobuf.Timestamp created_at = 5;
    */
   createdAt?: Timestamp | undefined;
+
+  /**
+   * Set while the account is disabled.
+   *
+   * @generated from field: google.protobuf.Timestamp disabled_at = 6;
+   */
+  disabledAt?: Timestamp | undefined;
 };
 
 /**
@@ -161,6 +168,13 @@ export type ChangePasswordRequest = Message<"mailgate.v1.ChangePasswordRequest">
    * @generated from field: string new_password = 2;
    */
   newPassword: string;
+
+  /**
+   * Also ends every connection of an agent; each must connect again.
+   *
+   * @generated from field: bool end_connections = 3;
+   */
+  endConnections: boolean;
 };
 
 /**
@@ -265,6 +279,74 @@ export const CreateAccountResponseSchema: GenMessage<CreateAccountResponse> = /*
   messageDesc(file_mailgate_v1_account, 12);
 
 /**
+ * @generated from message mailgate.v1.DisableAccountRequest
+ */
+export type DisableAccountRequest = Message<"mailgate.v1.DisableAccountRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message mailgate.v1.DisableAccountRequest.
+ * Use `create(DisableAccountRequestSchema)` to create a new message.
+ */
+export const DisableAccountRequestSchema: GenMessage<DisableAccountRequest> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_account, 13);
+
+/**
+ * @generated from message mailgate.v1.DisableAccountResponse
+ */
+export type DisableAccountResponse = Message<"mailgate.v1.DisableAccountResponse"> & {
+  /**
+   * @generated from field: mailgate.v1.Account account = 1;
+   */
+  account?: Account | undefined;
+};
+
+/**
+ * Describes the message mailgate.v1.DisableAccountResponse.
+ * Use `create(DisableAccountResponseSchema)` to create a new message.
+ */
+export const DisableAccountResponseSchema: GenMessage<DisableAccountResponse> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_account, 14);
+
+/**
+ * @generated from message mailgate.v1.EnableAccountRequest
+ */
+export type EnableAccountRequest = Message<"mailgate.v1.EnableAccountRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message mailgate.v1.EnableAccountRequest.
+ * Use `create(EnableAccountRequestSchema)` to create a new message.
+ */
+export const EnableAccountRequestSchema: GenMessage<EnableAccountRequest> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_account, 15);
+
+/**
+ * @generated from message mailgate.v1.EnableAccountResponse
+ */
+export type EnableAccountResponse = Message<"mailgate.v1.EnableAccountResponse"> & {
+  /**
+   * @generated from field: mailgate.v1.Account account = 1;
+   */
+  account?: Account | undefined;
+};
+
+/**
+ * Describes the message mailgate.v1.EnableAccountResponse.
+ * Use `create(EnableAccountResponseSchema)` to create a new message.
+ */
+export const EnableAccountResponseSchema: GenMessage<EnableAccountResponse> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_account, 16);
+
+/**
  * @generated from message mailgate.v1.GetSignInOptionsRequest
  */
 export type GetSignInOptionsRequest = Message<"mailgate.v1.GetSignInOptionsRequest"> & {
@@ -275,7 +357,7 @@ export type GetSignInOptionsRequest = Message<"mailgate.v1.GetSignInOptionsReque
  * Use `create(GetSignInOptionsRequestSchema)` to create a new message.
  */
 export const GetSignInOptionsRequestSchema: GenMessage<GetSignInOptionsRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 13);
+  messageDesc(file_mailgate_v1_account, 17);
 
 /**
  * @generated from message mailgate.v1.GetSignInOptionsResponse
@@ -297,7 +379,7 @@ export type GetSignInOptionsResponse = Message<"mailgate.v1.GetSignInOptionsResp
  * Use `create(GetSignInOptionsResponseSchema)` to create a new message.
  */
 export const GetSignInOptionsResponseSchema: GenMessage<GetSignInOptionsResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 14);
+  messageDesc(file_mailgate_v1_account, 18);
 
 /**
  * @generated from message mailgate.v1.CheckInvitationRequest
@@ -314,7 +396,7 @@ export type CheckInvitationRequest = Message<"mailgate.v1.CheckInvitationRequest
  * Use `create(CheckInvitationRequestSchema)` to create a new message.
  */
 export const CheckInvitationRequestSchema: GenMessage<CheckInvitationRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 15);
+  messageDesc(file_mailgate_v1_account, 19);
 
 /**
  * @generated from message mailgate.v1.CheckInvitationResponse
@@ -333,7 +415,7 @@ export type CheckInvitationResponse = Message<"mailgate.v1.CheckInvitationRespon
  * Use `create(CheckInvitationResponseSchema)` to create a new message.
  */
 export const CheckInvitationResponseSchema: GenMessage<CheckInvitationResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 16);
+  messageDesc(file_mailgate_v1_account, 20);
 
 /**
  * @generated from message mailgate.v1.SignUpRequest
@@ -367,7 +449,7 @@ export type SignUpRequest = Message<"mailgate.v1.SignUpRequest"> & {
  * Use `create(SignUpRequestSchema)` to create a new message.
  */
 export const SignUpRequestSchema: GenMessage<SignUpRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 17);
+  messageDesc(file_mailgate_v1_account, 21);
 
 /**
  * @generated from message mailgate.v1.SignUpResponse
@@ -384,7 +466,7 @@ export type SignUpResponse = Message<"mailgate.v1.SignUpResponse"> & {
  * Use `create(SignUpResponseSchema)` to create a new message.
  */
 export const SignUpResponseSchema: GenMessage<SignUpResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 18);
+  messageDesc(file_mailgate_v1_account, 22);
 
 /**
  * @generated from message mailgate.v1.Invitation
@@ -421,7 +503,7 @@ export type Invitation = Message<"mailgate.v1.Invitation"> & {
  * Use `create(InvitationSchema)` to create a new message.
  */
 export const InvitationSchema: GenMessage<Invitation> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 19);
+  messageDesc(file_mailgate_v1_account, 23);
 
 /**
  * @generated from message mailgate.v1.CreateInvitationRequest
@@ -440,7 +522,7 @@ export type CreateInvitationRequest = Message<"mailgate.v1.CreateInvitationReque
  * Use `create(CreateInvitationRequestSchema)` to create a new message.
  */
 export const CreateInvitationRequestSchema: GenMessage<CreateInvitationRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 20);
+  messageDesc(file_mailgate_v1_account, 24);
 
 /**
  * @generated from message mailgate.v1.CreateInvitationResponse
@@ -464,7 +546,7 @@ export type CreateInvitationResponse = Message<"mailgate.v1.CreateInvitationResp
  * Use `create(CreateInvitationResponseSchema)` to create a new message.
  */
 export const CreateInvitationResponseSchema: GenMessage<CreateInvitationResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 21);
+  messageDesc(file_mailgate_v1_account, 25);
 
 /**
  * @generated from message mailgate.v1.ListInvitationsRequest
@@ -477,7 +559,7 @@ export type ListInvitationsRequest = Message<"mailgate.v1.ListInvitationsRequest
  * Use `create(ListInvitationsRequestSchema)` to create a new message.
  */
 export const ListInvitationsRequestSchema: GenMessage<ListInvitationsRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 22);
+  messageDesc(file_mailgate_v1_account, 26);
 
 /**
  * @generated from message mailgate.v1.ListInvitationsResponse
@@ -494,7 +576,7 @@ export type ListInvitationsResponse = Message<"mailgate.v1.ListInvitationsRespon
  * Use `create(ListInvitationsResponseSchema)` to create a new message.
  */
 export const ListInvitationsResponseSchema: GenMessage<ListInvitationsResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 23);
+  messageDesc(file_mailgate_v1_account, 27);
 
 /**
  * @generated from message mailgate.v1.RevokeInvitationRequest
@@ -511,7 +593,7 @@ export type RevokeInvitationRequest = Message<"mailgate.v1.RevokeInvitationReque
  * Use `create(RevokeInvitationRequestSchema)` to create a new message.
  */
 export const RevokeInvitationRequestSchema: GenMessage<RevokeInvitationRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 24);
+  messageDesc(file_mailgate_v1_account, 28);
 
 /**
  * @generated from message mailgate.v1.RevokeInvitationResponse
@@ -524,7 +606,7 @@ export type RevokeInvitationResponse = Message<"mailgate.v1.RevokeInvitationResp
  * Use `create(RevokeInvitationResponseSchema)` to create a new message.
  */
 export const RevokeInvitationResponseSchema: GenMessage<RevokeInvitationResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 25);
+  messageDesc(file_mailgate_v1_account, 29);
 
 /**
  * @generated from message mailgate.v1.GetGoogleLinkRequest
@@ -537,7 +619,7 @@ export type GetGoogleLinkRequest = Message<"mailgate.v1.GetGoogleLinkRequest"> &
  * Use `create(GetGoogleLinkRequestSchema)` to create a new message.
  */
 export const GetGoogleLinkRequestSchema: GenMessage<GetGoogleLinkRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 26);
+  messageDesc(file_mailgate_v1_account, 30);
 
 /**
  * @generated from message mailgate.v1.GetGoogleLinkResponse
@@ -563,7 +645,7 @@ export type GetGoogleLinkResponse = Message<"mailgate.v1.GetGoogleLinkResponse">
  * Use `create(GetGoogleLinkResponseSchema)` to create a new message.
  */
 export const GetGoogleLinkResponseSchema: GenMessage<GetGoogleLinkResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 27);
+  messageDesc(file_mailgate_v1_account, 31);
 
 /**
  * @generated from message mailgate.v1.UnlinkGoogleRequest
@@ -576,7 +658,7 @@ export type UnlinkGoogleRequest = Message<"mailgate.v1.UnlinkGoogleRequest"> & {
  * Use `create(UnlinkGoogleRequestSchema)` to create a new message.
  */
 export const UnlinkGoogleRequestSchema: GenMessage<UnlinkGoogleRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 28);
+  messageDesc(file_mailgate_v1_account, 32);
 
 /**
  * @generated from message mailgate.v1.UnlinkGoogleResponse
@@ -589,7 +671,7 @@ export type UnlinkGoogleResponse = Message<"mailgate.v1.UnlinkGoogleResponse"> &
  * Use `create(UnlinkGoogleResponseSchema)` to create a new message.
  */
 export const UnlinkGoogleResponseSchema: GenMessage<UnlinkGoogleResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_account, 29);
+  messageDesc(file_mailgate_v1_account, 33);
 
 /**
  * AccountService signs people in with e-mail and password. The session is an
@@ -630,7 +712,8 @@ export const AccountService: GenService<{
     output: typeof GetMeResponseSchema;
   },
   /**
-   * ChangePassword sets a new password and ends all other sessions.
+   * ChangePassword sets a new password and ends all other sessions. The
+   * connections of agents go on unless end_connections is set.
    *
    * @generated from rpc mailgate.v1.AccountService.ChangePassword
    */
@@ -659,6 +742,30 @@ export const AccountService: GenService<{
     methodKind: "unary";
     input: typeof CreateAccountRequestSchema;
     output: typeof CreateAccountResponseSchema;
+  },
+  /**
+   * DisableAccount shuts an account out: its sessions and the tokens of its
+   * agents end, what runs is cut within seconds, and nobody can sign in to
+   * it. Nothing is deleted. The last active admin cannot be disabled. Admins
+   * only.
+   *
+   * @generated from rpc mailgate.v1.AccountService.DisableAccount
+   */
+  disableAccount: {
+    methodKind: "unary";
+    input: typeof DisableAccountRequestSchema;
+    output: typeof DisableAccountResponseSchema;
+  },
+  /**
+   * EnableAccount lets a disabled account in again; old sessions and tokens
+   * stay ended. Admins only.
+   *
+   * @generated from rpc mailgate.v1.AccountService.EnableAccount
+   */
+  enableAccount: {
+    methodKind: "unary";
+    input: typeof EnableAccountRequestSchema;
+    output: typeof EnableAccountResponseSchema;
   },
   /**
    * GetSignInOptions tells the sign-in page what it may offer. No session

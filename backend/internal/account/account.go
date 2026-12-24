@@ -1,8 +1,5 @@
 // Package account signs people in: accounts, passwords, sessions. This
 // package is the core; SQL and protobuf live in the packages below it.
-//
-// An account has no states, so there is no aggregate here, only use cases
-// and a store (constitution, principle II).
 package account
 
 import (
@@ -26,14 +23,54 @@ const (
 	SessionLength = 30 * 24 * time.Hour
 )
 
-// Account is a person who can sign in.
+// Account is a person who can sign in, unless an admin disabled it.
 type Account struct {
 	ID           uuid.UUID
+	Version      int64
 	Email        string
 	Name         string
 	PasswordHash string
 	Admin        bool
 	CreatedAt    time.Time
+	// DisabledAt is zero while the account is active.
+	DisabledAt time.Time
+}
+
+// ErrDisabled is only for somebody who proved that the account is theirs.
+// Everybody else must not learn that it exists.
+var ErrDisabled = kernel.Fail(kernel.Forbidden, "this account is disabled; ask the administrator of this mailgate")
+
+// Active reports whether the account may be used at all: by its person, by
+// their agents, and for messages to their devices.
+func (a Account) Active() bool { return a.DisabledAt.IsZero() }
+
+// Disable shuts the account out. admins is the number of active admins,
+// this account included if it is one: the last of them stays, or nobody
+// could manage accounts any more.
+func (a *Account) Disable(by kernel.Actor, admins int, now time.Time) error {
+	if err := adminOnly(by); err != nil {
+		return err
+	}
+	if !a.Active() {
+		return kernel.Fail(kernel.Precondition, "the account is already disabled")
+	}
+	if a.Admin && admins <= 1 {
+		return kernel.Fail(kernel.Precondition, "this is the last account that can manage others; make another admin first")
+	}
+	a.DisabledAt = now
+	return nil
+}
+
+// Enable lets a disabled account in again.
+func (a *Account) Enable(by kernel.Actor) error {
+	if err := adminOnly(by); err != nil {
+		return err
+	}
+	if a.Active() {
+		return kernel.Fail(kernel.Precondition, "the account is not disabled")
+	}
+	a.DisabledAt = time.Time{}
+	return nil
 }
 
 // Session is a signed-in browser. Only the hash of its token is stored.

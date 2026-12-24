@@ -29,9 +29,28 @@ var _ account.Store = Store{}
 func NewStore(db *pgxpool.Pool) Store { return Store{db: db, q: New(db)} }
 
 func restore(r Account) account.Account {
-	return account.Account{
-		ID: r.ID, Email: r.Email, Name: r.Name, PasswordHash: r.PasswordHash, Admin: r.IsAdmin, CreatedAt: r.CreatedAt,
+	a := account.Account{
+		ID: r.ID, Version: r.Version, Email: r.Email, Name: r.Name, PasswordHash: r.PasswordHash, Admin: r.IsAdmin, CreatedAt: r.CreatedAt,
 	}
+	if r.DisabledAt != nil {
+		a.DisabledAt = *r.DisabledAt
+	}
+	return a
+}
+
+var errChanged = kernel.Fail(kernel.Conflict, "the account was changed in the meantime; try again")
+
+// save writes what may change of an account, at the version it was read with.
+func save(ctx context.Context, q *Queries, a account.Account) error {
+	p := SaveAccountParams{ID: a.ID, Version: a.Version, PasswordHash: a.PasswordHash}
+	if !a.DisabledAt.IsZero() {
+		p.DisabledAt = &a.DisabledAt
+	}
+	n, err := q.SaveAccount(ctx, p)
+	if err == nil && n == 0 {
+		return errChanged
+	}
+	return err
 }
 
 func found(r Account, err error) (account.Account, error) {
@@ -50,6 +69,11 @@ func (s Store) Insert(ctx context.Context, a account.Account) error {
 		return kernel.Fail(kernel.Exists, "there is already an account for %s", a.Email)
 	}
 	return err
+}
+
+// ByID finds an account.
+func (s Store) ByID(ctx context.Context, id uuid.UUID) (account.Account, error) {
+	return found(s.q.AccountByID(ctx, id))
 }
 
 // ByEmail finds an account by its (lower-case) e-mail address.
@@ -73,13 +97,20 @@ func (s Store) List(ctx context.Context) ([]account.Account, error) {
 }
 
 // StartSession stores a session and forgets expired ones.
-func (s Store) StartSession(ctx context.Context, v account.Session) error {
+func (s Store) StartSession(ctx context.Context, v account.Session, version int64) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		if err := q.DeleteExpiredSessions(ctx, v.CreatedAt); err != nil {
+		// The account's row first, as everywhere: no two wait for each other.
+		n, err := q.InsertSessionAt(ctx, InsertSessionAtParams{
+			TokenHash: v.TokenHash, AccountID: v.AccountID, CreatedAt: v.CreatedAt, ExpiresAt: v.ExpiresAt, Version: version,
+		})
+		if err != nil {
 			return err
 		}
-		return q.InsertSession(ctx, InsertSessionParams(v))
+		if n == 0 {
+			return errChanged
+		}
+		return q.DeleteExpiredSessions(ctx, v.CreatedAt)
 	})
 }
 
@@ -88,13 +119,42 @@ func (s Store) EndSession(ctx context.Context, tokenHash []byte) error {
 	return s.q.DeleteSession(ctx, tokenHash)
 }
 
-// SetPassword stores a hash and ends the other sessions.
-func (s Store) SetPassword(ctx context.Context, id uuid.UUID, hash string, keep []byte) error {
+// SavePassword stores an account and ends its other sessions.
+func (s Store) SavePassword(ctx context.Context, a account.Account, keep []byte) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		if err := q.SetPasswordHash(ctx, SetPasswordHashParams{ID: id, PasswordHash: hash}); err != nil {
+		if err := save(ctx, q, a); err != nil {
 			return err
 		}
-		return q.DeleteOtherSessions(ctx, DeleteOtherSessionsParams{AccountID: id, Keep: keep})
+		return q.DeleteOtherSessions(ctx, DeleteOtherSessionsParams{AccountID: a.ID, Keep: keep})
+	})
+}
+
+// EndAccess stores an account and ends all access to it. The codes and
+// tokens are the oauth module's rows; they go here because everything has to
+// end in one transaction (specs/002-disable-accounts/plan.md).
+func (s Store) EndAccess(ctx context.Context, a account.Account, admins int) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		active, err := q.LockActiveAdmins(ctx)
+		if err != nil {
+			return err
+		}
+		if len(active) != admins {
+			return errChanged
+		}
+		if err := save(ctx, q, a); err != nil {
+			return err
+		}
+		if _, err := q.LockConnections(ctx, a.ID); err != nil {
+			return err
+		}
+		if err := q.DeleteAgentTokens(ctx, a.ID); err != nil {
+			return err
+		}
+		if err := q.DeleteAgentCodes(ctx, a.ID); err != nil {
+			return err
+		}
+		return q.DeleteSessions(ctx, a.ID)
 	})
 }

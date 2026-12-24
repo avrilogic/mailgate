@@ -17,6 +17,8 @@ type Account struct {
 	PasswordHash string
 	IsAdmin      bool
 	CreatedAt    time.Time
+	Version      int64
+	DisabledAt   *time.Time
 }
 
 type Invitation struct {

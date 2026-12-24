@@ -14,6 +14,7 @@ import (
 type Service struct {
 	Store     Store
 	Secrets   Secrets
+	Accounts  Accounts
 	Mailboxes Mailboxes
 	// Resource is the MCP endpoint tokens are for, e.g.
 	// https://mailgate.example.com/mcp.
@@ -263,16 +264,44 @@ func (s *Service) Revoke(ctx context.Context, a ClientAuth, token string) error 
 	return s.Store.RevokeToken(ctx, s.Secrets.HashToken(token))
 }
 
+var errToken = kernel.Fail(kernel.Unauthenticated, "the access token is invalid or expired")
+
 // Verify returns the actor of an access token and when the token expires.
 func (s *Service) Verify(ctx context.Context, token string) (kernel.Actor, time.Time, error) {
 	t, conn, err := s.Store.Token(ctx, s.Secrets.HashToken(token))
 	if err != nil && !kernel.Is(err, kernel.NotFound) {
 		return kernel.Actor{}, time.Time{}, err
 	}
-	if err != nil || !t.Valid(s.Now()) || !conn.Active() {
-		return kernel.Actor{}, time.Time{}, kernel.Fail(kernel.Unauthenticated, "the access token is invalid or expired")
+	if err != nil || !t.Valid(s.Now()) {
+		return kernel.Actor{}, time.Time{}, errToken
+	}
+	if err := s.usable(ctx, conn); err != nil {
+		return kernel.Actor{}, time.Time{}, err
 	}
 	return conn.Actor(), t.ExpiresAt, nil
+}
+
+// usable refuses a revoked connection and one of a disabled account.
+func (s *Service) usable(ctx context.Context, c *Connection) error {
+	active, err := s.Accounts.Active(ctx, c.d.AccountID)
+	if err == nil && (!active || !c.Active()) {
+		return errToken
+	}
+	return err
+}
+
+// Still says whether a call that Verify let through may go on. A token that
+// merely ran out since does not end it.
+func (s *Service) Still(ctx context.Context, actor kernel.Actor, token string, expires time.Time) error {
+	if s.Now().Before(expires) {
+		_, _, err := s.Verify(ctx, token)
+		return err
+	}
+	c, err := s.Store.Connection(ctx, actor, actor.Connection)
+	if err != nil {
+		return err
+	}
+	return s.usable(ctx, c)
 }
 
 // Connections lists the actor's connections, newest first.
@@ -310,6 +339,30 @@ func (s *Service) RevokeConnection(ctx context.Context, actor kernel.Actor, id u
 	}
 	defer s.changed(actor.ID, id)
 	return s.Store.SaveConnection(ctx, actor, c)
+}
+
+// RevokeConnections ends every active connection of the actor, all or none.
+func (s *Service) RevokeConnections(ctx context.Context, actor kernel.Actor) error {
+	rows, err := s.Connections(ctx, actor)
+	if err != nil {
+		return err
+	}
+	var list []*Connection
+	for _, r := range rows {
+		if c := RestoreConnection(r.ConnectionData); c.Active() {
+			if err := c.Revoke(s.Now()); err != nil {
+				return err
+			}
+			list = append(list, c)
+		}
+	}
+	if err := s.Store.SaveConnections(ctx, actor, list); err != nil {
+		return err
+	}
+	for _, c := range list {
+		s.changed(actor.ID, c.d.ID)
+	}
+	return nil
 }
 
 func (s *Service) loadConnection(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64) (*Connection, error) {

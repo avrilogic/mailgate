@@ -32,6 +32,8 @@ type Store interface {
 	// SaveConnection writes c if its version is unchanged; a revoked
 	// connection loses its tokens in the same transaction.
 	SaveConnection(ctx context.Context, actor kernel.Actor, c *Connection) (*Connection, error)
+	// SaveConnections does that for several, all or none.
+	SaveConnections(ctx context.Context, actor kernel.Actor, list []*Connection) error
 	ListConnections(ctx context.Context, actor kernel.Actor) ([]ConnectionRow, error)
 
 	// TakeCode removes and returns a code; kernel.NotFound if there is none.
@@ -58,6 +60,11 @@ type ConnectionRow struct {
 type Secrets interface {
 	NewToken() string
 	HashToken(token string) []byte
+}
+
+// Accounts knows whether an account is active; another module keeps them.
+type Accounts interface {
+	Active(ctx context.Context, account uuid.UUID) (bool, error)
 }
 
 // Mailboxes checks that mailboxes belong to the actor.

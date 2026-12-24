@@ -102,7 +102,7 @@ You sign in to mailgate, choose the mailboxes, and the agent shows up under
 | `backend/` | Go: the MCP server, the OAuth server and the web app's API, with the web app built in |
 | `webui/` | SvelteKit 3 and Svelte 5 |
 | `docu/` | [user guide](docu/user-guide.md), [architecture](docu/architecture.md), [development](docu/development.md), [configuration](docu/configuration.md), [self-hosting](docu/self-hosting.md), [updates](docu/updates.md), [versions](docu/versions.md) |
-| `specs/` | features, written with Spec Kit; [001: mail access for agents](specs/001-mail-agent-access/spec.md) |
+| `specs/` | features, written with Spec Kit; [001: mail access for agents](specs/001-mail-agent-access/spec.md), [002: disable an account](specs/002-disable-accounts/spec.md) |
 
 To work on it: `docker compose up -d db`, then
 [docu/development.md](docu/development.md). Tests run against a real

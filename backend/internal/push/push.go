@@ -83,6 +83,11 @@ type Store interface {
 	Gone(ctx context.Context, id uuid.UUID) error
 }
 
+// Accounts knows whether an account is active; another module keeps them.
+type Accounts interface {
+	Active(ctx context.Context, account uuid.UUID) (bool, error)
+}
+
 // Sender delivers to a push service. Gone reports an endpoint that no
 // longer exists.
 type Sender interface {
@@ -92,10 +97,11 @@ type Sender interface {
 
 // Service holds the use cases. A nil Sender means push is not set up.
 type Service struct {
-	Store  Store
-	Sender Sender
-	Now    kernel.Clock
-	NewID  kernel.IDs
+	Store    Store
+	Accounts Accounts
+	Sender   Sender
+	Now      kernel.Clock
+	NewID    kernel.IDs
 }
 
 // Enabled reports whether push is set up.
@@ -126,10 +132,18 @@ func (s *Service) Unsubscribe(ctx context.Context, actor kernel.Actor, endpoint 
 	return s.Store.Delete(ctx, actor, endpoint)
 }
 
-// Notify sends to every device of an account. Failures are logged; a
-// notification is a courtesy, the outbox is the record.
+// Notify sends to every device of an account, unless it is disabled: its
+// devices stay subscribed and hear from us again once it is enabled.
+// Failures are logged; a notification is a courtesy, the outbox is the
+// record.
 func (s *Service) Notify(ctx context.Context, account uuid.UUID, m Message) int {
 	if s.Sender == nil {
+		return 0
+	}
+	if active, err := s.Accounts.Active(ctx, account); err != nil || !active {
+		if err != nil {
+			slog.Error("push: account not read", "err", err)
+		}
 		return 0
 	}
 	subs, err := s.Store.ForAccount(ctx, account)

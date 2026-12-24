@@ -17,7 +17,7 @@ flowchart LR
         subgraph core[Cores: no SQL, no HTTP, no protobuf]
             MAIL[mail<br/>Mailbox, Draft]
             OAUTH[oauth<br/>Client, Connection, Code, Token]
-            ACC[account]
+            ACC[account<br/>Account]
             AUD[audit]
             PUSH[push]
         end
@@ -42,7 +42,8 @@ flowchart LR
 Arrows of use point inwards: adapters know their core, cores know nobody.
 `internal/server` is the only package that knows everything; it also adapts
 one module to another's port (oauth asks mail whether mailboxes belong to a
-person; mail tells push that a draft waits).
+person; oauth and push ask account whether a person is active; mail tells
+push that a draft waits).
 
 ## Modules (Go, `backend/internal`)
 
@@ -50,10 +51,10 @@ person; mail tells push that a draft waits).
 |---|---|---|
 | `mail` | `Mailbox` (settings, send level, allowlist), `Draft` (states, compose), service | `pg`, `imap`, `smtp`, `autoconfig`, `rpc` (MailboxService, DraftService), `mcp` (tools) |
 | `oauth` | `Client`, `Request`, `Code`, `Token`, `Connection`, service | `pg`, `web` (HTTP endpoints, bearer check), `rpc` (ConnectionService) |
-| `account` | accounts, sessions, invitations, Google identities | `pg`, `rpc`, `google` (sign-in redirect flow) |
+| `account` | `Account` (active or disabled), sessions, invitations, Google identities | `pg`, `rpc`, `google` (sign-in redirect flow) |
 | `audit` | entries | `pg`, `rpc` |
 | `push` | subscriptions | `pg`, `rpc`, `webpush` |
-| `platform` | config, db, password, rpcx, seal (AES-GCM), netguard, mcpx, mailtest, testdb, webui | |
+| `platform` | config, db, password, rpcx, seal (AES-GCM), netguard, mcpx, recheck, mailtest, testdb, webui | |
 
 Mailbox and draft are one module because a draft's rules need the mailbox's
 send level, and a module never reaches into another (`internal/arch_test.go`).
@@ -68,6 +69,27 @@ it; what belongs to someone else is "not found".
   `MayUse(mailbox)` keeps it inside the mailboxes the person granted; only
   a person approves, rejects, retries, adds mailboxes or changes
   connections.
+
+## When access ends
+
+| What happens | Ends |
+|---|---|
+| Sign out | this session |
+| Change the password | every other session; with the choice in the form also every connection of an agent |
+| Disconnect an agent | its connection and tokens |
+| An admin disables an account | all sessions, tokens and codes, in one transaction; signing in is refused, push messages pause |
+
+Two things keep the promise, and neither relies on the other. The rows are
+deleted, and every check of a session or a token also asks whether the account
+is active. A call that already runs, such as the live stream or a slow tool of
+an agent, is checked again every two seconds and cut (`platform/recheck`);
+only a mail that is already on its way out is sent to the end. Enabling an
+account brings back mailboxes, drafts and grants, but no old session and no
+old token.
+
+Whatever is decided about an account is saved with the version it was read
+with. So a sign-in that checked the old password a moment before it changed
+leaves no session behind.
 
 ## Connecting an agent
 
@@ -151,7 +173,7 @@ notifications cover that time. The stream answers with
 `src/lib/api.ts` makes the clients; `src/routes/` holds the pages:
 Mailboxes, Outbox (waiting drafts first), Agents (connections and how to
 connect), Activity (audit), the consent page `/oauth/consent`, sign-up and
-sign-in. Admins find Platform (the configuration, read-only), Accounts and
-Invitations under Administration (`/admin`, in the user menu), never in the
+sign-in. Admins find Platform (the configuration, read-only), Accounts (add,
+disable, enable) and Invitations under Administration (`/admin`, in the user menu), never in the
 main navigation. `src/service-worker.ts` shows push notifications with
 "Approve and send" and caches nothing.
