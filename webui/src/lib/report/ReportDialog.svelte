@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
+	import Choose from '#lib/components/Choose.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { errorText, reports } from '#lib/api.js';
 	import { ReportKind, ReportTarget } from '#lib/gen/mailgate/v1/report_pb.js';
@@ -15,6 +15,16 @@
 		targets = [],
 		authorInfo = []
 	}: { open?: boolean; targets?: ReportTarget[]; authorInfo?: string[] } = $props();
+
+	const whom = [
+		[String(ReportTarget.OPERATOR), 'The people who run this installation'],
+		[String(ReportTarget.AUTHOR), 'The author of mailgate']
+	] as const;
+	const kinds = [
+		[String(ReportKind.BUG), 'Something is broken'],
+		[String(ReportKind.IDEA), 'An idea'],
+		[String(ReportKind.QUESTION), 'A question']
+	] as const;
 
 	let target = $state(String(ReportTarget.OPERATOR));
 	$effect(() => {
@@ -63,10 +73,7 @@
 			{#if targets.length > 1}
 				<div class="grid gap-2">
 					<Label for="report-target">To whom?</Label>
-					<NativeSelect.Root id="report-target" bind:value={target}>
-						<NativeSelect.Option value={String(ReportTarget.OPERATOR)}>The people who run this installation</NativeSelect.Option>
-						<NativeSelect.Option value={String(ReportTarget.AUTHOR)}>The author of mailgate</NativeSelect.Option>
-					</NativeSelect.Root>
+					<Choose id="report-target" class="w-full" options={whom} bind:value={target} />
 				</div>
 			{/if}
 			{#if toAuthor}
@@ -78,11 +85,7 @@
 			{/if}
 			<div class="grid gap-2">
 				<Label for="report-kind">What is it?</Label>
-				<NativeSelect.Root id="report-kind" bind:value={kind}>
-					<NativeSelect.Option value={String(ReportKind.BUG)}>Something is broken</NativeSelect.Option>
-					<NativeSelect.Option value={String(ReportKind.IDEA)}>An idea</NativeSelect.Option>
-					<NativeSelect.Option value={String(ReportKind.QUESTION)}>A question</NativeSelect.Option>
-				</NativeSelect.Root>
+				<Choose id="report-kind" class="w-full" options={kinds} bind:value={kind} />
 			</div>
 			<div class="grid gap-2">
 				<Label for="report-title">In one line</Label>

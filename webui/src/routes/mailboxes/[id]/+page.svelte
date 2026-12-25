@@ -2,13 +2,13 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
+	import Choose from '#lib/components/Choose.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { errorText, isStale, mailboxes } from '#lib/api.js';
 	import { when } from '#lib/format.js';
@@ -121,6 +121,14 @@
 		}
 	}
 
+	const securities = [
+		[String(Security.TLS), 'TLS'],
+		[String(Security.STARTTLS), 'STARTTLS']
+	] as const;
+	const copies = [
+		[String(SentCopy.APPEND), 'mailgate files it in the Sent folder'],
+		[String(SentCopy.SERVER), 'The server does it (Gmail)']
+	] as const;
 	function security(kind: 'imap' | 'smtp', value: string) {
 		const s = Number(value) as Security;
 		if (kind === 'imap') {
@@ -245,14 +253,7 @@
 				</div>
 				<div class="grid gap-2">
 					<Label for="imap-security">Security</Label>
-					<NativeSelect.Root
-						id="imap-security"
-						value={String(form.imapSecurity)}
-						onchange={(e) => security('imap', e.currentTarget.value)}
-					>
-						<NativeSelect.Option value={String(Security.TLS)}>TLS</NativeSelect.Option>
-						<NativeSelect.Option value={String(Security.STARTTLS)}>STARTTLS</NativeSelect.Option>
-					</NativeSelect.Root>
+					<Choose id="imap-security" class="w-full" options={securities} bind:value={() => String(form.imapSecurity), (v) => security('imap', v)} />
 				</div>
 				<div class="grid gap-2">
 					<Label for="smtp-host">SMTP server</Label>
@@ -264,14 +265,7 @@
 				</div>
 				<div class="grid gap-2">
 					<Label for="smtp-security">Security</Label>
-					<NativeSelect.Root
-						id="smtp-security"
-						value={String(form.smtpSecurity)}
-						onchange={(e) => security('smtp', e.currentTarget.value)}
-					>
-						<NativeSelect.Option value={String(Security.TLS)}>TLS</NativeSelect.Option>
-						<NativeSelect.Option value={String(Security.STARTTLS)}>STARTTLS</NativeSelect.Option>
-					</NativeSelect.Root>
+					<Choose id="smtp-security" class="w-full" options={securities} bind:value={() => String(form.smtpSecurity), (v) => security('smtp', v)} />
 				</div>
 				{#if !creating}
 					<div class="grid gap-2">
@@ -284,14 +278,7 @@
 					</div>
 					<div class="grid gap-2 sm:col-span-3">
 						<Label for="sent-copy">Copy of sent mail</Label>
-						<NativeSelect.Root
-							id="sent-copy"
-							value={String(form.sentCopy)}
-							onchange={(e) => (form.sentCopy = Number(e.currentTarget.value) as SentCopy)}
-						>
-							<NativeSelect.Option value={String(SentCopy.APPEND)}>mailgate files it in the Sent folder</NativeSelect.Option>
-							<NativeSelect.Option value={String(SentCopy.SERVER)}>The server does it (Gmail)</NativeSelect.Option>
-						</NativeSelect.Root>
+						<Choose id="sent-copy" class="w-full" options={copies} bind:value={() => String(form.sentCopy), (v) => (form.sentCopy = Number(v) as SentCopy)} />
 					</div>
 				{/if}
 			</Card.Content>
