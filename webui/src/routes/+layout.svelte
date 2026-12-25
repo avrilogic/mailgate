@@ -107,19 +107,20 @@
 {:else if session.me}
 	<div class="airmail" aria-hidden="true"></div>
 	<header class="border-b bg-card">
-		<div class="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:gap-6">
+		<!-- On a phone the pages get a row of their own; one row needs more than 360 px. -->
+		<div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 md:h-14 md:flex-nowrap md:gap-6 md:py-0">
 			<a href="/" class="flex items-center gap-2 font-display text-[1.05rem] font-bold tracking-tight">
 				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"
 					><path d="M3 6h18v12H3z" /><path d="M3 6l9 7 9-7" /><path d="M15 3h6v3" class="text-stamp" stroke="currentColor" /></svg
 				>mailgate</a
 			>
-			<nav class="flex items-center gap-1 text-sm">
+			<nav class="order-last flex w-full items-center gap-1 text-sm md:order-none md:w-auto">
 				{#each nav as n (n.href)}
 					<a
 						href={n.href}
 						aria-current={active(n.href) ? 'page' : undefined}
 						class={cn(
-							'rounded-md px-2 py-1.5 sm:px-3 transition-colors hover:bg-accent hover:text-accent-foreground',
+							'flex-auto rounded-md px-1 py-1.5 text-center md:flex-none md:px-3 transition-colors hover:bg-accent hover:text-accent-foreground',
 							active(n.href) ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground'
 						)}
 						>{n.label}{#if n.href === '/drafts' && waiting}<span
