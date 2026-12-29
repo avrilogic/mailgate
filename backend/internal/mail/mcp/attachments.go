@@ -5,11 +5,14 @@ import (
 	"encoding/base64"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
+	"uuid"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"mailgate/internal/kernel"
+	"mailgate/internal/mail"
 	"mailgate/internal/platform/mcpx"
 )
 
@@ -22,8 +25,17 @@ func registerAttachments(s *mcp.Server, t tools) {
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, t.getAttachment)
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "add_attachment",
-		Description: "Attach a file to a draft: name, content type and the content in base64 (at most 15 MB, 20 MB per draft). Like any change, it takes a waiting draft back to draft. Returns the draft with its new version.",
+		Name: "create_upload",
+		Description: "Start here to attach any file that exists on disk (PDF, image, ZIP, up to 15 MB). Returns a one-time curl command: run it in your shell with the real path, then call add_attachment with upload_id. " +
+			"Pass size and sha256 so the server verifies the bytes. Never paste file contents as base64. If the shell cannot reach the host, give the user browser_url to pick the file themselves, " +
+			"and tell them to allow the host under Settings > Capabilities on claude.ai.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &no},
+	}, t.createUpload)
+	mcp.AddTool(s, &mcp.Tool{
+		Name: "add_attachment",
+		Description: "Attach a file to a draft (at most 15 MB, 20 MB per draft): a file you sent with create_upload by its upload_id, or a tiny one as data. Give exactly one of the two. " +
+			"Like any change, it takes a waiting draft back to draft. Returns the draft with its new version; each attachment has its sha256, so there is no need to fetch it back for a check. " +
+			"If the draft changed meanwhile, read it again and use the same upload_id.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &no},
 	}, t.addAttachment)
 	mcp.AddTool(s, &mcp.Tool{
@@ -72,12 +84,46 @@ func (t tools) getAttachment(ctx context.Context, _ *mcp.CallToolRequest, in get
 	return &mcp.CallToolResult{Content: []mcp.Content{head, body}}, nil, nil
 }
 
+type createUploadIn struct {
+	Name        string `json:"name" jsonschema:"file name for the mail, e.g. invoice.pdf; no path"`
+	Size        int64  `json:"size,omitempty" jsonschema:"bytes of the file; the server then takes no other file"`
+	SHA256      string `json:"sha256,omitempty" jsonschema:"SHA-256 of the file in hex; the server then takes no other file"`
+	ContentType string `json:"content_type,omitempty" jsonschema:"e.g. application/pdf; guessed from the name if empty"`
+}
+
+type createUploadOut struct {
+	UploadID   string `json:"upload_id" jsonschema:"for add_attachment, once the file is there"`
+	ExpiresAt  string `json:"expires_at" jsonschema:"until then the file can be sent; once there, it waits 24 hours for add_attachment"`
+	MaxBytes   int64  `json:"max_bytes"`
+	Curl       string `json:"curl" jsonschema:"run this with FILE_PATH replaced by the real path"`
+	BrowserURL string `json:"browser_url" jsonschema:"a page where the user picks the file; only for the user themself"`
+}
+
+func (t tools) createUpload(ctx context.Context, _ *mcp.CallToolRequest, in createUploadIn) (*mcp.CallToolResult, createUploadOut, error) {
+	actor, err := mcpx.Actor(ctx)
+	if err != nil {
+		return nil, createUploadOut{}, err
+	}
+	u, token, err := t.svc.CreateUpload(ctx, actor, in.Name, in.ContentType, in.Size, in.SHA256)
+	if err != nil {
+		return nil, createUploadOut{}, mcpx.Error("create_upload", err)
+	}
+	return nil, createUploadOut{
+		UploadID: u.ID.String(), ExpiresAt: u.ExpiresAt.Format(time.RFC3339), MaxBytes: mail.MaxAttachment,
+		// The name stays out of the command: it is not made for a shell.
+		// --fail-with-body shows why a file was refused; -f would hide it.
+		Curl:       fmt.Sprintf("curl -sS --fail-with-body -T 'FILE_PATH' -H 'X-Upload-Token: %s' %s", token, t.uploadURL),
+		BrowserURL: t.uploadURL + "#" + token,
+	}, nil
+}
+
 type addAttachmentIn struct {
 	DraftID     string `json:"draft_id"`
 	Version     int64  `json:"version"`
-	Name        string `json:"name" jsonschema:"file name, e.g. invoice.pdf"`
-	ContentType string `json:"content_type,omitempty" jsonschema:"e.g. application/pdf; guessed from the name if empty"`
-	Data        string `json:"data" jsonschema:"the file's content in base64"`
+	UploadID    string `json:"upload_id,omitempty" jsonschema:"from create_upload, after the file was sent; name and type come from there"`
+	Name        string `json:"name,omitempty" jsonschema:"file name, e.g. invoice.pdf; required with data, with upload_id it replaces the upload's name"`
+	ContentType string `json:"content_type,omitempty" jsonschema:"only with data, e.g. application/pdf; guessed from the name if empty"`
+	Data        string `json:"data,omitempty" jsonschema:"the file's content in base64. Only for clients without a shell and files under 2 KB. Otherwise use create_upload."`
 }
 
 func (t tools) addAttachment(ctx context.Context, _ *mcp.CallToolRequest, in addAttachmentIn) (*mcp.CallToolResult, draftOut, error) {
@@ -88,6 +134,20 @@ func (t tools) addAttachment(ctx context.Context, _ *mcp.CallToolRequest, in add
 	id, err := draftID(in.DraftID)
 	if err != nil {
 		return nil, draftOut{}, err
+	}
+	if (in.UploadID == "") == (in.Data == "") {
+		return nil, draftOut{}, kernel.Fail(kernel.Invalid, "give either upload_id (from create_upload) or data; exactly one of the two")
+	}
+	if in.UploadID != "" {
+		upload, err := uuid.Parse(strings.TrimSpace(in.UploadID))
+		if err != nil {
+			return nil, draftOut{}, kernel.Fail(kernel.NotFound, "there is no upload %q; create_upload makes one", in.UploadID)
+		}
+		d, err := t.svc.AttachUpload(ctx, actor, id, in.Version, upload, in.Name)
+		if err != nil {
+			return nil, draftOut{}, mcpx.Error("add_attachment", err)
+		}
+		return nil, toDraft(d), nil
 	}
 	data, err := base64.StdEncoding.DecodeString(strings.TrimSpace(in.Data))
 	if err != nil {

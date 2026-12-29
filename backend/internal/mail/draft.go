@@ -391,9 +391,14 @@ func (x *Draft) Compose(m *Mailbox, date time.Time, files map[uuid.UUID][]byte) 
 		if !ok {
 			return nil, fmt.Errorf("attachment %s of draft %s has no data", a.ID, d.ID)
 		}
-		name := mime.QEncoding.Encode("utf-8", a.Name)
+		// The type may bring parameters of its own ("text/plain; charset=utf-8").
+		typ, params, err := mime.ParseMediaType(a.Type)
+		if err != nil {
+			typ, params = "application/octet-stream", map[string]string{}
+		}
+		params["name"] = mime.QEncoding.Encode("utf-8", a.Name)
 		ap, _ := mw.CreatePart(textproto.MIMEHeader{
-			"Content-Type":              {mime.FormatMediaType(a.Type, map[string]string{"name": name})},
+			"Content-Type":              {mime.FormatMediaType(typ, params)},
 			"Content-Disposition":       {mime.FormatMediaType("attachment", map[string]string{"filename": a.Name})},
 			"Content-Transfer-Encoding": {"base64"},
 		})

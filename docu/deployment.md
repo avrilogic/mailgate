@@ -37,7 +37,8 @@ the configuration as `/etc/edgegate-config/mailgate.env`:
 | `mailgate.database_url` | `MAILGATE_DATABASE_URL` | password: `claude-secrets/mailgate-db-password` |
 | `mailgate.secret_key` | `MAILGATE_SECRET_KEY` | `claude-secrets/mailgate-secret-key` |
 | `mailgate.vapid_keys` | `MAILGATE_VAPID_KEYS` | `claude-secrets/mailgate-vapid-keys` |
-| `mailgate.postgate_key` | `MAILGATE_POSTGATE_KEY` | not set yet |
+| `mailgate.postgate_url` | `MAILGATE_POSTGATE_URL` | – |
+| `mailgate.postgate_key` | `MAILGATE_POSTGATE_KEY` | `claude-secrets/mailgate-postgate-key` |
 
 Change a secret: `ConfigService/SetConfigValues` (through a secret slot),
 `ReleaseConfig`, then `DeploymentService/Deploy` with the running image.
@@ -54,7 +55,6 @@ ssh -t jean@public.mgmt 'docker exec (docker ps -q -f name=^mailgate-v) /mailgat
 
 - A backup job for the volume `mailgate-db_postgres-data` (like katalab).
 - `MAILGATE_PAGES_DIR` with Jean's imprint and privacy policy.
-- The postgate key.
 
 Google sign-in: OAuth client in the Google Cloud project `mailgate`
 (mailgate-517813, published), redirect URI

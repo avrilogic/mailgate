@@ -54,7 +54,7 @@ func TestAttachmentsThroughAgent(t *testing.T) {
 	}
 	sent := w.mail.Sent()
 	data := string(sent[len(sent)-1].Data)
-	for _, want := range []string{"invoice.pdf", "JVBERi0xLjcgaW52b2ljZQ==", "note.txt", "aGVsbG8="} {
+	for _, want := range []string{"invoice.pdf", "JVBERi0xLjcgaW52b2ljZQ==", "note.txt", "aGVsbG8=", "Content-Type: text/plain; charset=utf-8; name=note.txt"} {
 		if !strings.Contains(data, want) {
 			t.Errorf("sent message lacks %q", want)
 		}

@@ -36,6 +36,14 @@ func TestSubmit(t *testing.T) {
 	if auth != "Bearer pgk_test" || got["kind"] != "KIND_IDEA" || got["source"] != "SOURCE_PERSON" || got["reporter"].(map[string]any)["ref"] != who.String() {
 		t.Errorf("request: %s %v", auth, got)
 	}
+	if _, err := c.Submit(context.Background(), report.Report{Kind: report.Note, Title: "Docs", Text: "x", Tool: "get_draft"},
+		report.Meta{RequestID: "r3", Reporter: who, Agent: true}); err != nil {
+		t.Fatal(err)
+	}
+	about, _ := json.Marshal(got["context"])
+	if got["kind"] != "KIND_NOTE" || got["source"] != "SOURCE_AGENT" || got["client"] != "mailgate/mcp" || string(about) != `[{"name":"tool","value":"get_draft"}]` {
+		t.Errorf("agent's request: %v", got)
+	}
 	if _, err := c.Submit(context.Background(), report.Report{Kind: report.Bug, Title: "limit", Text: "x"}, report.Meta{RequestID: "r2"}); !kernel.Is(err, kernel.Exhausted) {
 		t.Errorf("limit: %v", err)
 	}

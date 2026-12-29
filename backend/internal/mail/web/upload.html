@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="color-scheme" content="light dark" />
+		<title>Send a file · mailgate</title>
+		<link rel="icon" href="/favicon.svg" />
+		<!-- The colours of the theme Postal (webui/src/themes.css). -->
+		<style nonce="{{nonce}}">
+			:root {
+				--stamp: oklch(0.539 0.162 40);
+				--ink: oklch(0.347 0.073 257);
+				--background: oklch(0.962 0.006 85);
+				--foreground: oklch(0.24 0.027 253);
+				--card: oklch(1 0 0);
+				--primary: oklch(0.347 0.073 257);
+				--primary-foreground: oklch(0.985 0.004 85);
+				--muted: oklch(0.932 0.012 85);
+				--muted-foreground: oklch(0.445 0.027 255);
+				--destructive: oklch(0.493 0.143 37);
+				--success: oklch(0.469 0.103 154);
+				--border: oklch(0.819 0.017 83);
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--stamp: oklch(0.72 0.14 45);
+					--ink: oklch(0.7 0.08 255);
+					--background: oklch(0.2 0.02 255);
+					--foreground: oklch(0.94 0.01 85);
+					--card: oklch(0.245 0.022 255);
+					--primary: oklch(0.82 0.06 255);
+					--primary-foreground: oklch(0.22 0.03 255);
+					--muted: oklch(0.29 0.02 255);
+					--muted-foreground: oklch(0.76 0.02 255);
+					--destructive: oklch(0.75 0.14 38);
+					--success: oklch(0.8 0.12 155);
+					--border: oklch(1 0.01 85 / 20%);
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				min-height: 100dvh;
+				background: var(--background);
+				color: var(--foreground);
+				font:
+					16px/1.5 'IBM Plex Sans',
+					ui-sans-serif,
+					system-ui,
+					sans-serif;
+			}
+			.airmail {
+				height: 5px;
+				background: repeating-linear-gradient(135deg, var(--stamp) 0 18px, transparent 18px 30px, var(--ink) 30px 48px, transparent 48px 60px);
+			}
+			main {
+				max-width: 26rem;
+				margin: 0 auto;
+				padding: 12vh 1rem 2rem;
+			}
+			section {
+				padding: 1.5rem;
+				background: var(--card);
+				border: 1px solid var(--border);
+				border-radius: 0.3rem;
+			}
+			h1 {
+				margin: 0 0 0.25rem;
+				font-size: 1.25rem;
+				line-height: 1.3;
+			}
+			p {
+				margin: 0;
+				color: var(--muted-foreground);
+				overflow-wrap: anywhere;
+			}
+			label {
+				display: block;
+				margin-top: 1.25rem;
+				padding: 0.75rem 1rem;
+				border-radius: 0.3rem;
+				background: var(--primary);
+				color: var(--primary-foreground);
+				font-weight: 500;
+				text-align: center;
+				cursor: pointer;
+			}
+			input {
+				position: absolute;
+				opacity: 0;
+				pointer-events: none;
+			}
+			input:focus-visible + label {
+				outline: 2px solid var(--stamp);
+				outline-offset: 2px;
+			}
+			progress {
+				display: block;
+				width: 100%;
+				height: 0.5rem;
+				margin-top: 1.25rem;
+				accent-color: var(--stamp);
+			}
+			#status {
+				margin-top: 1rem;
+			}
+			#status:empty {
+				display: none;
+			}
+			#status.bad {
+				color: var(--destructive);
+			}
+			#status.good {
+				color: var(--success);
+				font-weight: 500;
+			}
+			[hidden] {
+				display: none !important;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="airmail" aria-hidden="true"></div>
+		<main>
+			<section>
+				<h1>Send a file to the chat</h1>
+				<p>Claude puts it on the draft you are working on. Nothing is sent by e-mail from here.</p>
+				<form id="form" hidden>
+					<input id="file" type="file" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
+					<label for="file">Choose a file</label>
+				</form>
+				<progress id="progress" max="1" value="0" aria-label="Sending" hidden></progress>
+				<p id="status" role="status"></p>
+				<noscript><p>This page needs JavaScript.</p></noscript>
+			</section>
+		</main>
+		<script nonce="{{nonce}}">
+			const max = Number('{{max}}');
+			const $ = (id) => document.getElementById(id);
+			// The token stands behind the #, so no server sees it in an address.
+			// Out of the address bar it goes at once.
+			const token = location.hash.slice(1);
+			history.replaceState(null, '', location.pathname);
+
+			function say(text, look = '') {
+				$('status').textContent = text;
+				$('status').className = look;
+			}
+			function failed(text) {
+				$('progress').hidden = true;
+				$('form').hidden = false;
+				$('file').value = '';
+				say(text, 'bad');
+			}
+
+			if (token) $('form').hidden = false;
+			else say('This link is incomplete. Open it from the chat again.', 'bad');
+
+			$('file').addEventListener('change', () => {
+				const file = $('file').files[0];
+				if (!file) return;
+				if (file.size > max) return failed(`${file.name} is larger than ${max >> 20} MB, the most mailgate takes.`);
+				if (!file.size) return failed(`${file.name} is empty.`);
+				// XMLHttpRequest, because fetch does not tell how far it is.
+				const send = new XMLHttpRequest();
+				send.open('PUT', location.pathname);
+				send.setRequestHeader('X-Upload-Token', token);
+				send.setRequestHeader('X-Upload-Name', encodeURIComponent(file.name.toWellFormed().replace(/[\p{Cc}\p{Bidi_Control}\/\\]/gu, '')));
+				if (file.type) send.setRequestHeader('Content-Type', file.type);
+				send.upload.onprogress = (e) => ($('progress').value = e.loaded / e.total);
+				send.onerror = () => failed('The connection broke. Try again.');
+				send.onload = () => {
+					if (send.status === 201) {
+						$('progress').hidden = true;
+						return say('Uploaded. You can go on in the chat.', 'good');
+					}
+					// What the server says to these is meant for the agent.
+					if (send.status === 404) return failed('This link has expired. Ask in the chat for a new one.');
+					if (send.status === 409) return failed('This link was used already. Ask in the chat for a new one.');
+					let text = 'That did not work. Try again.';
+					try {
+						text = JSON.parse(send.responseText).error || text;
+					} catch {
+						// A proxy answered, not mailgate.
+					}
+					failed(text);
+				};
+				$('form').hidden = true;
+				$('progress').value = 0;
+				$('progress').hidden = false;
+				say(`Sending ${file.name} …`);
+				send.send(file);
+			});
+		</script>
+	</body>
+</html>

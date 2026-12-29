@@ -13,6 +13,22 @@ import (
 	"uuid"
 )
 
+const countUploads = `-- name: CountUploads :one
+SELECT count(*) FROM uploads WHERE account_id = $1 AND state <> 'used' AND expires_at > $2
+`
+
+type CountUploadsParams struct {
+	AccountID uuid.UUID
+	Now       time.Time
+}
+
+func (q *Queries) CountUploads(ctx context.Context, arg CountUploadsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countUploads, arg.AccountID, arg.Now)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteDraft = `-- name: DeleteDraft :execrows
 DELETE FROM drafts WHERE id = $1 AND account_id = $2 AND version = $3
 `
@@ -45,6 +61,24 @@ func (q *Queries) DeleteDraftFile(ctx context.Context, arg DeleteDraftFileParams
 	return err
 }
 
+const deleteExpiredUploads = `-- name: DeleteExpiredUploads :execrows
+DELETE FROM uploads WHERE expires_at <= $1 AND (state <> 'receiving' OR receiving_since <= $2)
+`
+
+type DeleteExpiredUploadsParams struct {
+	Now     time.Time
+	Stalled *time.Time
+}
+
+// A transfer that still runs is left to finish.
+func (q *Queries) DeleteExpiredUploads(ctx context.Context, arg DeleteExpiredUploadsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredUploads, arg.Now, arg.Stalled)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteMailbox = `-- name: DeleteMailbox :execrows
 DELETE FROM mailboxes WHERE id = $1 AND account_id = $2 AND version = $3
 `
@@ -61,6 +95,21 @@ func (q *Queries) DeleteMailbox(ctx context.Context, arg DeleteMailboxParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteUploadChunks = `-- name: DeleteUploadChunks :exec
+DELETE FROM upload_chunks WHERE upload_id = $1 AND attempt <> $2
+`
+
+type DeleteUploadChunksParams struct {
+	UploadID uuid.UUID
+	Keep     int32
+}
+
+// Everything but the pieces of the attempt to keep; 0 keeps none.
+func (q *Queries) DeleteUploadChunks(ctx context.Context, arg DeleteUploadChunksParams) error {
+	_, err := q.db.Exec(ctx, deleteUploadChunks, arg.UploadID, arg.Keep)
+	return err
 }
 
 const draftFiles = `-- name: DraftFiles :many
@@ -181,6 +230,39 @@ func (q *Queries) GetMailbox(ctx context.Context, arg GetMailboxParams) (Mailbox
 	return i, err
 }
 
+const getUpload = `-- name: GetUpload :one
+SELECT id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256, size, sha256, state, attempt, receiving_since, created_at, expires_at FROM uploads WHERE id = $1 AND account_id = $2
+`
+
+type GetUploadParams struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+}
+
+func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (Upload, error) {
+	row := q.db.QueryRow(ctx, getUpload, arg.ID, arg.AccountID)
+	var i Upload
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.ConnectionID,
+		&i.Version,
+		&i.TokenHash,
+		&i.Name,
+		&i.ContentType,
+		&i.WantSize,
+		&i.WantSha256,
+		&i.Size,
+		&i.Sha256,
+		&i.State,
+		&i.Attempt,
+		&i.ReceivingSince,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+	)
+	return i, err
+}
+
 const insertDraft = `-- name: InsertDraft :exec
 INSERT INTO drafts (id, mailbox_id, account_id, version, state, to_addresses, cc_addresses, bcc_addresses,
     subject, text, in_reply_to, refs, message_id, connection_id, decided_at, decision_note,
@@ -272,6 +354,35 @@ func (q *Queries) InsertDraftFile(ctx context.Context, arg InsertDraftFileParams
 	return err
 }
 
+const insertDraftFileFromUpload = `-- name: InsertDraftFileFromUpload :execrows
+INSERT INTO draft_files (id, draft_id, account_id, data)
+SELECT $1, $2, $3, string_agg(c.data, ''::bytea ORDER BY c.n)
+FROM upload_chunks c WHERE c.upload_id = $4 AND c.attempt = $5
+HAVING count(*) > 0
+`
+
+type InsertDraftFileFromUploadParams struct {
+	ID        uuid.UUID
+	DraftID   uuid.UUID
+	AccountID uuid.UUID
+	UploadID  uuid.UUID
+	Attempt   int32
+}
+
+func (q *Queries) InsertDraftFileFromUpload(ctx context.Context, arg InsertDraftFileFromUploadParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertDraftFileFromUpload,
+		arg.ID,
+		arg.DraftID,
+		arg.AccountID,
+		arg.UploadID,
+		arg.Attempt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertMailbox = `-- name: InsertMailbox :exec
 INSERT INTO mailboxes (id, account_id, version, name, address, username,
     imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security,
@@ -333,6 +444,80 @@ func (q *Queries) InsertMailbox(ctx context.Context, arg InsertMailboxParams) er
 		arg.DailyLimit,
 	)
 	return err
+}
+
+const insertUpload = `-- name: InsertUpload :exec
+INSERT INTO uploads (id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256,
+    size, sha256, state, attempt, receiving_since, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+`
+
+type InsertUploadParams struct {
+	ID             uuid.UUID
+	AccountID      uuid.UUID
+	ConnectionID   *uuid.UUID
+	Version        int64
+	TokenHash      []byte
+	Name           string
+	ContentType    string
+	WantSize       int64
+	WantSha256     string
+	Size           int64
+	Sha256         string
+	State          mail.UploadState
+	Attempt        int32
+	ReceivingSince *time.Time
+	CreatedAt      time.Time
+	ExpiresAt      time.Time
+}
+
+func (q *Queries) InsertUpload(ctx context.Context, arg InsertUploadParams) error {
+	_, err := q.db.Exec(ctx, insertUpload,
+		arg.ID,
+		arg.AccountID,
+		arg.ConnectionID,
+		arg.Version,
+		arg.TokenHash,
+		arg.Name,
+		arg.ContentType,
+		arg.WantSize,
+		arg.WantSha256,
+		arg.Size,
+		arg.Sha256,
+		arg.State,
+		arg.Attempt,
+		arg.ReceivingSince,
+		arg.CreatedAt,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
+const insertUploadChunk = `-- name: InsertUploadChunk :execrows
+INSERT INTO upload_chunks (upload_id, attempt, n, data)
+SELECT u.id, u.attempt, $1, $2 FROM uploads u
+WHERE u.id = $3 AND u.attempt = $4 AND u.state = 'receiving'
+`
+
+type InsertUploadChunkParams struct {
+	N        int32
+	Data     []byte
+	UploadID uuid.UUID
+	Attempt  int32
+}
+
+// Nothing is written once another transfer took over.
+func (q *Queries) InsertUploadChunk(ctx context.Context, arg InsertUploadChunkParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertUploadChunk,
+		arg.N,
+		arg.Data,
+		arg.UploadID,
+		arg.Attempt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const listDrafts = `-- name: ListDrafts :many
@@ -454,6 +639,16 @@ func (q *Queries) ListMailboxes(ctx context.Context, accountID uuid.UUID) ([]Mai
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockAccount = `-- name: LockAccount :exec
+SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE
+`
+
+// One at a time counts an account's uploads and adds one.
+func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockAccount, id)
+	return err
 }
 
 const saveDraft = `-- name: SaveDraft :one
@@ -639,6 +834,64 @@ func (q *Queries) SaveMailbox(ctx context.Context, arg SaveMailboxParams) (Mailb
 	return i, err
 }
 
+const saveUpload = `-- name: SaveUpload :one
+UPDATE uploads SET version = version + 1, name = $1, content_type = $2, size = $3, sha256 = $4,
+    state = $5, attempt = $6, receiving_since = $7, expires_at = $8
+WHERE id = $9 AND account_id = $10 AND version = $11
+RETURNING id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256, size, sha256, state, attempt, receiving_since, created_at, expires_at
+`
+
+type SaveUploadParams struct {
+	Name           string
+	ContentType    string
+	Size           int64
+	Sha256         string
+	State          mail.UploadState
+	Attempt        int32
+	ReceivingSince *time.Time
+	ExpiresAt      time.Time
+	ID             uuid.UUID
+	AccountID      uuid.UUID
+	Version        int64
+}
+
+// Nothing comes back if somebody changed the upload since it was read.
+func (q *Queries) SaveUpload(ctx context.Context, arg SaveUploadParams) (Upload, error) {
+	row := q.db.QueryRow(ctx, saveUpload,
+		arg.Name,
+		arg.ContentType,
+		arg.Size,
+		arg.Sha256,
+		arg.State,
+		arg.Attempt,
+		arg.ReceivingSince,
+		arg.ExpiresAt,
+		arg.ID,
+		arg.AccountID,
+		arg.Version,
+	)
+	var i Upload
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.ConnectionID,
+		&i.Version,
+		&i.TokenHash,
+		&i.Name,
+		&i.ContentType,
+		&i.WantSize,
+		&i.WantSha256,
+		&i.Size,
+		&i.Sha256,
+		&i.State,
+		&i.Attempt,
+		&i.ReceivingSince,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+	)
+	return i, err
+}
+
 const sentWithoutApproval = `-- name: SentWithoutApproval :one
 SELECT count(*) FROM drafts
 WHERE account_id = $1 AND mailbox_id = $2 AND state = 'sent' AND sent_at >= $3
@@ -656,4 +909,34 @@ func (q *Queries) SentWithoutApproval(ctx context.Context, arg SentWithoutApprov
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const uploadByToken = `-- name: UploadByToken :one
+SELECT u.id, u.account_id, u.connection_id, u.version, u.token_hash, u.name, u.content_type, u.want_size, u.want_sha256, u.size, u.sha256, u.state, u.attempt, u.receiving_since, u.created_at, u.expires_at FROM uploads u JOIN accounts a ON a.id = u.account_id AND a.disabled_at IS NULL
+WHERE u.token_hash = $1
+`
+
+// The token of a disabled account opens nothing.
+func (q *Queries) UploadByToken(ctx context.Context, tokenHash []byte) (Upload, error) {
+	row := q.db.QueryRow(ctx, uploadByToken, tokenHash)
+	var i Upload
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.ConnectionID,
+		&i.Version,
+		&i.TokenHash,
+		&i.Name,
+		&i.ContentType,
+		&i.WantSize,
+		&i.WantSha256,
+		&i.Size,
+		&i.Sha256,
+		&i.State,
+		&i.Attempt,
+		&i.ReceivingSince,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+	)
+	return i, err
 }

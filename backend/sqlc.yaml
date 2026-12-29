@@ -50,6 +50,8 @@ sql:
             go_type: mailgate/internal/mail.SentCopy
           - column: drafts.state
             go_type: mailgate/internal/mail.DraftState
+          - column: uploads.state
+            go_type: mailgate/internal/mail.UploadState
           - column: audit_entries.outcome
             go_type: mailgate/internal/audit.Outcome
   - <<: *module

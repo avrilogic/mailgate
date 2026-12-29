@@ -20,12 +20,14 @@ Mail content in results is wrapped as
 | `update_draft` | draft_id, version, fields | draft | `drafts`+ |
 | `delete_draft` | draft_id | – | `drafts`+ |
 | `get_attachment` | mailbox_id, folder, uid, attachment_id | image, text or embedded resource (≤ 15 MB) | any |
-| `add_attachment` | draft_id, version, name, content_type, data (base64) | draft | `drafts`+ |
+| `create_upload` | name, size, sha256, content_type | upload_id, expires_at, max_bytes, curl, browser_url ([003](../../003-file-upload/spec.md)) | any |
+| `add_attachment` | draft_id, version, and either upload_id or name, content_type, data (base64, tiny files) | draft; attachments with sha256 | `drafts`+ |
 | `forward_attachment` | draft_id, version, mailbox_id, folder, uid, attachment_id | draft | `drafts`+ |
 | `remove_attachment` | draft_id, version, attachment_id | draft | `drafts`+ |
 | `move_message` | mailbox_id, folder, uid, to_folder | done | not `read` |
 | `mark_message` | mailbox_id, folder, uid, set, clear (seen, flagged, answered) | done | not `read` |
 | `delete_message` | mailbox_id, folder, uid | moved to Trash, never deleted for good | not `read` |
+| `report_issue` | kind (bug, idea, note), title, text, tool, request_id | number, message ([004](../../004-agent-reports/spec.md)); only with a postgate | any |
 | `send_draft` | draft_id, version | draft in `waiting`, `sent` or `failed`, with a sentence what happens next | `approve`/`allowlist` |
 
 Errors are tool results with `isError: true` and a sentence that says what is

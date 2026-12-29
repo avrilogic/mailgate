@@ -22,6 +22,8 @@ const (
 type Service struct {
 	Store     Store
 	Drafts    Drafts
+	Uploads   Uploads
+	Tokens    Tokens
 	Vault     Vault
 	IMAP      IMAP
 	SMTP      SMTP

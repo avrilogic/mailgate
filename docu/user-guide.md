@@ -59,6 +59,18 @@ The page shows the address to give your agent:
 The agent sends you to mailgate; you sign in and tick the mailboxes it may
 use. Here you change that later, or disconnect it: its access ends at once.
 
+## Let an agent attach files
+
+Ask for it ("send me the PDF"). An agent with a shell, like Claude, sends the
+file to mailgate itself, up to 15 MB.
+
+- **claude.ai** may only reach hosts you allow: **Settings → Capabilities**,
+  add the host of your mailgate to the allowed domains.
+- Otherwise the agent gives you a link. Open it, on the phone too, pick the
+  file, and go on in the chat. The link works once, for 30 minutes.
+
+Nothing is sent by that; the file lands on the draft.
+
 ## Approve or reject
 
 ![Outbox](images/outbox.png)
@@ -101,4 +113,5 @@ the menu bar switches at one click. Theme and brightness are under
 ## Report a problem
 
 In the user menu, if the operator set it up. **My reports** lists what you
-sent, with its state and the answers you got.
+sent, with its state and the answers you got. Agents can report a tool that
+fails, too; their reports are in the same list.

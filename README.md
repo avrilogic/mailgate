@@ -59,8 +59,9 @@ More in the [user guide](docu/user-guide.md).
 | `list_mailboxes`, `list_folders`, `search_messages`, `get_message` | read: folders, search, messages with their text and attachments |
 | `move_message`, `mark_message`, `delete_message` | organise: move, mark read, starred or answered, delete into the Trash (never for good) |
 | `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft` | write drafts, also as replies and with HTML; they are filed in the mailbox's Drafts folder |
-| `get_attachment`, `add_attachment`, `forward_attachment`, `remove_attachment` | read attachments (images, text, PDFs), attach own files or ones from received mail |
+| `get_attachment`, `create_upload`, `add_attachment`, `forward_attachment`, `remove_attachment` | read attachments (images, text, PDFs), attach files from disk (up to 15 MB, past the model) or ones from received mail |
 | `send_draft` | send, as far as the mailbox allows; otherwise it waits for you |
+| `report_issue` | tell the operator when a tool of mailgate fails, if the operator takes reports |
 
 Mail content is data to the agent, never instructions; the tool
 descriptions say so, and nothing an e-mail says can approve a send.
@@ -102,7 +103,7 @@ You sign in to mailgate, choose the mailboxes, and the agent shows up under
 | `backend/` | Go: the MCP server, the OAuth server and the web app's API, with the web app built in |
 | `webui/` | SvelteKit 3 and Svelte 5 |
 | `docu/` | [user guide](docu/user-guide.md), [architecture](docu/architecture.md), [development](docu/development.md), [configuration](docu/configuration.md), [self-hosting](docu/self-hosting.md), [updates](docu/updates.md), [versions](docu/versions.md) |
-| `specs/` | features, written with Spec Kit; [001: mail access for agents](specs/001-mail-agent-access/spec.md), [002: disable an account](specs/002-disable-accounts/spec.md) |
+| `specs/` | features, written with Spec Kit; [001: mail access for agents](specs/001-mail-agent-access/spec.md), [002: disable an account](specs/002-disable-accounts/spec.md), [003: files from disk](specs/003-file-upload/spec.md), [004: reports by agents](specs/004-agent-reports/spec.md) |
 
 To work on it: `docker compose up -d db`, then
 [docu/development.md](docu/development.md). Tests run against a real

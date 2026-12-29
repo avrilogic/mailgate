@@ -19,8 +19,8 @@ export default defineConfig({
 	server: {
 		proxy: {
 			'/mailgate.v1.': { target: backend, changeOrigin: false },
-			// OAuth and MCP for agents; /oauth/consent is a page of the app.
-			'^/(mcp|auth/google/|oauth/(register|authorize|token|revoke)|\\.well-known/oauth-)': { target: backend, changeOrigin: false }
+			// OAuth, MCP and files for agents; /oauth/consent is a page of the app.
+			'^/(mcp|upload$|auth/google/|oauth/(register|authorize|token|revoke)|\\.well-known/oauth-)': { target: backend, changeOrigin: false }
 		}
 	},
 	test: {

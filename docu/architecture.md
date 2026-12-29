@@ -10,33 +10,41 @@ flowchart LR
     B[Browser<br/>webui/] -- Connect, session cookie --> RPC
     A[Agent<br/>claude.ai, Claude Code] -- "MCP + bearer token" --> MCP
     A -- "OAuth: register, authorize, token" --> OW
+    A -- "PUT /upload + one-time token" --> UP
+    B -- "/upload#token" --> UP
     subgraph service[mailgate, one process]
         RPC[rpc adapters]
-        MCP[mail/mcp]
+        MCP[mail/mcp, report/mcp]
+        UP[mail/web]
         OW[oauth/web]
         subgraph core[Cores: no SQL, no HTTP, no protobuf]
-            MAIL[mail<br/>Mailbox, Draft]
+            MAIL[mail<br/>Mailbox, Draft, Upload]
             OAUTH[oauth<br/>Client, Connection, Code, Token]
             ACC[account<br/>Account]
             AUD[audit]
             PUSH[push]
+            REP[report]
         end
         PG[pg adapters]
         IMAP[mail/imap]
         SMTP[mail/smtp]
         AC[mail/autoconfig]
         WP[push/webpush]
+        PGC[report/postgate]
     end
     DB[(PostgreSQL)]
     MS[Mail servers]
     PS[Push services]
+    PGT[postgate]
 
-    RPC --> MAIL & OAUTH & ACC & AUD & PUSH
-    MCP --> MAIL
+    RPC --> MAIL & OAUTH & ACC & AUD & PUSH & REP
+    MCP --> MAIL & REP
+    UP --> MAIL
     OW --> OAUTH
     PG --> DB
     IMAP & SMTP --> MS
     WP --> PS
+    PGC --> PGT
 ```
 
 Arrows of use point inwards: adapters know their core, cores know nobody.
@@ -49,11 +57,12 @@ push that a draft waits).
 
 | Module | Core | Adapters |
 |---|---|---|
-| `mail` | `Mailbox` (settings, send level, allowlist), `Draft` (states, compose), service | `pg`, `imap`, `smtp`, `autoconfig`, `rpc` (MailboxService, DraftService), `mcp` (tools) |
+| `mail` | `Mailbox` (settings, send level, allowlist), `Draft` (states, compose), `Upload` (a file on its way to a draft), service | `pg`, `imap`, `smtp`, `autoconfig`, `rpc` (MailboxService, DraftService), `mcp` (tools), `web` (`/upload`) |
 | `oauth` | `Client`, `Request`, `Code`, `Token`, `Connection`, service | `pg`, `web` (HTTP endpoints, bearer check), `rpc` (ConnectionService) |
 | `account` | `Account` (active or disabled), sessions, invitations, Google identities | `pg`, `rpc`, `google` (sign-in redirect flow) |
 | `audit` | entries | `pg`, `rpc` |
 | `push` | subscriptions | `pg`, `rpc`, `webpush` |
+| `report` | reports of people and agents, answers | `pg`, `rpc`, `mcp` (`report_issue`), `postgate` |
 | `platform` | config, db, password, rpcx, seal (AES-GCM), netguard, mcpx, recheck, mailtest, testdb, webui | |
 
 Mailbox and draft are one module because a draft's rules need the mailbox's
@@ -142,6 +151,40 @@ stateDiagram-v2
   knows whether it left.
 - After sending, the same bytes go to the Sent folder (unless the server
   files them itself) and the copy leaves the Drafts folder.
+
+## Files from disk
+
+An agent does not write a file into a tool call; it sends it past the model.
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant M as mailgate
+    participant P as Person's browser
+    A->>M: create_upload (name, size, sha256)
+    M-->>A: upload_id, curl command, browser_url
+    alt the agent has a shell
+        A->>M: PUT /upload, token in X-Upload-Token
+    else
+        A->>P: browser_url (token after the #)
+        P->>M: PUT /upload, token in X-Upload-Token
+    end
+    M-->>M: count, hash, store in pieces of 1 MB
+    A->>M: add_attachment (draft, version, upload_id)
+    M-->>A: draft with the sha256 of each attachment
+```
+
+- The token is worth one file of at most 15 MB within 30 minutes; the
+  database holds only its hash. It stands in a header or after the `#`, never
+  in an address that a server or proxy logs.
+- `Upload` goes open → receiving → stored → used. Of several transfers or
+  drafts at the same moment, the version check lets one through. A failed
+  transfer opens the ticket again; one that died with its container is taken
+  over after 10 minutes.
+- Attaching joins the pieces inside PostgreSQL, in the transaction that saves
+  the draft. If the draft changed, both stay as they were.
+- The files lie in the database, not on the container's disk, which does not
+  outlive a deployment. What expired is deleted every five minutes.
 
 ## Mail servers
 

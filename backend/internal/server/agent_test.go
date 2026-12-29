@@ -38,7 +38,10 @@ type world struct {
 	mail *mailtest.Servers
 }
 
-func start(t *testing.T) *world {
+func start(t *testing.T) *world { return startWith(t, nil) }
+
+// startWith starts it with other settings.
+func startWith(t *testing.T, change func(*config.Config)) *world {
 	db := testdb.New(t)
 	mt := mailtest.Start(t)
 	key := filepath.Join(t.TempDir(), "key")
@@ -51,6 +54,9 @@ func start(t *testing.T) *world {
 	}
 	base := "http://" + ln.Addr().String()
 	cfg := config.Config{PublicURL: base, SecretKey: config.Secret{File: key}, MailPorts: mt.Ports(), MailAllowPrivate: true}
+	if change != nil {
+		change(&cfg)
+	}
 	h, err := server.Handler(cfg, db, fstest.MapFS{"index.html": {Data: []byte("the app")}}, server.Extra{MailTLS: mt.Client})
 	if err != nil {
 		t.Fatal(err)

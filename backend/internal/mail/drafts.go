@@ -376,7 +376,7 @@ func (s *Service) Attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 	if err != nil {
 		return nil, err
 	}
-	return s.attach(ctx, actor, id, version, f)
+	return s.attachData(ctx, actor, id, version, f)
 }
 
 // ForwardAttachment puts an attachment of a received message on a draft.
@@ -393,10 +393,18 @@ func (s *Service) ForwardAttachment(ctx context.Context, actor kernel.Actor, id 
 	if err != nil {
 		return nil, err
 	}
-	return s.attach(ctx, actor, id, version, f)
+	return s.attachData(ctx, actor, id, version, f)
 }
 
-func (s *Service) attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, f AttachmentFile) (*Draft, error) {
+func (s *Service) attachData(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, f AttachmentFile) (*Draft, error) {
+	return s.attach(ctx, actor, id, version, f.AttachmentInfo, func(d *Draft) (*Draft, error) {
+		return s.Drafts.SaveDraftFiles(ctx, actor, d, []AttachmentFile{f}, nil)
+	})
+}
+
+// attach adds the file to the draft, saves both with save and refreshes the
+// copy in Drafts.
+func (s *Service) attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, f AttachmentInfo, save func(*Draft) (*Draft, error)) (*Draft, error) {
 	d, err := s.loadDraft(ctx, actor, id, version)
 	if err != nil {
 		return nil, err
@@ -406,10 +414,10 @@ func (s *Service) attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 		return d, err
 	}
 	old := d.d.Copy
-	if err := d.Attach(m, f.AttachmentInfo, s.Now()); err != nil {
+	if err := d.Attach(m, f, s.Now()); err != nil {
 		return d, err
 	}
-	if d, err = s.Drafts.SaveDraftFiles(ctx, actor, d, []AttachmentFile{f}, nil); err != nil {
+	if d, err = save(d); err != nil {
 		return d, err
 	}
 	return s.copyToDrafts(ctx, actor, m, l, d, old)

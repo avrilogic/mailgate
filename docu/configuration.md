@@ -19,7 +19,7 @@ the start instead of being ignored.
 | `MAILGATE_GOOGLE_CLIENT_SECRET` / `_FILE` | empty | the OAuth client secret. Redirect URI in the Google console: `<public url>/auth/google/callback` |
 | `MAILGATE_VAPID_KEYS` / `_FILE` | empty | turns on push notifications: private and public key separated by white space or a comma, as `mailgate vapid-keys` prints them |
 | `MAILGATE_VAPID_SUBJECT` | the public URL | contact for the push services, `mailto:` or `https:` |
-| `MAILGATE_POSTGATE_URL` | empty | a postgate that takes reports (bugs, ideas, questions) from the web app's "Report a problem", with the next one |
+| `MAILGATE_POSTGATE_URL` | empty | a postgate that takes reports from the web app's "Report a problem" and from agents (tool `report_issue`), with the next one |
 | `MAILGATE_POSTGATE_KEY` / `_FILE` | empty | the tool's API key (`pgk_…`) of that postgate |
 | `MAILGATE_UPSTREAM_REPORTS` | `false` | `true`: "Report a problem" may also go to the author of mailgate (Jean's outpost). Nothing about the reporter goes along |
 | `MAILGATE_UPSTREAM_REPORTERS` | `admins` | who may send to the author: `guests`, `users` or `admins` (mailgate has no guests: `guests` = `users`) |
@@ -51,6 +51,7 @@ database.
 |---|---|---|
 | `/mailgate.v1.*` | web app | Connect API, session cookie |
 | `/mcp` | agents | MCP over Streamable HTTP, bearer token |
+| `/upload` | agents, browsers | takes one file for a draft (`PUT`, one-time token in `X-Upload-Token`); `GET` is the page to pick one |
 | `/.well-known/oauth-protected-resource[/mcp]`, `/.well-known/oauth-authorization-server` | agents | OAuth metadata |
 | `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/oauth/revoke` | agents | OAuth |
 | `/auth/google/start`, `/auth/google/callback` | browsers | Google sign-in |

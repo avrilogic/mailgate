@@ -1,10 +1,13 @@
 package mail
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"mime"
 	"path"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 	"uuid"
 
@@ -26,6 +29,8 @@ type AttachmentInfo struct {
 	Name string    `json:"name"`
 	Type string    `json:"type"`
 	Size int64     `json:"size"`
+	// SHA256 in hex; empty for files attached before mailgate kept it.
+	SHA256 string `json:"sha256,omitempty"`
 }
 
 // AttachmentFile is a file with its bytes.
@@ -34,11 +39,43 @@ type AttachmentFile struct {
 	Data []byte
 }
 
-// NewAttachment checks a file before it goes on a draft.
+// unsafeInName tells runes that break a header or disguise a name: control
+// characters, and those that turn the reading direction ("gnp.exe" that
+// reads "exe.png").
+func unsafeInName(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) }
+
+// FileName takes a plain file name as it is or refuses it.
+func FileName(name string) (string, error) {
+	switch {
+	case name == "" || name == "." || name == "..":
+		return "", kernel.Fail(kernel.Invalid, "the attachment needs a file name")
+	case !utf8.ValidString(name) || strings.ContainsAny(name, `/\`) || strings.ContainsFunc(name, unsafeInName):
+		return "", kernel.Fail(kernel.Invalid, "the file name must be a plain name such as invoice.pdf: no path, no control characters")
+	case utf8.RuneCountInString(name) > maxAttachmentName:
+		return "", kernel.Fail(kernel.Invalid, "the file name may have at most %d characters", maxAttachmentName)
+	}
+	return name, nil
+}
+
+// fileType returns a valid content type: the given one, or the one the name
+// suggests.
+func fileType(name, contentType string) string {
+	contentType = strings.ToLower(strings.TrimSpace(contentType))
+	if mt, _, err := mime.ParseMediaType(contentType); err == nil && strings.Contains(mt, "/") {
+		return contentType
+	}
+	if t := mime.TypeByExtension(path.Ext(name)); t != "" {
+		return t
+	}
+	return "application/octet-stream"
+}
+
+// NewAttachment checks a file before it goes on a draft. Names come from
+// received mail too, so what does not belong into one is taken out.
 func NewAttachment(id uuid.UUID, name, contentType string, data []byte) (AttachmentFile, error) {
 	name = strings.TrimSpace(path.Base(strings.ReplaceAll(name, "\\", "/")))
 	name = strings.Map(func(r rune) rune {
-		if r < 32 || r == 127 || r == '"' {
+		if unsafeInName(r) || r == '"' {
 			return -1
 		}
 		return r
@@ -55,14 +92,10 @@ func NewAttachment(id uuid.UUID, name, contentType string, data []byte) (Attachm
 	if len(data) > MaxAttachment {
 		return AttachmentFile{}, kernel.Fail(kernel.Invalid, "the attachment %q is larger than %d MB", name, MaxAttachment>>20)
 	}
-	contentType = strings.ToLower(strings.TrimSpace(contentType))
-	if mt, _, err := mime.ParseMediaType(contentType); err != nil || !strings.Contains(mt, "/") {
-		contentType = "application/octet-stream"
-		if t := mime.TypeByExtension(path.Ext(name)); t != "" {
-			contentType = t
-		}
-	}
-	return AttachmentFile{AttachmentInfo: AttachmentInfo{ID: id, Name: name, Type: contentType, Size: int64(len(data))}, Data: data}, nil
+	sum := sha256.Sum256(data)
+	return AttachmentFile{AttachmentInfo: AttachmentInfo{
+		ID: id, Name: name, Type: fileType(name, contentType), Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:]),
+	}, Data: data}, nil
 }
 
 func (x *Draft) mayChangeFiles() error {

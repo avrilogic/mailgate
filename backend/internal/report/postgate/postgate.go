@@ -32,19 +32,20 @@ func New(url, key string) *Client {
 	return &Client{URL: strings.TrimRight(url, "/"), key: key, HTTP: &http.Client{Timeout: 20 * time.Second}}
 }
 
-var kinds = map[report.Kind]string{report.Bug: "KIND_BUG", report.Idea: "KIND_IDEA", report.Question: "KIND_QUESTION"}
+var kinds = map[report.Kind]string{report.Bug: "KIND_BUG", report.Idea: "KIND_IDEA", report.Question: "KIND_QUESTION", report.Note: "KIND_NOTE"}
 
 type submit struct {
-	RequestID  string            `json:"requestId"`
-	Kind       string            `json:"kind"`
-	Source     string            `json:"source"`
-	Title      string            `json:"title"`
-	Text       string            `json:"text"`
-	Reporter   map[string]string `json:"reporter,omitempty"`
-	Client     string            `json:"client"`
-	AppVersion string            `json:"appVersion,omitempty"`
-	Page       string            `json:"page,omitempty"`
-	Browser    string            `json:"browser,omitempty"`
+	RequestID  string              `json:"requestId"`
+	Kind       string              `json:"kind"`
+	Source     string              `json:"source"`
+	Title      string              `json:"title"`
+	Text       string              `json:"text"`
+	Reporter   map[string]string   `json:"reporter,omitempty"`
+	Client     string              `json:"client"`
+	AppVersion string              `json:"appVersion,omitempty"`
+	Page       string              `json:"page,omitempty"`
+	Browser    string              `json:"browser,omitempty"`
+	Context    []map[string]string `json:"context,omitempty"`
 }
 
 // Submit sends one report.
@@ -53,9 +54,17 @@ func (c *Client) Submit(ctx context.Context, r report.Report, m report.Meta) (re
 	if r.Contact != "" {
 		reporter["name"] = r.Contact
 	}
+	source, client := "SOURCE_PERSON", "mailgate/web"
+	if m.Agent {
+		source, client = "SOURCE_AGENT", "mailgate/mcp"
+	}
+	var about []map[string]string
+	if r.Tool != "" {
+		about = append(about, map[string]string{"name": "tool", "value": r.Tool})
+	}
 	body, _ := json.Marshal(submit{
-		RequestID: m.RequestID, Kind: kinds[r.Kind], Source: "SOURCE_PERSON", Title: r.Title, Text: r.Text,
-		Reporter: reporter, Client: "mailgate/web", AppVersion: m.AppVersion, Page: r.Page, Browser: m.Browser,
+		RequestID: m.RequestID, Kind: kinds[r.Kind], Source: source, Title: r.Title, Text: r.Text,
+		Reporter: reporter, Client: client, AppVersion: m.AppVersion, Page: r.Page, Browser: m.Browser, Context: about,
 	})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL+"/postgate.v1.ReportService/SubmitReport", bytes.NewReader(body))
 	if err != nil {

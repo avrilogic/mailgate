@@ -70,3 +70,50 @@ DELETE FROM draft_files WHERE id = $1 AND account_id = $2;
 
 -- name: DraftFiles :many
 SELECT id, data FROM draft_files WHERE draft_id = $1 AND account_id = $2;
+
+-- name: LockAccount :exec
+-- One at a time counts an account's uploads and adds one.
+SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE;
+
+-- name: CountUploads :one
+SELECT count(*) FROM uploads WHERE account_id = $1 AND state <> 'used' AND expires_at > @now;
+
+-- name: InsertUpload :exec
+INSERT INTO uploads (id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256,
+    size, sha256, state, attempt, receiving_since, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);
+
+-- name: UploadByToken :one
+-- The token of a disabled account opens nothing.
+SELECT u.* FROM uploads u JOIN accounts a ON a.id = u.account_id AND a.disabled_at IS NULL
+WHERE u.token_hash = $1;
+
+-- name: GetUpload :one
+SELECT * FROM uploads WHERE id = $1 AND account_id = $2;
+
+-- name: SaveUpload :one
+-- Nothing comes back if somebody changed the upload since it was read.
+UPDATE uploads SET version = version + 1, name = @name, content_type = @content_type, size = @size, sha256 = @sha256,
+    state = @state, attempt = @attempt, receiving_since = @receiving_since, expires_at = @expires_at
+WHERE id = @id AND account_id = @account_id AND version = @version
+RETURNING *;
+
+-- name: InsertUploadChunk :execrows
+-- Nothing is written once another transfer took over.
+INSERT INTO upload_chunks (upload_id, attempt, n, data)
+SELECT u.id, u.attempt, @n, @data FROM uploads u
+WHERE u.id = @upload_id AND u.attempt = @attempt AND u.state = 'receiving';
+
+-- name: DeleteUploadChunks :exec
+-- Everything but the pieces of the attempt to keep; 0 keeps none.
+DELETE FROM upload_chunks WHERE upload_id = @upload_id AND attempt <> @keep;
+
+-- name: InsertDraftFileFromUpload :execrows
+INSERT INTO draft_files (id, draft_id, account_id, data)
+SELECT @id, @draft_id, @account_id, string_agg(c.data, ''::bytea ORDER BY c.n)
+FROM upload_chunks c WHERE c.upload_id = @upload_id AND c.attempt = @attempt
+HAVING count(*) > 0;
+
+-- name: DeleteExpiredUploads :execrows
+-- A transfer that still runs is left to finish.
+DELETE FROM uploads WHERE expires_at <= @now AND (state <> 'receiving' OR receiving_since <= @stalled);

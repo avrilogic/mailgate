@@ -66,3 +66,22 @@ type Mailbox struct {
 	UpdatedAt    time.Time
 	DailyLimit   int32
 }
+
+type Upload struct {
+	ID             uuid.UUID
+	AccountID      uuid.UUID
+	ConnectionID   *uuid.UUID
+	Version        int64
+	TokenHash      []byte
+	Name           string
+	ContentType    string
+	WantSize       int64
+	WantSha256     string
+	Size           int64
+	Sha256         string
+	State          mail.UploadState
+	Attempt        int32
+	ReceivingSince *time.Time
+	CreatedAt      time.Time
+	ExpiresAt      time.Time
+}

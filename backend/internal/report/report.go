@@ -23,6 +23,8 @@ const (
 	Bug      Kind = "bug"
 	Idea     Kind = "idea"
 	Question Kind = "question"
+	// Note is an agent's: anything else, e.g. an unclear description.
+	Note Kind = "note"
 )
 
 const (
@@ -33,13 +35,15 @@ const (
 	perHour    = 10
 )
 
-// Report is what a person writes.
+// Report is what a person or an agent writes.
 type Report struct {
 	Kind    Kind
 	Title   string
 	Text    string
 	Page    string
 	Contact string
+	// Tool is the MCP tool an agent's report is about.
+	Tool string
 }
 
 // Meta is what mailgate adds.
@@ -48,6 +52,8 @@ type Meta struct {
 	Reporter   uuid.UUID
 	AppVersion string
 	Browser    string
+	// Agent: an agent wrote it, not the person.
+	Agent bool
 }
 
 // Inbox is the operator's postgate.
@@ -126,6 +132,11 @@ type Store interface {
 	SaveCursor(ctx context.Context, cursor int64) error
 }
 
+// Audit records what happened. It never fails the action.
+type Audit interface {
+	Record(ctx context.Context, actor kernel.Actor, action string, mailbox uuid.UUID, object string, err error)
+}
+
 // Service checks and sends.
 type Service struct {
 	// Inbox is nil when no postgate of the operator is configured.
@@ -141,6 +152,8 @@ type Service struct {
 	Store Store
 	// Replied, if set, hears that a person's report got an answer.
 	Replied func(account uuid.UUID, title string)
+	// Audit, if set, records what agents report.
+	Audit Audit
 
 	mu   sync.Mutex
 	sent map[uuid.UUID][]time.Time
@@ -160,7 +173,7 @@ func (s *Service) Targets(actor kernel.Actor) []Target {
 
 func clean(r Report) (Report, error) {
 	switch r.Kind {
-	case Bug, Idea, Question:
+	case Bug, Idea, Question, Note:
 	default:
 		return r, kernel.Fail(kernel.Invalid, "choose bug, idea or question")
 	}

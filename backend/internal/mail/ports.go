@@ -38,6 +38,38 @@ type Drafts interface {
 	ListDrafts(ctx context.Context, actor kernel.Actor, f DraftFilter) ([]*Draft, error)
 }
 
+// Uploads keeps files on their way to a draft.
+type Uploads interface {
+	// InsertUpload adds an upload unless the account has max of them that
+	// are neither used nor expired; then it is kernel.Exhausted. Two at the
+	// same time cannot both take the last place.
+	InsertUpload(ctx context.Context, u *Upload, max int, now time.Time) error
+	// UploadByToken finds an upload of an active account by its token's
+	// hash. The token is the right to it, so there is no actor.
+	UploadByToken(ctx context.Context, tokenHash []byte) (*Upload, error)
+	GetUpload(ctx context.Context, actor kernel.Actor, id uuid.UUID) (*Upload, error)
+	// SaveUpload writes u if the stored version is still the one u was read
+	// with (otherwise kernel.Conflict) and moves u to the new version.
+	// Pieces that no longer belong to it go in the same transaction.
+	SaveUpload(ctx context.Context, u *Upload) error
+	// AddChunk keeps piece n of the running transfer; kernel.Conflict if
+	// another one took its place.
+	AddChunk(ctx context.Context, u *Upload, n int, data []byte) error
+	// SaveDraftUpload saves the draft with the upload's bytes as its file f
+	// and the used upload, in one transaction; version checks as SaveDraft
+	// and SaveUpload.
+	SaveDraftUpload(ctx context.Context, actor kernel.Actor, d *Draft, f AttachmentInfo, u *Upload) (*Draft, error)
+	// DeleteExpiredUploads deletes what expired by now, except transfers
+	// that started after stalled.
+	DeleteExpiredUploads(ctx context.Context, now, stalled time.Time) (int64, error)
+}
+
+// Tokens makes random tokens. Only a token's hash is kept.
+type Tokens interface {
+	NewToken() string
+	HashToken(token string) []byte
+}
+
 // DraftFilter selects a page of drafts.
 type DraftFilter struct {
 	// Mailbox is zero for all mailboxes.
