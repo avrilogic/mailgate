@@ -21,7 +21,7 @@ Mail content in results is wrapped as
 | `delete_draft` | draft_id | – | `drafts`+ |
 | `get_attachment` | mailbox_id, folder, uid, attachment_id | image, text or embedded resource (≤ 15 MB) | any |
 | `create_upload` | name, size, sha256, content_type | upload_id, expires_at, max_bytes, curl, browser_url ([003](../../003-file-upload/spec.md)) | any |
-| `add_attachment` | draft_id, version, and either upload_id or name, content_type, data (base64, tiny files) | draft; attachments with sha256 | `drafts`+ |
+| `add_attachment` | draft_id, version, and either upload_id or name, content_type, data (base64, tiny files) | draft; attachments with sha256, and `link` for a file that goes out as one ([005](../../005-share-links/spec.md)) | `drafts`+ |
 | `forward_attachment` | draft_id, version, mailbox_id, folder, uid, attachment_id | draft | `drafts`+ |
 | `remove_attachment` | draft_id, version, attachment_id | draft | `drafts`+ |
 | `move_message` | mailbox_id, folder, uid, to_folder | done | not `read` |

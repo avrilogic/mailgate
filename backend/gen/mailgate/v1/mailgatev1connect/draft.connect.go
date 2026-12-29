@@ -39,6 +39,8 @@ const (
 	// DraftServiceGetDraftAttachmentProcedure is the procedure name of the DraftService's
 	// GetDraftAttachment RPC.
 	DraftServiceGetDraftAttachmentProcedure = "/mailgate.v1.DraftService/GetDraftAttachment"
+	// DraftServiceStopSharingProcedure is the procedure name of the DraftService's StopSharing RPC.
+	DraftServiceStopSharingProcedure = "/mailgate.v1.DraftService/StopSharing"
 )
 
 var (
@@ -91,6 +93,13 @@ var (
 			Procedure:  DraftServiceGetDraftAttachmentProcedure,
 		}
 	})
+	draftServiceStopSharingSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_mailgate_v1_draft_proto.Services().ByName("DraftService").Methods().ByName("StopSharing"),
+			Procedure:  DraftServiceStopSharingProcedure,
+		}
+	})
 )
 
 // DraftServiceClient is a client for the mailgate.v1.DraftService service.
@@ -107,6 +116,9 @@ type DraftServiceClient interface {
 	// GetDraftAttachment returns one file of a draft, to look at before
 	// approving.
 	GetDraftAttachment(context.Context, *v1.GetDraftAttachmentRequest) (*v1.GetDraftAttachmentResponse, error)
+	// StopSharing ends the link to a file at once and deletes the file. The
+	// mail stays as it is.
+	StopSharing(context.Context, *v1.StopSharingRequest) (*v1.StopSharingResponse, error)
 }
 
 // NewDraftServiceClient constructs a client for the mailgate.v1.DraftService service. Multiple
@@ -129,6 +141,9 @@ type DraftServiceHandler interface {
 	// GetDraftAttachment returns one file of a draft, to look at before
 	// approving.
 	GetDraftAttachment(context.Context, *v1.GetDraftAttachmentRequest) (*v1.GetDraftAttachmentResponse, error)
+	// StopSharing ends the link to a file at once and deletes the file. The
+	// mail stays as it is.
+	StopSharing(context.Context, *v1.StopSharingRequest) (*v1.StopSharingResponse, error)
 }
 
 // RegisterDraftServiceHandler registers svc as the mailgate.v1.DraftService implementation on
@@ -143,6 +158,7 @@ func RegisterDraftServiceHandler(server *connect.Server, svc DraftServiceHandler
 		connect.Method{Spec: draftServiceRetryDraftSpec(), Handler: adapter.retryDraft},
 		connect.Method{Spec: draftServiceDeleteDraftSpec(), Handler: adapter.deleteDraft},
 		connect.Method{Spec: draftServiceGetDraftAttachmentSpec(), Handler: adapter.getDraftAttachment},
+		connect.Method{Spec: draftServiceStopSharingSpec(), Handler: adapter.stopSharing},
 	)
 }
 
@@ -175,6 +191,10 @@ func (UnimplementedDraftServiceHandler) DeleteDraft(context.Context, *v1.DeleteD
 
 func (UnimplementedDraftServiceHandler) GetDraftAttachment(context.Context, *v1.GetDraftAttachmentRequest) (*v1.GetDraftAttachmentResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.DraftService.GetDraftAttachment is not implemented")
+}
+
+func (UnimplementedDraftServiceHandler) StopSharing(context.Context, *v1.StopSharingRequest) (*v1.StopSharingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.DraftService.StopSharing is not implemented")
 }
 
 type draftServiceClient struct {
@@ -232,6 +252,14 @@ func (c *draftServiceClient) DeleteDraft(ctx context.Context, req *v1.DeleteDraf
 func (c *draftServiceClient) GetDraftAttachment(ctx context.Context, req *v1.GetDraftAttachmentRequest) (*v1.GetDraftAttachmentResponse, error) {
 	var res v1.GetDraftAttachmentResponse
 	if err := c.client.CallUnary(ctx, draftServiceGetDraftAttachmentSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *draftServiceClient) StopSharing(ctx context.Context, req *v1.StopSharingRequest) (*v1.StopSharingResponse, error) {
+	var res v1.StopSharingResponse
+	if err := c.client.CallUnary(ctx, draftServiceStopSharingSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -317,6 +345,18 @@ func (h draftServiceHandler) getDraftAttachment(ctx context.Context, _ connect.S
 		return err
 	}
 	res, err := h.svc.GetDraftAttachment(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h draftServiceHandler) stopSharing(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.StopSharingRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.StopSharing(ctx, &req)
 	if err != nil {
 		return err
 	}

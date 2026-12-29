@@ -29,9 +29,23 @@ If your proxy limits the size of requests (nginx: 1 MB unless you change it),
 allow the largest attachment: agents send files to `/upload`, 15 MB unless
 you change `MAILGATE_MAX_ATTACHMENT_MB` or the setting under Administration →
 Attachments (nginx: `client_max_body_size 24m;`, `/mcp` needs that much too).
+If you send larger files as a link (below), allow the largest of those on
+`/upload`: 2 GB unless you change it.
 
 Sign in, change the password, add a mailbox, and connect Claude with
 `https://mailgate.example.com/mcp`.
+
+## Larger files as a link (optional)
+
+Under **Administration → Attachments** an admin can switch on that files too
+large for a mail go out as a download link. The switch is off at first: with
+it, your server hands files to anybody who has the link.
+
+`compose.yml` has the volume `files` for them, named to mailgate by
+`MAILGATE_FILES_DIR`. If you mount a folder of the machine instead, it must
+belong to the user of the image: `chown 65532:65532 <folder>`. All files
+together take at most 20 GB unless you change it; make sure the disk has that
+much. They need no backup: each is deleted after some weeks anyway.
 
 ## Your own pages
 

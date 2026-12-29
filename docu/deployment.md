@@ -43,6 +43,19 @@ the configuration as `/etc/edgegate-config/mailgate.env`:
 Change a secret: `ConfigService/SetConfigValues` (through a secret slot),
 `ReleaseConfig`, then `DeploymentService/Deploy` with the running image.
 
+## Folder for shared files
+
+Files that go out as a link lie on `public` in `/opt/mailgate/files`, mounted
+at `/var/lib/mailgate/files` (`MAILGATE_FILES_DIR` in the deployment). The
+folder belongs to user 65532 and has to be there before a deployment that
+mounts it: Docker would make it for root, and mailgate would not start.
+
+```sh
+ssh jean@public.mgmt 'sudo install -d -o 65532 -g 65532 -m 700 /opt/mailgate/files'
+```
+
+It needs no backup; mailgate deletes each file after its time.
+
 ## First admin
 
 ```sh

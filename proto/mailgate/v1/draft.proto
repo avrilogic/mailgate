@@ -21,6 +21,9 @@ service DraftService {
   // GetDraftAttachment returns one file of a draft, to look at before
   // approving.
   rpc GetDraftAttachment(GetDraftAttachmentRequest) returns (GetDraftAttachmentResponse);
+  // StopSharing ends the link to a file at once and deletes the file. The
+  // mail stays as it is.
+  rpc StopSharing(StopSharingRequest) returns (StopSharingResponse);
 }
 
 message DraftAttachment {
@@ -28,6 +31,30 @@ message DraftAttachment {
   string name = 2;
   string type = 3;
   int64 size = 4;
+  // Set if the file is too large for a mail: the mail has this link.
+  FileLink link = 5;
+}
+
+message FileLink {
+  string url = 1;
+  // It works now.
+  bool available = 2;
+  // The last day it works, as YYYY-MM-DD.
+  string last_day = 3;
+  // Complete downloads since it was sent.
+  int32 downloads = 4;
+  google.protobuf.Timestamp first_downloaded_at = 5;
+  // When the owner stopped sharing it.
+  google.protobuf.Timestamp ended_at = 6;
+}
+
+message StopSharingRequest {
+  string draft_id = 1;
+  string attachment_id = 2;
+}
+
+message StopSharingResponse {
+  Draft draft = 1;
 }
 
 message GetDraftAttachmentRequest {

@@ -27,6 +27,8 @@ type AttachmentInfo struct {
 	Size int64     `json:"size"`
 	// SHA256 in hex; empty for files attached before mailgate kept it.
 	SHA256 string `json:"sha256,omitempty"`
+	// Link: too large for a mail; the mail has a link to it (SharedFile).
+	Link bool `json:"link,omitempty"`
 }
 
 // AttachmentFile is a file with its bytes.
@@ -115,11 +117,14 @@ func (x *Draft) Attach(m *Mailbox, f AttachmentInfo, l Limits, now time.Time) er
 	if len(x.d.Attachments) >= maxAttachmentCount {
 		return kernel.Fail(kernel.Invalid, "a draft may have at most %d attachments", maxAttachmentCount)
 	}
+	// Files behind links do not make the mail larger.
 	var total int64
-	for _, a := range x.d.Attachments {
-		total += a.Size
+	for _, a := range append(x.d.Attachments[:len(x.d.Attachments):len(x.d.Attachments)], f) {
+		if !a.Link {
+			total += a.Size
+		}
 	}
-	if total+f.Size > l.Draft() {
+	if !f.Link && total > l.Draft() {
 		return kernel.Fail(kernel.Invalid, "the attachments of a draft may have at most %d MB together", l.Draft()>>20)
 	}
 	x.d.Attachments = append(x.d.Attachments, f)

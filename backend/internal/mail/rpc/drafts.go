@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"time"
 	"uuid"
 
 	pb "mailgate/gen/mailgate/v1"
@@ -27,11 +28,21 @@ func text(id uuid.UUID) string {
 	return id.String()
 }
 
-func (h Drafts) toProto(x *mail.Draft) *pb.Draft {
+func link(f mail.FileState) *pb.FileLink {
+	return &pb.FileLink{
+		Url: f.URL, Available: f.Available, LastDay: f.LastDay().Format(time.DateOnly), Downloads: int32(f.Downloads),
+		FirstDownloadedAt: rpcx.Time(f.DownloadedAt), EndedAt: rpcx.Time(f.EndedAt),
+	}
+}
+
+func (h Drafts) toProto(x *mail.Draft, links map[uuid.UUID]mail.FileState) *pb.Draft {
 	d := x.Data()
 	files := make([]*pb.DraftAttachment, len(d.Attachments))
 	for i, a := range d.Attachments {
 		files[i] = &pb.DraftAttachment{Id: a.ID.String(), Name: a.Name, Type: a.Type, Size: a.Size}
+		if f, ok := links[a.ID]; ok {
+			files[i].Link = link(f)
+		}
 	}
 	return &pb.Draft{
 		Attachments: files,
@@ -42,6 +53,19 @@ func (h Drafts) toProto(x *mail.Draft) *pb.Draft {
 		DecidedAt: rpcx.Time(d.DecidedAt), SentAt: rpcx.Time(d.SentAt),
 		CreatedAt: rpcx.Time(d.CreatedAt), UpdatedAt: rpcx.Time(d.UpdatedAt),
 	}
+}
+
+// answer translates drafts with the state of their links.
+func (h Drafts) answer(ctx context.Context, list ...*mail.Draft) ([]*pb.Draft, error) {
+	links, err := h.Service.Links(ctx, rpcx.Actor(ctx), list...)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*pb.Draft, len(list))
+	for i, d := range list {
+		out[i] = h.toProto(d, links)
+	}
+	return out, nil
 }
 
 func (h Drafts) ListDrafts(ctx context.Context, r *pb.ListDraftsRequest) (*pb.ListDraftsResponse, error) {
@@ -64,11 +88,11 @@ func (h Drafts) ListDrafts(ctx context.Context, r *pb.ListDraftsRequest) (*pb.Li
 	if err != nil {
 		return nil, err
 	}
-	out := &pb.ListDraftsResponse{NextPageToken: text(next), Drafts: make([]*pb.Draft, len(list))}
-	for i, d := range list {
-		out.Drafts[i] = h.toProto(d)
+	drafts, err := h.answer(ctx, list...)
+	if err != nil {
+		return nil, err
 	}
-	return out, nil
+	return &pb.ListDraftsResponse{NextPageToken: text(next), Drafts: drafts}, nil
 }
 
 func (h Drafts) GetDraft(ctx context.Context, r *pb.GetDraftRequest) (*pb.GetDraftResponse, error) {
@@ -80,7 +104,11 @@ func (h Drafts) GetDraft(ctx context.Context, r *pb.GetDraftRequest) (*pb.GetDra
 	if err != nil {
 		return nil, err
 	}
-	return &pb.GetDraftResponse{Draft: h.toProto(d)}, nil
+	out, err := h.answer(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetDraftResponse{Draft: out[0]}, nil
 }
 
 func (h Drafts) ApproveDraft(ctx context.Context, r *pb.ApproveDraftRequest) (*pb.ApproveDraftResponse, error) {
@@ -92,7 +120,11 @@ func (h Drafts) ApproveDraft(ctx context.Context, r *pb.ApproveDraftRequest) (*p
 	if err != nil {
 		return nil, err
 	}
-	return &pb.ApproveDraftResponse{Draft: h.toProto(d)}, nil
+	out, err := h.answer(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.ApproveDraftResponse{Draft: out[0]}, nil
 }
 
 func (h Drafts) RejectDraft(ctx context.Context, r *pb.RejectDraftRequest) (*pb.RejectDraftResponse, error) {
@@ -104,7 +136,11 @@ func (h Drafts) RejectDraft(ctx context.Context, r *pb.RejectDraftRequest) (*pb.
 	if err != nil {
 		return nil, err
 	}
-	return &pb.RejectDraftResponse{Draft: h.toProto(d)}, nil
+	out, err := h.answer(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.RejectDraftResponse{Draft: out[0]}, nil
 }
 
 func (h Drafts) RetryDraft(ctx context.Context, r *pb.RetryDraftRequest) (*pb.RetryDraftResponse, error) {
@@ -116,7 +152,11 @@ func (h Drafts) RetryDraft(ctx context.Context, r *pb.RetryDraftRequest) (*pb.Re
 	if err != nil {
 		return nil, err
 	}
-	return &pb.RetryDraftResponse{Draft: h.toProto(d)}, nil
+	out, err := h.answer(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.RetryDraftResponse{Draft: out[0]}, nil
 }
 
 func (h Drafts) DeleteDraft(ctx context.Context, r *pb.DeleteDraftRequest) (*pb.DeleteDraftResponse, error) {
@@ -143,4 +183,24 @@ func (h Drafts) GetDraftAttachment(ctx context.Context, r *pb.GetDraftAttachment
 	return &pb.GetDraftAttachmentResponse{
 		Attachment: &pb.DraftAttachment{Id: f.ID.String(), Name: f.Name, Type: f.Type, Size: f.Size}, Data: f.Data,
 	}, nil
+}
+
+func (h Drafts) StopSharing(ctx context.Context, r *pb.StopSharingRequest) (*pb.StopSharingResponse, error) {
+	id, err := rpcx.ID(r.DraftId)
+	if err != nil {
+		return nil, err
+	}
+	file, err := rpcx.ID(r.AttachmentId)
+	if err != nil {
+		return nil, err
+	}
+	d, err := h.Service.StopSharing(ctx, rpcx.Actor(ctx), id, file)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.answer(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.StopSharingResponse{Draft: out[0]}, nil
 }

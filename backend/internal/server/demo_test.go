@@ -34,7 +34,11 @@ func TestDemo(t *testing.T) {
 		t.Fatal(err)
 	}
 	base := "http://127.0.0.1:8899"
-	cfg := config.Config{PublicURL: base, SecretKey: config.Secret{File: key}, MailPorts: mt.Ports(), MailAllowPrivate: true, MaxAttachmentMB: 15}
+	files := filepath.Join(dir, "files")
+	if err := os.MkdirAll(files, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{PublicURL: base, FilesDir: files, SecretKey: config.Secret{File: key}, MailPorts: mt.Ports(), MailAllowPrivate: true, MaxAttachmentMB: 15}
 	h, err := server.Handler(cfg, db, webui.Embedded(), server.Extra{MailTLS: mt.Client})
 	if err != nil {
 		t.Fatal(err)

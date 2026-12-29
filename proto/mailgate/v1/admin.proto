@@ -14,8 +14,17 @@ service AdminService {
 // Settings an admin may change. One that is not set leaves it to the
 // server's configuration.
 message Settings {
-  // The largest file on a draft.
+  // The largest file inside a mail.
   optional int32 max_attachment_mb = 1;
+  // Larger files go out as a download link. The rest counts for them.
+  bool share_links = 2;
+  optional int32 max_link_gb = 3;
+  // How many days a file is there after sending, and how many after its
+  // first complete download.
+  optional int32 keep_days = 4;
+  optional int32 keep_after_days = 5;
+  // What all these files may take together.
+  optional int32 space_gb = 6;
 }
 
 message UpdateSettingsRequest {
@@ -52,4 +61,9 @@ message GetPlatformResponse {
   int64 settings_version = 15;
   // What counts for settings that are not set.
   Settings default_settings = 16;
+  // The server has a folder for files (MAILGATE_FILES_DIR); without one
+  // share_links cannot be set.
+  bool can_share_links = 17;
+  // What the files behind links take now, in bytes.
+  int64 used_space = 18;
 }

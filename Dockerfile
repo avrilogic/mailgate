@@ -31,10 +31,13 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/mailgate ./cmd/mailgate
+# The folder for MAILGATE_FILES_DIR. A new named volume takes over its owner.
+RUN mkdir -p /out/var/files
 
 # --- Runtime -----------------------------------------------------------------
 FROM gcr.io/distroless/static-debian13:nonroot AS go
 COPY --from=build-go /out/mailgate /mailgate
+COPY --from=build-go --chown=65532:65532 /out/var/ /var/lib/mailgate/
 USER nonroot:nonroot
 EXPOSE 8840
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["/mailgate", "healthcheck"]

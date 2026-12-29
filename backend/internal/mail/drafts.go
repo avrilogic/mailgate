@@ -78,16 +78,20 @@ func (s *Service) copyToDrafts(ctx context.Context, actor kernel.Actor, m *Mailb
 	return s.Drafts.SaveDraft(ctx, actor, d)
 }
 
-// compose builds the message with the bytes of its attachments.
+// compose builds the message with the bytes of its attachments. Files behind
+// links are there from now on for as long as the message says.
 func (s *Service) compose(ctx context.Context, actor kernel.Actor, m *Mailbox, d *Draft) ([]byte, error) {
+	links, err := s.renewLinks(ctx, actor, d)
+	if err != nil {
+		return nil, err
+	}
 	files := map[uuid.UUID][]byte{}
 	if len(d.d.Attachments) > 0 {
-		var err error
 		if files, err = s.Drafts.DraftFiles(ctx, actor, d.d.ID); err != nil {
 			return nil, err
 		}
 	}
-	return d.Compose(m, s.Now(), files)
+	return d.Compose(m, s.Now(), files, links)
 }
 
 func object(d *Draft) string {
@@ -191,7 +195,11 @@ func (s *Service) DeleteDraft(ctx context.Context, actor kernel.Actor, id uuid.U
 	if d, err = s.loadDraft(ctx, actor, id, version); err != nil {
 		return err
 	}
-	if err := d.CheckDelete(s.Now()); err != nil {
+	shared, err := s.sharedOf(ctx, actor, d)
+	if err != nil {
+		return err
+	}
+	if err := d.CheckDelete(shared, s.Now()); err != nil {
 		return err
 	}
 	m, l, err := s.open(ctx, actor, d.d.MailboxID)
@@ -229,6 +237,11 @@ func (s *Service) SendDraft(ctx context.Context, actor kernel.Actor, id uuid.UUI
 	}
 	decision, err := d.RequestSend(m, sentToday, s.Now())
 	if err != nil {
+		return d, err
+	}
+	// A file behind a link may be gone by now. Better said here than to the
+	// owner, or after the attempt.
+	if _, err := s.renewLinks(ctx, actor, d); err != nil {
 		return d, err
 	}
 	if decision == NeedsApproval {
@@ -440,14 +453,14 @@ func (s *Service) ForwardAttachment(ctx context.Context, actor kernel.Actor, id 
 }
 
 func (s *Service) attachData(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, f AttachmentFile) (*Draft, error) {
-	return s.attach(ctx, actor, id, version, f.AttachmentInfo, func(d *Draft) (*Draft, error) {
+	return s.attach(ctx, actor, id, version, f.AttachmentInfo, func(d *Draft, _ Limits) (*Draft, error) {
 		return s.Drafts.SaveDraftFiles(ctx, actor, d, []AttachmentFile{f}, nil)
 	})
 }
 
 // attach adds the file to the draft, saves both with save and refreshes the
 // copy in Drafts.
-func (s *Service) attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, f AttachmentInfo, save func(*Draft) (*Draft, error)) (*Draft, error) {
+func (s *Service) attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, f AttachmentInfo, save func(*Draft, Limits) (*Draft, error)) (*Draft, error) {
 	d, err := s.loadDraft(ctx, actor, id, version)
 	if err != nil {
 		return nil, err
@@ -464,7 +477,7 @@ func (s *Service) attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 	if err := d.Attach(m, f, limits, s.Now()); err != nil {
 		return d, err
 	}
-	if d, err = save(d); err != nil {
+	if d, err = save(d, limits); err != nil {
 		return d, err
 	}
 	return s.copyToDrafts(ctx, actor, m, l, d, old)
@@ -501,6 +514,9 @@ func (s *Service) DraftFile(ctx context.Context, actor kernel.Actor, id, file uu
 	}
 	for _, a := range d.d.Attachments {
 		if a.ID == file {
+			if a.Link {
+				return AttachmentFile{}, kernel.Fail(kernel.Invalid, "%q is behind a link; download it there", a.Name)
+			}
 			files, err := s.Drafts.DraftFiles(ctx, actor, id)
 			if err != nil {
 				return AttachmentFile{}, err

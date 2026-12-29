@@ -28,10 +28,10 @@ func upload(t *testing.T, size int64, sum string) *Upload {
 func TestUploadStates(t *testing.T) {
 	now := uploadStart.Add(time.Minute)
 	actions := map[string]func(*Upload) error{
-		"receive":  func(u *Upload) error { return u.Receive(now) },
+		"receive":  func(u *Upload) error { return u.Receive(-1, uuid.NewV7(), limits, now) },
 		"received": func(u *Upload) error { return u.Received(Incoming{}, 5, someSum, limits, now) },
 		"failed":   func(u *Upload) error { u.Failed(); return nil },
-		"use":      func(u *Upload) error { _, err := u.Use(uuid.NewV7(), "", now); return err },
+		"use":      func(u *Upload) error { _, _, err := u.Use(uuid.NewV7(), "", now); return err },
 	}
 	for _, c := range []struct {
 		state  UploadState
@@ -67,21 +67,21 @@ func TestUploadStates(t *testing.T) {
 
 func TestUploadTimes(t *testing.T) {
 	u := upload(t, 0, "")
-	if err := u.Receive(uploadStart.Add(uploadOpenFor)); !kernel.Is(err, kernel.NotFound) {
+	if err := u.Receive(-1, uuid.NewV7(), limits, uploadStart.Add(uploadOpenFor)); !kernel.Is(err, kernel.NotFound) {
 		t.Errorf("expired ticket: %v", err)
 	}
-	if err := u.Receive(uploadStart); err != nil {
+	if err := u.Receive(-1, uuid.NewV7(), limits, uploadStart); err != nil {
 		t.Fatal(err)
 	}
 	// A transfer nobody ended counts as dead after a while.
 	late := uploadStart.Add(ReceiveLimit)
-	if err := u.Receive(late); err != nil || u.d.Attempt != 2 {
+	if err := u.Receive(-1, uuid.NewV7(), limits, late); err != nil || u.d.Attempt != 2 {
 		t.Fatalf("take over: %v, attempt %d", err, u.d.Attempt)
 	}
 	if err := u.Received(Incoming{}, 5, someSum, limits, late); err != nil || !u.d.ExpiresAt.Equal(late.Add(uploadStoredFor)) {
 		t.Errorf("stored until %v: %v", u.d.ExpiresAt, err)
 	}
-	if _, err := u.Use(uuid.NewV7(), "", late.Add(uploadStoredFor)); !kernel.Is(err, kernel.NotFound) {
+	if _, _, err := u.Use(uuid.NewV7(), "", late.Add(uploadStoredFor)); !kernel.Is(err, kernel.NotFound) {
 		t.Errorf("expired file: %v", err)
 	}
 }
@@ -92,21 +92,21 @@ func TestUploadChecksTheFile(t *testing.T) {
 		sum  string
 	}{"size": {6, someSum}, "sum": {5, strings.Repeat("ab", 32)}, "empty": {0, someSum}} {
 		u := upload(t, 5, someSum)
-		_ = u.Receive(uploadStart)
+		_ = u.Receive(-1, uuid.NewV7(), limits, uploadStart)
 		if err := u.Received(Incoming{}, c.size, c.sum, limits, uploadStart); !kernel.Is(err, kernel.Invalid) || u.d.State != UploadReceiving {
 			t.Errorf("%s: %v, %s", name, err, u.d.State)
 		}
 	}
 	// What a person picks brings its own name; add_attachment may change it.
 	u := upload(t, 0, "")
-	_ = u.Receive(uploadStart)
+	_ = u.Receive(-1, uuid.NewV7(), limits, uploadStart)
 	if err := u.Received(Incoming{Name: "IMG_1.jpg", Type: "image/jpeg"}, 5, someSum, limits, uploadStart); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.Use(uuid.NewV7(), "../x", uploadStart); !kernel.Is(err, kernel.Invalid) || u.d.State != UploadStored {
+	if _, _, err := u.Use(uuid.NewV7(), "../x", uploadStart); !kernel.Is(err, kernel.Invalid) || u.d.State != UploadStored {
 		t.Errorf("a refused name must not use the upload up: %v, %s", err, u.d.State)
 	}
-	if f, err := u.Use(uuid.NewV7(), "Foto.jpg", uploadStart); err != nil || f.Name != "Foto.jpg" || f.Type != "image/jpeg" || f.Size != 5 || f.SHA256 != someSum {
+	if f, _, err := u.Use(uuid.NewV7(), "Foto.jpg", uploadStart); err != nil || f.Name != "Foto.jpg" || f.Type != "image/jpeg" || f.Size != 5 || f.SHA256 != someSum {
 		t.Errorf("use: %+v %v", f, err)
 	}
 }

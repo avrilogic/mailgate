@@ -25,10 +25,19 @@ const (
 // server's configuration.
 type Settings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The largest file on a draft.
+	// The largest file inside a mail.
 	MaxAttachmentMb *int32 `protobuf:"varint,1,opt,name=max_attachment_mb,json=maxAttachmentMb,proto3,oneof" json:"max_attachment_mb,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Larger files go out as a download link. The rest counts for them.
+	ShareLinks bool   `protobuf:"varint,2,opt,name=share_links,json=shareLinks,proto3" json:"share_links,omitempty"`
+	MaxLinkGb  *int32 `protobuf:"varint,3,opt,name=max_link_gb,json=maxLinkGb,proto3,oneof" json:"max_link_gb,omitempty"`
+	// How many days a file is there after sending, and how many after its
+	// first complete download.
+	KeepDays      *int32 `protobuf:"varint,4,opt,name=keep_days,json=keepDays,proto3,oneof" json:"keep_days,omitempty"`
+	KeepAfterDays *int32 `protobuf:"varint,5,opt,name=keep_after_days,json=keepAfterDays,proto3,oneof" json:"keep_after_days,omitempty"`
+	// What all these files may take together.
+	SpaceGb       *int32 `protobuf:"varint,6,opt,name=space_gb,json=spaceGb,proto3,oneof" json:"space_gb,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Settings) Reset() {
@@ -64,6 +73,41 @@ func (*Settings) Descriptor() ([]byte, []int) {
 func (x *Settings) GetMaxAttachmentMb() int32 {
 	if x != nil && x.MaxAttachmentMb != nil {
 		return *x.MaxAttachmentMb
+	}
+	return 0
+}
+
+func (x *Settings) GetShareLinks() bool {
+	if x != nil {
+		return x.ShareLinks
+	}
+	return false
+}
+
+func (x *Settings) GetMaxLinkGb() int32 {
+	if x != nil && x.MaxLinkGb != nil {
+		return *x.MaxLinkGb
+	}
+	return 0
+}
+
+func (x *Settings) GetKeepDays() int32 {
+	if x != nil && x.KeepDays != nil {
+		return *x.KeepDays
+	}
+	return 0
+}
+
+func (x *Settings) GetKeepAfterDays() int32 {
+	if x != nil && x.KeepAfterDays != nil {
+		return *x.KeepAfterDays
+	}
+	return 0
+}
+
+func (x *Settings) GetSpaceGb() int32 {
+	if x != nil && x.SpaceGb != nil {
+		return *x.SpaceGb
 	}
 	return 0
 }
@@ -231,8 +275,13 @@ type GetPlatformResponse struct {
 	SettingsVersion int64     `protobuf:"varint,15,opt,name=settings_version,json=settingsVersion,proto3" json:"settings_version,omitempty"`
 	// What counts for settings that are not set.
 	DefaultSettings *Settings `protobuf:"bytes,16,opt,name=default_settings,json=defaultSettings,proto3" json:"default_settings,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The server has a folder for files (MAILGATE_FILES_DIR); without one
+	// share_links cannot be set.
+	CanShareLinks bool `protobuf:"varint,17,opt,name=can_share_links,json=canShareLinks,proto3" json:"can_share_links,omitempty"`
+	// What the files behind links take now, in bytes.
+	UsedSpace     int64 `protobuf:"varint,18,opt,name=used_space,json=usedSpace,proto3" json:"used_space,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetPlatformResponse) Reset() {
@@ -377,21 +426,46 @@ func (x *GetPlatformResponse) GetDefaultSettings() *Settings {
 	return nil
 }
 
+func (x *GetPlatformResponse) GetCanShareLinks() bool {
+	if x != nil {
+		return x.CanShareLinks
+	}
+	return false
+}
+
+func (x *GetPlatformResponse) GetUsedSpace() int64 {
+	if x != nil {
+		return x.UsedSpace
+	}
+	return 0
+}
+
 var File_mailgate_v1_admin_proto protoreflect.FileDescriptor
 
 const file_mailgate_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x17mailgate/v1/admin.proto\x12\vmailgate.v1\"Q\n" +
+	"\x17mailgate/v1/admin.proto\x12\vmailgate.v1\"\xc5\x02\n" +
 	"\bSettings\x12/\n" +
-	"\x11max_attachment_mb\x18\x01 \x01(\x05H\x00R\x0fmaxAttachmentMb\x88\x01\x01B\x14\n" +
-	"\x12_max_attachment_mb\"d\n" +
+	"\x11max_attachment_mb\x18\x01 \x01(\x05H\x00R\x0fmaxAttachmentMb\x88\x01\x01\x12\x1f\n" +
+	"\vshare_links\x18\x02 \x01(\bR\n" +
+	"shareLinks\x12#\n" +
+	"\vmax_link_gb\x18\x03 \x01(\x05H\x01R\tmaxLinkGb\x88\x01\x01\x12 \n" +
+	"\tkeep_days\x18\x04 \x01(\x05H\x02R\bkeepDays\x88\x01\x01\x12+\n" +
+	"\x0fkeep_after_days\x18\x05 \x01(\x05H\x03R\rkeepAfterDays\x88\x01\x01\x12\x1e\n" +
+	"\bspace_gb\x18\x06 \x01(\x05H\x04R\aspaceGb\x88\x01\x01B\x14\n" +
+	"\x12_max_attachment_mbB\x0e\n" +
+	"\f_max_link_gbB\f\n" +
+	"\n" +
+	"_keep_daysB\x12\n" +
+	"\x10_keep_after_daysB\v\n" +
+	"\t_space_gb\"d\n" +
 	"\x15UpdateSettingsRequest\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x03R\aversion\x121\n" +
 	"\bsettings\x18\x02 \x01(\v2\x15.mailgate.v1.SettingsR\bsettings\"e\n" +
 	"\x16UpdateSettingsResponse\x121\n" +
 	"\bsettings\x18\x01 \x01(\v2\x15.mailgate.v1.SettingsR\bsettings\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\"\x14\n" +
-	"\x12GetPlatformRequest\"\xf1\x04\n" +
+	"\x12GetPlatformRequest\"\xb8\x05\n" +
 	"\x13GetPlatformResponse\x12\x1d\n" +
 	"\n" +
 	"public_url\x18\x01 \x01(\tR\tpublicUrl\x12\x18\n" +
@@ -412,7 +486,10 @@ const file_mailgate_v1_admin_proto_rawDesc = "" +
 	"\baccounts\x18\r \x01(\x05R\baccounts\x121\n" +
 	"\bsettings\x18\x0e \x01(\v2\x15.mailgate.v1.SettingsR\bsettings\x12)\n" +
 	"\x10settings_version\x18\x0f \x01(\x03R\x0fsettingsVersion\x12@\n" +
-	"\x10default_settings\x18\x10 \x01(\v2\x15.mailgate.v1.SettingsR\x0fdefaultSettings2\xbb\x01\n" +
+	"\x10default_settings\x18\x10 \x01(\v2\x15.mailgate.v1.SettingsR\x0fdefaultSettings\x12&\n" +
+	"\x0fcan_share_links\x18\x11 \x01(\bR\rcanShareLinks\x12\x1d\n" +
+	"\n" +
+	"used_space\x18\x12 \x01(\x03R\tusedSpace2\xbb\x01\n" +
 	"\fAdminService\x12P\n" +
 	"\vGetPlatform\x12\x1f.mailgate.v1.GetPlatformRequest\x1a .mailgate.v1.GetPlatformResponse\x12Y\n" +
 	"\x0eUpdateSettings\x12\".mailgate.v1.UpdateSettingsRequest\x1a#.mailgate.v1.UpdateSettingsResponseB\x8f\x01\n" +

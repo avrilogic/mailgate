@@ -7,6 +7,7 @@ import (
 	pb "mailgate/gen/mailgate/v1"
 	"mailgate/internal/account"
 	"mailgate/internal/kernel"
+	"mailgate/internal/mail"
 	"mailgate/internal/pages"
 	"mailgate/internal/platform/config"
 	"mailgate/internal/platform/rpcx"
@@ -21,21 +22,52 @@ type admin struct {
 	pages    *pages.Service
 	push     bool
 	settings *settings.Service
+	mail     *mail.Service
 }
 
 func toSettings(v settings.Values) *pb.Settings {
-	out := &pb.Settings{}
-	if v.MaxAttachmentMB != 0 {
-		out.MaxAttachmentMb = new(int32(v.MaxAttachmentMB))
+	set := func(n int) *int32 {
+		if n == 0 {
+			return nil
+		}
+		return new(int32(n))
 	}
-	return out
+	return &pb.Settings{
+		MaxAttachmentMb: set(v.MaxAttachmentMB), ShareLinks: v.ShareLinks, MaxLinkGb: set(v.MaxLinkGB),
+		KeepDays: set(v.KeepDays), KeepAfterDays: set(v.KeepAfterDays), SpaceGb: set(v.SpaceGB),
+	}
+}
+
+// fromSettings refuses zeros: in the core they mean "not set".
+func fromSettings(p *pb.Settings) (settings.Values, error) {
+	if p == nil {
+		p = &pb.Settings{}
+	}
+	v := settings.Values{ShareLinks: p.ShareLinks}
+	for _, f := range []struct {
+		from *int32
+		to   *int
+	}{
+		{p.MaxAttachmentMb, &v.MaxAttachmentMB}, {p.MaxLinkGb, &v.MaxLinkGB}, {p.KeepDays, &v.KeepDays},
+		{p.KeepAfterDays, &v.KeepAfterDays}, {p.SpaceGb, &v.SpaceGB},
+	} {
+		if f.from == nil {
+			continue
+		}
+		if *f.from == 0 {
+			return v, kernel.Fail(kernel.Invalid, "0 is no value here; leave the field empty for the default")
+		}
+		*f.to = int(*f.from)
+	}
+	return v, nil
 }
 
 func (a admin) UpdateSettings(ctx context.Context, r *pb.UpdateSettingsRequest) (*pb.UpdateSettingsResponse, error) {
-	if r.Settings != nil && r.Settings.MaxAttachmentMb != nil && *r.Settings.MaxAttachmentMb == 0 {
-		return nil, kernel.Fail(kernel.Invalid, "0 MB is no limit for attachments; leave the field empty for the default")
+	v, err := fromSettings(r.Settings)
+	if err != nil {
+		return nil, err
 	}
-	s, err := a.settings.Change(ctx, rpcx.Actor(ctx), r.Version, settings.Values{MaxAttachmentMB: int(r.Settings.GetMaxAttachmentMb())})
+	s, err := a.settings.Change(ctx, rpcx.Actor(ctx), r.Version, v)
 	if err != nil {
 		return nil, err
 	}
@@ -51,6 +83,10 @@ func (a admin) GetPlatform(ctx context.Context, _ *pb.GetPlatformRequest) (*pb.G
 	if err != nil {
 		return nil, err
 	}
+	used, err := a.mail.Shared.UsedSpace(ctx, now())
+	if err != nil {
+		return nil, err
+	}
 	list, err := a.accounts.List(ctx, actor)
 	if err != nil {
 		return nil, err
@@ -60,6 +96,7 @@ func (a admin) GetPlatform(ctx context.Context, _ *pb.GetPlatformRequest) (*pb.G
 		Push: a.push, PostgateUrl: a.cfg.PostgateURL, UpstreamReports: a.cfg.UpstreamReports,
 		UpstreamReporters: a.cfg.UpstreamReporters, MailPrivateNetworks: a.cfg.MailAllowPrivate, Accounts: int32(len(list)),
 		Settings: toSettings(set.Data().Chosen), SettingsVersion: set.Data().Version, DefaultSettings: toSettings(set.Defaults()),
+		CanShareLinks: set.CanShare(), UsedSpace: used,
 	}
 	for _, i := range strings.Split(a.cfg.UpstreamInfo, ",") {
 		if i = strings.TrimSpace(i); i != "" {

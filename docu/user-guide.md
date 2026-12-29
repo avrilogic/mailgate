@@ -72,6 +72,20 @@ file to mailgate itself, up to 15 MB unless an admin set another limit under
 
 Nothing is sent by that; the file lands on the draft.
 
+### Larger files
+
+If an admin switched it on, a file over the limit goes out as a download
+link. mailgate keeps the file; the mail names it, its size and how long it can
+be downloaded. You see the same on the draft in the **Outbox**.
+
+- Whoever has the mail can download the file, without signing in.
+- It is there for 30 days after sending, but only for 7 days after somebody
+  downloaded it completely. An admin can change both.
+- In the history of the **Outbox** you see how often it was downloaded.
+  **Stop sharing** ends the link at once and deletes the file.
+- As long as the link works, the sent draft cannot be deleted from the
+  history: stop sharing first.
+
 ## Approve or reject
 
 ![Outbox](images/outbox.png)

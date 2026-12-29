@@ -119,6 +119,9 @@ func (s Drafts) SaveDraftFiles(ctx context.Context, actor kernel.Actor, x *mail.
 			if err := q.DeleteDraftFile(ctx, DeleteDraftFileParams{ID: id, AccountID: actor.ID}); err != nil {
 				return err
 			}
+			if err := q.DeleteSharedFile(ctx, DeleteSharedFileParams{ID: id, AccountID: actor.ID}); err != nil {
+				return err
+			}
 		}
 		return nil
 	})

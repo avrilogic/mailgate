@@ -218,7 +218,7 @@ func TestUploadRefusals(t *testing.T) {
 	wantStatus(t, w, "expired", k.Token, bytes.NewReader(small), 404)
 	hctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	go server.Housekeeping(hctx, w.db)
+	go server.Housekeeping(hctx, config.Config{}, w.db)
 	w.until("expired uploads are deleted", `SELECT count(*) = 0 FROM uploads`)
 	if n := w.rows("upload_chunks"); n != 0 {
 		t.Errorf("%d pieces outlive their upload", n)

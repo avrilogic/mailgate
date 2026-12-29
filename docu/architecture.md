@@ -57,7 +57,7 @@ push that a draft waits).
 
 | Module | Core | Adapters |
 |---|---|---|
-| `mail` | `Mailbox` (settings, send level, allowlist), `Draft` (states, compose), `Upload` (a file on its way to a draft), service | `pg`, `imap`, `smtp`, `autoconfig`, `rpc` (MailboxService, DraftService), `mcp` (tools), `web` (`/upload`) |
+| `mail` | `Mailbox` (settings, send level, allowlist), `Draft` (states, compose), `Upload` (a file on its way to a draft), `SharedFile` (a file that goes out as a link), service | `pg`, `files` (a folder), `imap`, `smtp`, `autoconfig`, `rpc` (MailboxService, DraftService), `mcp` (tools), `web` (`/upload`, `/f/…`) |
 | `oauth` | `Client`, `Request`, `Code`, `Token`, `Connection`, service | `pg`, `web` (HTTP endpoints, bearer check), `rpc` (ConnectionService) |
 | `account` | `Account` (active or disabled), sessions, invitations, Google identities | `pg`, `rpc`, `google` (sign-in redirect flow) |
 | `audit` | entries | `pg`, `rpc` |
@@ -185,11 +185,46 @@ sequenceDiagram
 - `Upload` goes open → receiving → stored → used. Of several transfers or
   drafts at the same moment, the version check lets one through. A failed
   transfer opens the ticket again; one that died with its container is taken
-  over after 10 minutes.
+  over after 10 minutes without a sign of life.
 - Attaching joins the pieces inside PostgreSQL, in the transaction that saves
   the draft. If the draft changed, both stay as they were.
 - The files lie in the database, not on the container's disk, which does not
   outlive a deployment. What expired is deleted every five minutes.
+
+## Larger files as a link
+
+If the server has a folder for it (`MAILGATE_FILES_DIR`) and an admin switched
+it on, the largest attachment is a threshold: a file over it goes into that
+folder, and the mail gets a link. The way to the draft is the same as above,
+so an agent learns nothing new.
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant M as mailgate
+    participant F as Folder
+    participant R as Recipient
+    A->>M: PUT /upload (over the threshold)
+    M-->>M: reserve the space
+    M->>F: one file, named by its id
+    A->>M: add_attachment
+    M-->>A: draft, the file marked link
+    A->>M: send_draft
+    M->>R: mail with link, size and last day
+    R->>M: GET /f/token (page), then /download
+    M-->>M: last byte sent: count it, 7 days left
+```
+
+- `SharedFile` knows how long it is there: a number of days from sending, and
+  a shorter one from the first complete download. The mail names both. A draft
+  that is written again starts the time again.
+- The database is the truth. A file in the folder that no row names, or whose
+  time is over, is deleted by the same clean-up as expired uploads.
+- The space of all files is reserved before a transfer, under a lock, so two
+  large ones cannot fill the disk together.
+- Whoever has the link has the file: the token has 128 bits. The file is
+  always served as a download of unknown type in a sandbox, never shown as a
+  page of mailgate's origin. Links of a disabled account do not work.
 
 ## Mail servers
 
@@ -222,6 +257,6 @@ notifications cover that time. The stream answers with
 Mailboxes, Outbox (waiting drafts first), Agents (connections and how to
 connect), Activity (audit), the consent page `/oauth/consent`, sign-up and
 sign-in. Admins find Platform (the configuration, read-only), Accounts (add,
-disable, enable), Attachments (the largest file) and Invitations under Administration (`/admin`, in the user menu), never in the
-main navigation. `src/service-worker.ts` shows push notifications with
+disable, enable), Attachments (the largest file, larger ones as a link) and Invitations under
+Administration (`/admin`, in the user menu), never in the main navigation. `src/service-worker.ts` shows push notifications with
 "Approve and send" and caches nothing.

@@ -75,7 +75,7 @@ func toDraft(d *mail.Draft) draftOut {
 		DecisionNote: x.DecisionNote, LastError: x.LastError, CopyError: x.CopyError,
 	}
 	for _, a := range x.Attachments {
-		out.Attachments = append(out.Attachments, fileOut{ID: a.ID.String(), Name: a.Name, Type: a.Type, Size: a.Size, SHA256: a.SHA256})
+		out.Attachments = append(out.Attachments, fileOut{ID: a.ID.String(), Name: a.Name, Type: a.Type, Size: a.Size, SHA256: a.SHA256, Link: a.Link})
 	}
 	if !x.SentAt.IsZero() {
 		out.SentAt = x.SentAt.Format(time.RFC3339)
@@ -100,6 +100,7 @@ type fileOut struct {
 	Size int64  `json:"size"`
 	// Not there for files attached before mailgate kept it.
 	SHA256 string `json:"sha256,omitempty"`
+	Link   bool   `json:"link,omitempty" jsonschema:"too large for a mail: mailgate adds a download link with name, size and date to the end of the mail; do not write one yourself"`
 }
 
 func draftID(s string) (uuid.UUID, error) {

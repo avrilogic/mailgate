@@ -15,6 +15,9 @@ The operator named in the imprint.
   The app password is stored encrypted and is used only to log in to your
   mail server on your request or an agent's.
 - **Drafts** that you or an agent wrote, until you delete them.
+- **Files sent as a download link**, if the operator switched that on: until
+  the day named in the mail, or until you stop sharing them. Whoever has the
+  link can download the file. mailgate counts the downloads.
 - **The activity log:** which agent did what with which mailbox and when,
   without message contents, for up to one year.
 - **Connected agents** (e.g. Claude) and their access tokens, as hashes.

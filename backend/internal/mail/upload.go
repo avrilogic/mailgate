@@ -29,10 +29,12 @@ const (
 	uploadOpenFor = 30 * time.Minute
 	// uploadStoredFor is how long a received file waits for a draft.
 	uploadStoredFor = 24 * time.Hour
-	// ReceiveLimit is the most time for one transfer. After it the transfer
-	// counts as dead, e.g. because the service was replaced meanwhile, and
-	// the same token may try again.
+	// ReceiveLimit is how long a transfer may show no sign of life. After it
+	// the transfer counts as dead, e.g. because the service was replaced
+	// meanwhile, and the same token may try again.
 	ReceiveLimit = 10 * time.Minute
+	// aliveEvery is how often a running transfer gives such a sign.
+	aliveEvery = time.Minute
 	// maxWaitingUploads is how many uploads an account may have at a time.
 	maxWaitingUploads = 20
 	// uploadChunk is how much of a file is in memory at a time.
@@ -59,7 +61,12 @@ type UploadData struct {
 	SHA256     string
 	State      UploadState
 	// Attempt counts the transfers, from 1.
-	Attempt        int
+	Attempt int
+	// File is where the bytes go or are if the file is meant for a link;
+	// zero if they are in the database. Reserved is the room it takes.
+	File     uuid.UUID
+	Reserved int64
+	// ReceivingSince is the start or the last sign of life of the transfer.
 	ReceivingSince time.Time
 	CreatedAt      time.Time
 	ExpiresAt      time.Time
@@ -107,8 +114,9 @@ func (u *Upload) gone() error {
 	return kernel.Fail(kernel.NotFound, "there is no such upload, or it has expired; make a new one with create_upload")
 }
 
-// Receive starts a transfer.
-func (u *Upload) Receive(now time.Time) error {
+// Receive starts a transfer of size bytes, negative if the sender did not
+// say. A file for a link is kept as file.
+func (u *Upload) Receive(size int64, file uuid.UUID, l Limits, now time.Time) error {
 	if !now.Before(u.d.ExpiresAt) {
 		return u.gone()
 	}
@@ -121,9 +129,44 @@ func (u *Upload) Receive(now time.Time) error {
 	default:
 		return kernel.Fail(kernel.Precondition, "this upload already has its file; for another one use create_upload again")
 	}
+	if size < 0 {
+		size = u.d.WantSize
+	}
+	if err := l.check(size); err != nil {
+		return err
+	}
+	u.d.File, u.d.Reserved = uuid.Nil(), 0
+	if l.asLink(size) {
+		u.d.File, u.d.Reserved = file, size
+	}
 	u.d.State, u.d.ReceivingSince = UploadReceiving, now
 	u.d.Attempt++
 	return nil
+}
+
+// fits refuses more bytes than the running transfer may have.
+func (u *Upload) fits(size int64, l Limits) error {
+	if u.d.File != uuid.Nil() {
+		if size > u.d.Reserved {
+			return kernel.Fail(kernel.Invalid, "the file is larger than announced (%d bytes)", u.d.Reserved)
+		}
+		return nil
+	}
+	if size > l.File {
+		// Had the size been known, the file would be meant for a link.
+		return &TooLarge{Limit: l.File, Unsized: l.Link > 0}
+	}
+	return nil
+}
+
+// Alive notes that the running transfer moves, and tells whether it is time
+// to save that.
+func (u *Upload) Alive(now time.Time) bool {
+	if u.d.State != UploadReceiving || now.Sub(u.d.ReceivingSince) < aliveEvery {
+		return false
+	}
+	u.d.ReceivingSince = now
+	return true
 }
 
 // Incoming is what a sender says about the file it sends.
@@ -145,7 +188,7 @@ func (u *Upload) Received(in Incoming, size int64, sum string, l Limits, now tim
 	if size == 0 {
 		return kernel.Fail(kernel.Invalid, "the file is empty")
 	}
-	if err := l.check(size); err != nil {
+	if err := u.fits(size, l); err != nil {
 		return err
 	}
 	if u.d.WantSize > 0 && size != u.d.WantSize {
@@ -170,27 +213,29 @@ func (u *Upload) Received(in Incoming, size int64, sum string, l Limits, now tim
 func (u *Upload) Failed() {
 	if u.d.State == UploadReceiving {
 		u.d.State, u.d.ReceivingSince = UploadOpen, time.Time{}
+		u.d.File, u.d.Reserved = uuid.Nil(), 0
 	}
 }
 
 // Use hands the file to a draft, once. An empty name keeps the upload's.
-func (u *Upload) Use(id uuid.UUID, name string, now time.Time) (AttachmentInfo, error) {
+// file is where the bytes are if the file goes out as a link.
+func (u *Upload) Use(id uuid.UUID, name string, now time.Time) (f AttachmentInfo, file uuid.UUID, err error) {
 	if u.d.State == UploadUsed {
-		return AttachmentInfo{}, kernel.Fail(kernel.Precondition, "this upload is on a draft already; for another copy use create_upload again")
+		return f, file, kernel.Fail(kernel.Precondition, "this upload is on a draft already; for another copy use create_upload again")
 	}
 	if !now.Before(u.d.ExpiresAt) {
-		return AttachmentInfo{}, u.gone()
+		return f, file, u.gone()
 	}
 	if u.d.State != UploadStored {
-		return AttachmentInfo{}, kernel.Fail(kernel.Precondition, "this upload has no file yet; run its curl command first, or let the user open browser_url")
+		return f, file, kernel.Fail(kernel.Precondition, "this upload has no file yet; run its curl command first, or let the user open browser_url")
 	}
-	f := AttachmentInfo{ID: id, Name: u.d.Name, Type: u.d.Type, Size: u.d.Size, SHA256: u.d.SHA256}
+	f = AttachmentInfo{ID: id, Name: u.d.Name, Type: u.d.Type, Size: u.d.Size, SHA256: u.d.SHA256, Link: u.d.File != uuid.Nil()}
 	if name != "" {
-		var err error
 		if f.Name, err = FileName(name); err != nil {
-			return AttachmentInfo{}, err
+			return AttachmentInfo{}, file, err
 		}
 	}
-	u.d.State = UploadUsed
-	return f, nil
+	file = u.d.File
+	u.d.State, u.d.File, u.d.Reserved = UploadUsed, uuid.Nil(), 0
+	return f, file, nil
 }

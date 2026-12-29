@@ -29,17 +29,28 @@ func (s Store) Get(ctx context.Context) (settings.Data, error) {
 	if err != nil {
 		return settings.Data{}, err
 	}
-	return settings.Data{Version: r.Version, UpdatedAt: r.UpdatedAt, Chosen: settings.Values{MaxAttachmentMB: number(r.MaxAttachmentMb)}}, nil
+	return settings.Data{Version: r.Version, UpdatedAt: r.UpdatedAt, Chosen: settings.Values{
+		MaxAttachmentMB: number(r.MaxAttachmentMb), ShareLinks: r.ShareLinks, MaxLinkGB: number(r.MaxLinkGb),
+		KeepDays: number(r.KeepDays), KeepAfterDays: number(r.KeepAfterDays), SpaceGB: number(r.SpaceGb),
+	}}, nil
 }
 
 // Save writes the settings if nobody was faster.
 func (s Store) Save(ctx context.Context, d settings.Data) (settings.Data, error) {
 	var n int64
 	var err error
-	if limit := null(d.Chosen.MaxAttachmentMB); d.Version == 0 {
-		n, err = s.q.InsertSettings(ctx, InsertSettingsParams{MaxAttachmentMb: limit, UpdatedAt: d.UpdatedAt})
+	c := d.Chosen
+	p := InsertSettingsParams{
+		MaxAttachmentMb: null(c.MaxAttachmentMB), ShareLinks: c.ShareLinks, MaxLinkGb: null(c.MaxLinkGB),
+		KeepDays: null(c.KeepDays), KeepAfterDays: null(c.KeepAfterDays), SpaceGb: null(c.SpaceGB), UpdatedAt: d.UpdatedAt,
+	}
+	if d.Version == 0 {
+		n, err = s.q.InsertSettings(ctx, p)
 	} else {
-		n, err = s.q.UpdateSettings(ctx, UpdateSettingsParams{Version: d.Version, MaxAttachmentMb: limit, UpdatedAt: d.UpdatedAt})
+		n, err = s.q.UpdateSettings(ctx, UpdateSettingsParams{
+			Version: d.Version, MaxAttachmentMb: p.MaxAttachmentMb, ShareLinks: p.ShareLinks, MaxLinkGb: p.MaxLinkGb,
+			KeepDays: p.KeepDays, KeepAfterDays: p.KeepAfterDays, SpaceGb: p.SpaceGb, UpdatedAt: p.UpdatedAt,
+		})
 	}
 	if err != nil {
 		return d, err

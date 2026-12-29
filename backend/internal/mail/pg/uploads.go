@@ -29,7 +29,7 @@ func restoreUpload(r Upload) *mail.Upload {
 	return mail.RestoreUpload(mail.UploadData{
 		ID: r.ID, AccountID: r.AccountID, Connection: idOrZero(r.ConnectionID), Version: r.Version, TokenHash: r.TokenHash,
 		Name: r.Name, Type: r.ContentType, WantSize: r.WantSize, WantSHA256: r.WantSha256, Size: r.Size, SHA256: r.Sha256,
-		State: r.State, Attempt: int(r.Attempt), ReceivingSince: orZero(r.ReceivingSince),
+		State: r.State, Attempt: int(r.Attempt), File: idOrZero(r.File), Reserved: r.Reserved, ReceivingSince: orZero(r.ReceivingSince),
 		CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt,
 	})
 }
@@ -66,7 +66,7 @@ func (s Uploads) InsertUpload(ctx context.Context, u *mail.Upload, max int, now 
 		return q.InsertUpload(ctx, InsertUploadParams{
 			ID: d.ID, AccountID: d.AccountID, ConnectionID: idOrNull(d.Connection), Version: d.Version, TokenHash: d.TokenHash,
 			Name: d.Name, ContentType: d.Type, WantSize: d.WantSize, WantSha256: d.WantSHA256, Size: d.Size, Sha256: d.SHA256,
-			State: d.State, Attempt: int32(d.Attempt), ReceivingSince: orNull(d.ReceivingSince),
+			State: d.State, Attempt: int32(d.Attempt), File: idOrNull(d.File), Reserved: d.Reserved, ReceivingSince: orNull(d.ReceivingSince),
 			CreatedAt: d.CreatedAt, ExpiresAt: d.ExpiresAt,
 		})
 	})
@@ -87,11 +87,32 @@ func (s Uploads) SaveUpload(ctx context.Context, u *mail.Upload) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return writeUpload(ctx, s.q.WithTx(tx), u) })
 }
 
+// ReserveUpload saves an upload that takes room for its file, if there is
+// any left.
+func (s Uploads) ReserveUpload(ctx context.Context, u *mail.Upload, space int64, now time.Time) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.LockSpace(ctx); err != nil {
+			return err
+		}
+		d := u.Data()
+		used, err := q.UsedSpace(ctx, UsedSpaceParams{ExceptUpload: d.ID, Now: now})
+		if err != nil {
+			return err
+		}
+		if used+d.Reserved > space {
+			return mail.NoSpace(space)
+		}
+		return writeUpload(ctx, q, u)
+	})
+}
+
 func writeUpload(ctx context.Context, q *Queries, u *mail.Upload) error {
 	d := u.Data()
 	r, err := q.SaveUpload(ctx, SaveUploadParams{
 		ID: d.ID, AccountID: d.AccountID, Version: d.Version, Name: d.Name, ContentType: d.Type, Size: d.Size, Sha256: d.SHA256,
-		State: d.State, Attempt: int32(d.Attempt), ReceivingSince: orNull(d.ReceivingSince), ExpiresAt: d.ExpiresAt,
+		State: d.State, Attempt: int32(d.Attempt), File: idOrNull(d.File), Reserved: d.Reserved,
+		ReceivingSince: orNull(d.ReceivingSince), ExpiresAt: d.ExpiresAt,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uploadChanged()

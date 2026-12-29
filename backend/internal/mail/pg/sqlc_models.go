@@ -67,6 +67,26 @@ type Mailbox struct {
 	DailyLimit   int32
 }
 
+type SharedFile struct {
+	ID            uuid.UUID
+	DraftID       uuid.UUID
+	AccountID     uuid.UUID
+	Version       int64
+	Token         string
+	File          uuid.UUID
+	Name          string
+	ContentType   string
+	Size          int64
+	Sha256        string
+	KeepDays      int32
+	KeepAfterDays int32
+	ExpiresAt     time.Time
+	Served        int64
+	Downloads     int32
+	DownloadedAt  *time.Time
+	EndedAt       *time.Time
+}
+
 type Upload struct {
 	ID             uuid.UUID
 	AccountID      uuid.UUID
@@ -84,4 +104,6 @@ type Upload struct {
 	ReceivingSince *time.Time
 	CreatedAt      time.Time
 	ExpiresAt      time.Time
+	File           *uuid.UUID
+	Reserved       int64
 }

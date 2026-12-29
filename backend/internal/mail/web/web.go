@@ -1,6 +1,7 @@
-// Package web takes files over plain HTTP, past MCP: an agent sends one with
-// curl, a person picks one on a small page. A one-time token from the tool
-// create_upload is the right to do so; there is no session and no cookie.
+// Package web moves files over plain HTTP, past MCP. An agent sends one with
+// curl, a person picks one on a small page; a one-time token from the tool
+// create_upload is the right to do so. Whoever got a mail with a link
+// downloads its file. There is no session and no cookie.
 package web
 
 import (
@@ -9,6 +10,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -28,8 +31,12 @@ const (
 	nameHeader = "X-Upload-Name"
 )
 
-//go:embed upload.html
-var page string
+var (
+	//go:embed upload.html
+	uploadPage string
+	//go:embed page.css
+	style string
+)
 
 // Handler serves /upload.
 type Handler struct{ Service *mail.Service }
@@ -48,8 +55,22 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// show writes the page. Script and style are inline and run by a nonce, so
-// nothing is loaded from anywhere.
+// writePage writes a page with its {{values}} filled in. Script and style are
+// inline and run by a nonce, so nothing is loaded from anywhere.
+func writePage(w http.ResponseWriter, status int, page string, values ...string) {
+	nonce := rand.Text()
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'none'; script-src 'nonce-%[1]s'; style-src 'nonce-%[1]s'; "+
+		"connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", nonce))
+	w.WriteHeader(status)
+	fill := []string{"{{nonce}}", nonce, "{{style}}", style}
+	for i := 0; i < len(values); i += 2 {
+		fill = append(fill, "{{"+values[i]+"}}", html.EscapeString(values[i+1]))
+	}
+	_, _ = strings.NewReplacer(fill...).WriteString(w, page)
+}
+
 func (h Handler) show(w http.ResponseWriter, r *http.Request) {
 	limits, err := h.Service.Operator.Limits(r.Context())
 	if err != nil {
@@ -57,12 +78,24 @@ func (h Handler) show(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error; try again later", http.StatusInternalServerError)
 		return
 	}
-	nonce := rand.Text()
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'none'; script-src 'nonce-%[1]s'; style-src 'nonce-%[1]s'; "+
-		"connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", nonce))
-	_, _ = strings.NewReplacer("{{nonce}}", nonce, "{{max}}", strconv.FormatInt(limits.File, 10)).WriteString(w, page)
+	most := limits.Largest()
+	writePage(w, http.StatusOK, uploadPage, "max", strconv.FormatInt(most, 10), "maxText", mail.Size(most))
+}
+
+// silence is how long a connection may move nothing. A large file takes as
+// long as it takes.
+const silence = 2 * time.Minute
+
+// patient reads a body that may take long, as long as it keeps coming.
+type patient struct {
+	body io.Reader
+	conn *http.ResponseController
+}
+
+func (p patient) Read(b []byte) (int, error) {
+	// Not every connection has deadlines (tests).
+	_ = p.conn.SetReadDeadline(time.Now().Add(silence))
+	return p.body.Read(b)
 }
 
 func (h Handler) put(w http.ResponseWriter, r *http.Request) {
@@ -75,10 +108,7 @@ func (h Handler) put(w http.ResponseWriter, r *http.Request) {
 		}
 		in.Type = r.Header.Get("Content-Type")
 	}
-	// Not every connection has deadlines (tests); the core's limit counts
-	// either way.
-	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(mail.ReceiveLimit))
-	u, err := h.Service.ReceiveUpload(r.Context(), r.Header.Get(TokenHeader), in, r.Body)
+	u, err := h.Service.ReceiveUpload(r.Context(), r.Header.Get(TokenHeader), in, patient{r.Body, http.NewResponseController(w)})
 	if err != nil {
 		status, text := refusal(err)
 		answer(w, status, map[string]any{"error": text})
@@ -100,6 +130,8 @@ func refusal(err error) (int, string) {
 		return http.StatusConflict, err.Error()
 	case kernel.Is(err, kernel.Invalid):
 		return http.StatusUnprocessableEntity, err.Error()
+	case kernel.Is(err, kernel.Exhausted):
+		return http.StatusInsufficientStorage, err.Error()
 	}
 	slog.Error("receiving an upload failed", "err", err)
 	return http.StatusInternalServerError, "internal error; try again later"

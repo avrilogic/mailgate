@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="color-scheme" content="light dark" />
+		<title>{{name}} · mailgate</title>
+		<link rel="icon" href="/favicon.svg" />
+		<style nonce="{{nonce}}">
+			{{style}}
+		</style>
+	</head>
+	<body>
+		<div class="airmail" aria-hidden="true"></div>
+		<main>
+			<section>
+				<h1>{{name}}</h1>
+				<p>{{size}}, available until {{day}}</p>
+				<a class="button" href="{{href}}" download>Download</a>
+				<p class="small">Somebody sent you this file by e-mail. Open it only if you know who.</p>
+			</section>
+		</main>
+	</body>
+</html>

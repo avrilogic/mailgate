@@ -8,7 +8,8 @@ All calls need a session; changes carry the version read.
   `ListMailboxes`, `UpdateMailbox` (password optional: empty keeps it),
   `DeleteMailbox`.
 - **DraftService**: `ListDrafts(state)`, `GetDraft`, `ApproveDraft(id,
-  version)`, `RejectDraft(id, version, note)`, `RetryDraft`, `DeleteDraft`.
+  version)`, `RejectDraft(id, version, note)`, `RetryDraft`, `DeleteDraft`,
+  `StopSharing(draft_id, attachment_id)` ([005](../../005-share-links/spec.md)).
   The web app shows waiting drafts first.
 - **ConnectionService**: `ListConnections`, `UpdateConnection(name,
   mailbox_ids)`, `RevokeConnection`; `GetAuthorizationRequest(request_id)`

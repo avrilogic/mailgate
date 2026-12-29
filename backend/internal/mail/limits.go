@@ -15,11 +15,26 @@ const (
 	minDraftTotal = 20 << 20
 )
 
-// Limits says how large files may be. The operator sets File.
+// Limits says how large files may be. The operator sets them.
 type Limits struct {
-	// File is the largest single file on a draft, in bytes.
+	// File is the largest single file inside a mail, in bytes.
 	File int64
+	// Link is the largest file that goes out as a link, because it is
+	// larger than File; 0 if none does.
+	Link int64
+	// Space is what all files behind links may take together.
+	Space int64
+	// KeepDays is how long such a file is there, KeepAfterDays how long
+	// after somebody downloaded it.
+	KeepDays      int
+	KeepAfterDays int
 }
+
+// Largest is the largest file a draft takes, one way or the other.
+func (l Limits) Largest() int64 { return max(l.File, l.Link) }
+
+// asLink tells whether a file goes out as a link.
+func (l Limits) asLink(size int64) bool { return size > l.File && size <= l.Link }
 
 // Draft is the most for all files of one draft together.
 func (l Limits) Draft() int64 { return max(l.File, minDraftTotal) }
@@ -28,18 +43,26 @@ func (l Limits) Draft() int64 { return max(l.File, minDraftTotal) }
 func (l Limits) Inline() int64 { return min(l.File, MaxInline) }
 
 func (l Limits) check(size int64) error {
-	if size > l.File {
-		return &TooLarge{Limit: l.File}
+	if size > l.Largest() {
+		return &TooLarge{Limit: l.Largest()}
 	}
 	return nil
 }
 
 // TooLarge refuses a file over the limit. It has a type of its own because
 // HTTP has a status of its own for it.
-type TooLarge struct{ Limit int64 }
+type TooLarge struct {
+	Limit int64
+	// Unsized: a larger file would do if its size were known before it is
+	// sent.
+	Unsized bool
+}
 
 func (e *TooLarge) Error() string {
-	return fmt.Sprintf("the file is larger than %d MB (%d bytes), the most mailgate takes", e.Limit>>20, e.Limit)
+	if e.Unsized {
+		return fmt.Sprintf("the file is larger than %s, the most mailgate takes without knowing the size first; send it with a Content-Length", Size(e.Limit))
+	}
+	return fmt.Sprintf("the file is larger than %s (%d bytes), the most mailgate takes", Size(e.Limit), e.Limit)
 }
 
 // Unwrap makes it a refusal like any other.

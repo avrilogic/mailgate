@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mailgate/v1/draft.proto.
  */
 export const file_mailgate_v1_draft: GenFile = /*@__PURE__*/
-  fileDesc("ChdtYWlsZ2F0ZS92MS9kcmFmdC5wcm90bxILbWFpbGdhdGUudjEiRwoPRHJhZnRBdHRhY2htZW50EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEdHlwZRgDIAEoCRIMCgRzaXplGAQgASgDIkQKGUdldERyYWZ0QXR0YWNobWVudFJlcXVlc3QSEAoIZHJhZnRfaWQYASABKAkSFQoNYXR0YWNobWVudF9pZBgCIAEoCSJcChpHZXREcmFmdEF0dGFjaG1lbnRSZXNwb25zZRIwCgphdHRhY2htZW50GAEgASgLMhwubWFpbGdhdGUudjEuRHJhZnRBdHRhY2htZW50EgwKBGRhdGEYAiABKAwisAQKBURyYWZ0EgoKAmlkGAEgASgJEg8KB3ZlcnNpb24YAiABKAMSEgoKbWFpbGJveF9pZBgDIAEoCRImCgVzdGF0ZRgEIAEoDjIXLm1haWxnYXRlLnYxLkRyYWZ0U3RhdGUSCgoCdG8YBSADKAkSCgoCY2MYBiADKAkSCwoDYmNjGAcgAygJEg8KB3N1YmplY3QYCCABKAkSDAoEdGV4dBgJIAEoCRITCgtpbl9yZXBseV90bxgKIAEoCRIVCg1jb25uZWN0aW9uX2lkGAsgASgJEhUKDWRlY2lzaW9uX25vdGUYDCABKAkSEgoKbGFzdF9lcnJvchgNIAEoCRISCgpjb3B5X2Vycm9yGA4gASgJEhAKCGF0dGVtcHRzGA8gASgFEg8KB3N0YWxsZWQYECABKAgSLgoKZGVjaWRlZF9hdBgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHc2VudF9hdBgSIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKY3JlYXRlZF9hdBgTIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgUIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoLYXR0YWNobWVudHMYFSADKAsyHC5tYWlsZ2F0ZS52MS5EcmFmdEF0dGFjaG1lbnQSDAoEaHRtbBgWIAEoCSJ3ChFMaXN0RHJhZnRzUmVxdWVzdBISCgptYWlsYm94X2lkGAEgASgJEicKBnN0YXRlcxgCIAMoDjIXLm1haWxnYXRlLnYxLkRyYWZ0U3RhdGUSEQoJcGFnZV9zaXplGAMgASgFEhIKCnBhZ2VfdG9rZW4YBCABKAkiUQoSTGlzdERyYWZ0c1Jlc3BvbnNlEiIKBmRyYWZ0cxgBIAMoCzISLm1haWxnYXRlLnYxLkRyYWZ0EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSIdCg9HZXREcmFmdFJlcXVlc3QSCgoCaWQYASABKAkiNQoQR2V0RHJhZnRSZXNwb25zZRIhCgVkcmFmdBgBIAEoCzISLm1haWxnYXRlLnYxLkRyYWZ0IjIKE0FwcHJvdmVEcmFmdFJlcXVlc3QSCgoCaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoAyI5ChRBcHByb3ZlRHJhZnRSZXNwb25zZRIhCgVkcmFmdBgBIAEoCzISLm1haWxnYXRlLnYxLkRyYWZ0Ij8KElJlamVjdERyYWZ0UmVxdWVzdBIKCgJpZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgDEgwKBG5vdGUYAyABKAkiOAoTUmVqZWN0RHJhZnRSZXNwb25zZRIhCgVkcmFmdBgBIAEoCzISLm1haWxnYXRlLnYxLkRyYWZ0IjAKEVJldHJ5RHJhZnRSZXF1ZXN0EgoKAmlkGAEgASgJEg8KB3ZlcnNpb24YAiABKAMiNwoSUmV0cnlEcmFmdFJlc3BvbnNlEiEKBWRyYWZ0GAEgASgLMhIubWFpbGdhdGUudjEuRHJhZnQiMQoSRGVsZXRlRHJhZnRSZXF1ZXN0EgoKAmlkGAEgASgJEg8KB3ZlcnNpb24YAiABKAMiFQoTRGVsZXRlRHJhZnRSZXNwb25zZSrUAQoKRHJhZnRTdGF0ZRIbChdEUkFGVF9TVEFURV9VTlNQRUNJRklFRBAAEhUKEURSQUZUX1NUQVRFX0RSQUZUEAESFwoTRFJBRlRfU1RBVEVfV0FJVElORxACEhgKFERSQUZUX1NUQVRFX0FQUFJPVkVEEAMSFwoTRFJBRlRfU1RBVEVfU0VORElORxAEEhQKEERSQUZUX1NUQVRFX1NFTlQQBRIYChREUkFGVF9TVEFURV9SRUpFQ1RFRBAGEhYKEkRSQUZUX1NUQVRFX0ZBSUxFRBAHMtUECgxEcmFmdFNlcnZpY2USTQoKTGlzdERyYWZ0cxIeLm1haWxnYXRlLnYxLkxpc3REcmFmdHNSZXF1ZXN0Gh8ubWFpbGdhdGUudjEuTGlzdERyYWZ0c1Jlc3BvbnNlEkcKCEdldERyYWZ0EhwubWFpbGdhdGUudjEuR2V0RHJhZnRSZXF1ZXN0Gh0ubWFpbGdhdGUudjEuR2V0RHJhZnRSZXNwb25zZRJTCgxBcHByb3ZlRHJhZnQSIC5tYWlsZ2F0ZS52MS5BcHByb3ZlRHJhZnRSZXF1ZXN0GiEubWFpbGdhdGUudjEuQXBwcm92ZURyYWZ0UmVzcG9uc2USUAoLUmVqZWN0RHJhZnQSHy5tYWlsZ2F0ZS52MS5SZWplY3REcmFmdFJlcXVlc3QaIC5tYWlsZ2F0ZS52MS5SZWplY3REcmFmdFJlc3BvbnNlEk0KClJldHJ5RHJhZnQSHi5tYWlsZ2F0ZS52MS5SZXRyeURyYWZ0UmVxdWVzdBofLm1haWxnYXRlLnYxLlJldHJ5RHJhZnRSZXNwb25zZRJQCgtEZWxldGVEcmFmdBIfLm1haWxnYXRlLnYxLkRlbGV0ZURyYWZ0UmVxdWVzdBogLm1haWxnYXRlLnYxLkRlbGV0ZURyYWZ0UmVzcG9uc2USZQoSR2V0RHJhZnRBdHRhY2htZW50EiYubWFpbGdhdGUudjEuR2V0RHJhZnRBdHRhY2htZW50UmVxdWVzdBonLm1haWxnYXRlLnYxLkdldERyYWZ0QXR0YWNobWVudFJlc3BvbnNlQo8BCg9jb20ubWFpbGdhdGUudjFCCkRyYWZ0UHJvdG9QAVojbWFpbGdhdGUvZ2VuL21haWxnYXRlL3YxO21haWxnYXRldjGiAgNNWFiqAgtNYWlsZ2F0ZS5WMcoCC01haWxnYXRlXFYx4gIXTWFpbGdhdGVcVjFcR1BCTWV0YWRhdGHqAgxNYWlsZ2F0ZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChdtYWlsZ2F0ZS92MS9kcmFmdC5wcm90bxILbWFpbGdhdGUudjEibAoPRHJhZnRBdHRhY2htZW50EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEdHlwZRgDIAEoCRIMCgRzaXplGAQgASgDEiMKBGxpbmsYBSABKAsyFS5tYWlsZ2F0ZS52MS5GaWxlTGluayK2AQoIRmlsZUxpbmsSCwoDdXJsGAEgASgJEhEKCWF2YWlsYWJsZRgCIAEoCBIQCghsYXN0X2RheRgDIAEoCRIRCglkb3dubG9hZHMYBCABKAUSNwoTZmlyc3RfZG93bmxvYWRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLAoIZW5kZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIj0KElN0b3BTaGFyaW5nUmVxdWVzdBIQCghkcmFmdF9pZBgBIAEoCRIVCg1hdHRhY2htZW50X2lkGAIgASgJIjgKE1N0b3BTaGFyaW5nUmVzcG9uc2USIQoFZHJhZnQYASABKAsyEi5tYWlsZ2F0ZS52MS5EcmFmdCJEChlHZXREcmFmdEF0dGFjaG1lbnRSZXF1ZXN0EhAKCGRyYWZ0X2lkGAEgASgJEhUKDWF0dGFjaG1lbnRfaWQYAiABKAkiXAoaR2V0RHJhZnRBdHRhY2htZW50UmVzcG9uc2USMAoKYXR0YWNobWVudBgBIAEoCzIcLm1haWxnYXRlLnYxLkRyYWZ0QXR0YWNobWVudBIMCgRkYXRhGAIgASgMIrAECgVEcmFmdBIKCgJpZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgDEhIKCm1haWxib3hfaWQYAyABKAkSJgoFc3RhdGUYBCABKA4yFy5tYWlsZ2F0ZS52MS5EcmFmdFN0YXRlEgoKAnRvGAUgAygJEgoKAmNjGAYgAygJEgsKA2JjYxgHIAMoCRIPCgdzdWJqZWN0GAggASgJEgwKBHRleHQYCSABKAkSEwoLaW5fcmVwbHlfdG8YCiABKAkSFQoNY29ubmVjdGlvbl9pZBgLIAEoCRIVCg1kZWNpc2lvbl9ub3RlGAwgASgJEhIKCmxhc3RfZXJyb3IYDSABKAkSEgoKY29weV9lcnJvchgOIAEoCRIQCghhdHRlbXB0cxgPIAEoBRIPCgdzdGFsbGVkGBAgASgIEi4KCmRlY2lkZWRfYXQYESABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB3NlbnRfYXQYEiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYEyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjEKC2F0dGFjaG1lbnRzGBUgAygLMhwubWFpbGdhdGUudjEuRHJhZnRBdHRhY2htZW50EgwKBGh0bWwYFiABKAkidwoRTGlzdERyYWZ0c1JlcXVlc3QSEgoKbWFpbGJveF9pZBgBIAEoCRInCgZzdGF0ZXMYAiADKA4yFy5tYWlsZ2F0ZS52MS5EcmFmdFN0YXRlEhEKCXBhZ2Vfc2l6ZRgDIAEoBRISCgpwYWdlX3Rva2VuGAQgASgJIlEKEkxpc3REcmFmdHNSZXNwb25zZRIiCgZkcmFmdHMYASADKAsyEi5tYWlsZ2F0ZS52MS5EcmFmdBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiHQoPR2V0RHJhZnRSZXF1ZXN0EgoKAmlkGAEgASgJIjUKEEdldERyYWZ0UmVzcG9uc2USIQoFZHJhZnQYASABKAsyEi5tYWlsZ2F0ZS52MS5EcmFmdCIyChNBcHByb3ZlRHJhZnRSZXF1ZXN0EgoKAmlkGAEgASgJEg8KB3ZlcnNpb24YAiABKAMiOQoUQXBwcm92ZURyYWZ0UmVzcG9uc2USIQoFZHJhZnQYASABKAsyEi5tYWlsZ2F0ZS52MS5EcmFmdCI/ChJSZWplY3REcmFmdFJlcXVlc3QSCgoCaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoAxIMCgRub3RlGAMgASgJIjgKE1JlamVjdERyYWZ0UmVzcG9uc2USIQoFZHJhZnQYASABKAsyEi5tYWlsZ2F0ZS52MS5EcmFmdCIwChFSZXRyeURyYWZ0UmVxdWVzdBIKCgJpZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgDIjcKElJldHJ5RHJhZnRSZXNwb25zZRIhCgVkcmFmdBgBIAEoCzISLm1haWxnYXRlLnYxLkRyYWZ0IjEKEkRlbGV0ZURyYWZ0UmVxdWVzdBIKCgJpZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgDIhUKE0RlbGV0ZURyYWZ0UmVzcG9uc2Uq1AEKCkRyYWZ0U3RhdGUSGwoXRFJBRlRfU1RBVEVfVU5TUEVDSUZJRUQQABIVChFEUkFGVF9TVEFURV9EUkFGVBABEhcKE0RSQUZUX1NUQVRFX1dBSVRJTkcQAhIYChREUkFGVF9TVEFURV9BUFBST1ZFRBADEhcKE0RSQUZUX1NUQVRFX1NFTkRJTkcQBBIUChBEUkFGVF9TVEFURV9TRU5UEAUSGAoURFJBRlRfU1RBVEVfUkVKRUNURUQQBhIWChJEUkFGVF9TVEFURV9GQUlMRUQQBzKnBQoMRHJhZnRTZXJ2aWNlEk0KCkxpc3REcmFmdHMSHi5tYWlsZ2F0ZS52MS5MaXN0RHJhZnRzUmVxdWVzdBofLm1haWxnYXRlLnYxLkxpc3REcmFmdHNSZXNwb25zZRJHCghHZXREcmFmdBIcLm1haWxnYXRlLnYxLkdldERyYWZ0UmVxdWVzdBodLm1haWxnYXRlLnYxLkdldERyYWZ0UmVzcG9uc2USUwoMQXBwcm92ZURyYWZ0EiAubWFpbGdhdGUudjEuQXBwcm92ZURyYWZ0UmVxdWVzdBohLm1haWxnYXRlLnYxLkFwcHJvdmVEcmFmdFJlc3BvbnNlElAKC1JlamVjdERyYWZ0Eh8ubWFpbGdhdGUudjEuUmVqZWN0RHJhZnRSZXF1ZXN0GiAubWFpbGdhdGUudjEuUmVqZWN0RHJhZnRSZXNwb25zZRJNCgpSZXRyeURyYWZ0Eh4ubWFpbGdhdGUudjEuUmV0cnlEcmFmdFJlcXVlc3QaHy5tYWlsZ2F0ZS52MS5SZXRyeURyYWZ0UmVzcG9uc2USUAoLRGVsZXRlRHJhZnQSHy5tYWlsZ2F0ZS52MS5EZWxldGVEcmFmdFJlcXVlc3QaIC5tYWlsZ2F0ZS52MS5EZWxldGVEcmFmdFJlc3BvbnNlEmUKEkdldERyYWZ0QXR0YWNobWVudBImLm1haWxnYXRlLnYxLkdldERyYWZ0QXR0YWNobWVudFJlcXVlc3QaJy5tYWlsZ2F0ZS52MS5HZXREcmFmdEF0dGFjaG1lbnRSZXNwb25zZRJQCgtTdG9wU2hhcmluZxIfLm1haWxnYXRlLnYxLlN0b3BTaGFyaW5nUmVxdWVzdBogLm1haWxnYXRlLnYxLlN0b3BTaGFyaW5nUmVzcG9uc2VCjwEKD2NvbS5tYWlsZ2F0ZS52MUIKRHJhZnRQcm90b1ABWiNtYWlsZ2F0ZS9nZW4vbWFpbGdhdGUvdjE7bWFpbGdhdGV2MaICA01YWKoCC01haWxnYXRlLlYxygILTWFpbGdhdGVcVjHiAhdNYWlsZ2F0ZVxWMVxHUEJNZXRhZGF0YeoCDE1haWxnYXRlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message mailgate.v1.DraftAttachment
@@ -37,6 +37,13 @@ export type DraftAttachment = Message<"mailgate.v1.DraftAttachment"> & {
    * @generated from field: int64 size = 4;
    */
   size: bigint;
+
+  /**
+   * Set if the file is too large for a mail: the mail has this link.
+   *
+   * @generated from field: mailgate.v1.FileLink link = 5;
+   */
+  link?: FileLink | undefined;
 };
 
 /**
@@ -45,6 +52,95 @@ export type DraftAttachment = Message<"mailgate.v1.DraftAttachment"> & {
  */
 export const DraftAttachmentSchema: GenMessage<DraftAttachment> = /*@__PURE__*/
   messageDesc(file_mailgate_v1_draft, 0);
+
+/**
+ * @generated from message mailgate.v1.FileLink
+ */
+export type FileLink = Message<"mailgate.v1.FileLink"> & {
+  /**
+   * @generated from field: string url = 1;
+   */
+  url: string;
+
+  /**
+   * It works now.
+   *
+   * @generated from field: bool available = 2;
+   */
+  available: boolean;
+
+  /**
+   * The last day it works, as YYYY-MM-DD.
+   *
+   * @generated from field: string last_day = 3;
+   */
+  lastDay: string;
+
+  /**
+   * Complete downloads since it was sent.
+   *
+   * @generated from field: int32 downloads = 4;
+   */
+  downloads: number;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp first_downloaded_at = 5;
+   */
+  firstDownloadedAt?: Timestamp | undefined;
+
+  /**
+   * When the owner stopped sharing it.
+   *
+   * @generated from field: google.protobuf.Timestamp ended_at = 6;
+   */
+  endedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message mailgate.v1.FileLink.
+ * Use `create(FileLinkSchema)` to create a new message.
+ */
+export const FileLinkSchema: GenMessage<FileLink> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_draft, 1);
+
+/**
+ * @generated from message mailgate.v1.StopSharingRequest
+ */
+export type StopSharingRequest = Message<"mailgate.v1.StopSharingRequest"> & {
+  /**
+   * @generated from field: string draft_id = 1;
+   */
+  draftId: string;
+
+  /**
+   * @generated from field: string attachment_id = 2;
+   */
+  attachmentId: string;
+};
+
+/**
+ * Describes the message mailgate.v1.StopSharingRequest.
+ * Use `create(StopSharingRequestSchema)` to create a new message.
+ */
+export const StopSharingRequestSchema: GenMessage<StopSharingRequest> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_draft, 2);
+
+/**
+ * @generated from message mailgate.v1.StopSharingResponse
+ */
+export type StopSharingResponse = Message<"mailgate.v1.StopSharingResponse"> & {
+  /**
+   * @generated from field: mailgate.v1.Draft draft = 1;
+   */
+  draft?: Draft | undefined;
+};
+
+/**
+ * Describes the message mailgate.v1.StopSharingResponse.
+ * Use `create(StopSharingResponseSchema)` to create a new message.
+ */
+export const StopSharingResponseSchema: GenMessage<StopSharingResponse> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_draft, 3);
 
 /**
  * @generated from message mailgate.v1.GetDraftAttachmentRequest
@@ -66,7 +162,7 @@ export type GetDraftAttachmentRequest = Message<"mailgate.v1.GetDraftAttachmentR
  * Use `create(GetDraftAttachmentRequestSchema)` to create a new message.
  */
 export const GetDraftAttachmentRequestSchema: GenMessage<GetDraftAttachmentRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 1);
+  messageDesc(file_mailgate_v1_draft, 4);
 
 /**
  * @generated from message mailgate.v1.GetDraftAttachmentResponse
@@ -88,7 +184,7 @@ export type GetDraftAttachmentResponse = Message<"mailgate.v1.GetDraftAttachment
  * Use `create(GetDraftAttachmentResponseSchema)` to create a new message.
  */
 export const GetDraftAttachmentResponseSchema: GenMessage<GetDraftAttachmentResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 2);
+  messageDesc(file_mailgate_v1_draft, 5);
 
 /**
  * @generated from message mailgate.v1.Draft
@@ -218,7 +314,7 @@ export type Draft = Message<"mailgate.v1.Draft"> & {
  * Use `create(DraftSchema)` to create a new message.
  */
 export const DraftSchema: GenMessage<Draft> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 3);
+  messageDesc(file_mailgate_v1_draft, 6);
 
 /**
  * @generated from message mailgate.v1.ListDraftsRequest
@@ -252,7 +348,7 @@ export type ListDraftsRequest = Message<"mailgate.v1.ListDraftsRequest"> & {
  * Use `create(ListDraftsRequestSchema)` to create a new message.
  */
 export const ListDraftsRequestSchema: GenMessage<ListDraftsRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 4);
+  messageDesc(file_mailgate_v1_draft, 7);
 
 /**
  * @generated from message mailgate.v1.ListDraftsResponse
@@ -274,7 +370,7 @@ export type ListDraftsResponse = Message<"mailgate.v1.ListDraftsResponse"> & {
  * Use `create(ListDraftsResponseSchema)` to create a new message.
  */
 export const ListDraftsResponseSchema: GenMessage<ListDraftsResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 5);
+  messageDesc(file_mailgate_v1_draft, 8);
 
 /**
  * @generated from message mailgate.v1.GetDraftRequest
@@ -291,7 +387,7 @@ export type GetDraftRequest = Message<"mailgate.v1.GetDraftRequest"> & {
  * Use `create(GetDraftRequestSchema)` to create a new message.
  */
 export const GetDraftRequestSchema: GenMessage<GetDraftRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 6);
+  messageDesc(file_mailgate_v1_draft, 9);
 
 /**
  * @generated from message mailgate.v1.GetDraftResponse
@@ -308,7 +404,7 @@ export type GetDraftResponse = Message<"mailgate.v1.GetDraftResponse"> & {
  * Use `create(GetDraftResponseSchema)` to create a new message.
  */
 export const GetDraftResponseSchema: GenMessage<GetDraftResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 7);
+  messageDesc(file_mailgate_v1_draft, 10);
 
 /**
  * @generated from message mailgate.v1.ApproveDraftRequest
@@ -330,7 +426,7 @@ export type ApproveDraftRequest = Message<"mailgate.v1.ApproveDraftRequest"> & {
  * Use `create(ApproveDraftRequestSchema)` to create a new message.
  */
 export const ApproveDraftRequestSchema: GenMessage<ApproveDraftRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 8);
+  messageDesc(file_mailgate_v1_draft, 11);
 
 /**
  * @generated from message mailgate.v1.ApproveDraftResponse
@@ -347,7 +443,7 @@ export type ApproveDraftResponse = Message<"mailgate.v1.ApproveDraftResponse"> &
  * Use `create(ApproveDraftResponseSchema)` to create a new message.
  */
 export const ApproveDraftResponseSchema: GenMessage<ApproveDraftResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 9);
+  messageDesc(file_mailgate_v1_draft, 12);
 
 /**
  * @generated from message mailgate.v1.RejectDraftRequest
@@ -374,7 +470,7 @@ export type RejectDraftRequest = Message<"mailgate.v1.RejectDraftRequest"> & {
  * Use `create(RejectDraftRequestSchema)` to create a new message.
  */
 export const RejectDraftRequestSchema: GenMessage<RejectDraftRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 10);
+  messageDesc(file_mailgate_v1_draft, 13);
 
 /**
  * @generated from message mailgate.v1.RejectDraftResponse
@@ -391,7 +487,7 @@ export type RejectDraftResponse = Message<"mailgate.v1.RejectDraftResponse"> & {
  * Use `create(RejectDraftResponseSchema)` to create a new message.
  */
 export const RejectDraftResponseSchema: GenMessage<RejectDraftResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 11);
+  messageDesc(file_mailgate_v1_draft, 14);
 
 /**
  * @generated from message mailgate.v1.RetryDraftRequest
@@ -413,7 +509,7 @@ export type RetryDraftRequest = Message<"mailgate.v1.RetryDraftRequest"> & {
  * Use `create(RetryDraftRequestSchema)` to create a new message.
  */
 export const RetryDraftRequestSchema: GenMessage<RetryDraftRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 12);
+  messageDesc(file_mailgate_v1_draft, 15);
 
 /**
  * @generated from message mailgate.v1.RetryDraftResponse
@@ -430,7 +526,7 @@ export type RetryDraftResponse = Message<"mailgate.v1.RetryDraftResponse"> & {
  * Use `create(RetryDraftResponseSchema)` to create a new message.
  */
 export const RetryDraftResponseSchema: GenMessage<RetryDraftResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 13);
+  messageDesc(file_mailgate_v1_draft, 16);
 
 /**
  * @generated from message mailgate.v1.DeleteDraftRequest
@@ -452,7 +548,7 @@ export type DeleteDraftRequest = Message<"mailgate.v1.DeleteDraftRequest"> & {
  * Use `create(DeleteDraftRequestSchema)` to create a new message.
  */
 export const DeleteDraftRequestSchema: GenMessage<DeleteDraftRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 14);
+  messageDesc(file_mailgate_v1_draft, 17);
 
 /**
  * @generated from message mailgate.v1.DeleteDraftResponse
@@ -465,7 +561,7 @@ export type DeleteDraftResponse = Message<"mailgate.v1.DeleteDraftResponse"> & {
  * Use `create(DeleteDraftResponseSchema)` to create a new message.
  */
 export const DeleteDraftResponseSchema: GenMessage<DeleteDraftResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_draft, 15);
+  messageDesc(file_mailgate_v1_draft, 18);
 
 /**
  * @generated from enum mailgate.v1.DraftState
@@ -591,6 +687,17 @@ export const DraftService: GenService<{
     methodKind: "unary";
     input: typeof GetDraftAttachmentRequestSchema;
     output: typeof GetDraftAttachmentResponseSchema;
+  },
+  /**
+   * StopSharing ends the link to a file at once and deletes the file. The
+   * mail stays as it is.
+   *
+   * @generated from rpc mailgate.v1.DraftService.StopSharing
+   */
+  stopSharing: {
+    methodKind: "unary";
+    input: typeof StopSharingRequestSchema;
+    output: typeof StopSharingResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_mailgate_v1_draft, 0);

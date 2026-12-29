@@ -23,6 +23,7 @@ type Service struct {
 	Store     Store
 	Drafts    Drafts
 	Uploads   Uploads
+	Shared    SharedFiles
 	Tokens    Tokens
 	Vault     Vault
 	IMAP      IMAP
@@ -30,6 +31,11 @@ type Service struct {
 	Discovery Discovery
 	Audit     Audit
 	Operator  Operator
+	// Files is nil if the server has no folder for them; Limits.Link is 0
+	// then.
+	Files Files
+	// FilesURL is the start of every link to a file; its token follows.
+	FilesURL string
 	// Notifier and Changes are optional.
 	Notifier Notifier
 	Changes  Changes

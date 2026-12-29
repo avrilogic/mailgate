@@ -129,7 +129,7 @@ func TestStalled(t *testing.T) {
 	if err := d.StartSending(false, now.Add(time.Hour)); !kernel.Is(err, kernel.Precondition) {
 		t.Errorf("an agent never resends a stalled draft: %v", err)
 	}
-	if err := d.CheckDelete(now); !kernel.Is(err, kernel.Precondition) {
+	if err := d.CheckDelete(nil, now); !kernel.Is(err, kernel.Precondition) {
 		t.Errorf("a draft being sent cannot be deleted: %v", err)
 	}
 	if err := d.StartSending(true, now.Add(time.Hour)); err != nil || d.Data().Attempts != 1 {
@@ -172,7 +172,7 @@ func TestRequestByLevel(t *testing.T) {
 func TestCompose(t *testing.T) {
 	m := box(t, LevelApprove)
 	d, _ := NewDraft(uuid.NewV7(), m, agent, Content{To: []string{"anna@friends.test"}, Bcc: []string{"secret@x.test"}, Subject: "Grüße", Text: "Hallo Anna,\nbis bald."}, Reply{MessageID: "<1@a.test>"}, now)
-	raw, err := d.Compose(m, now, nil)
+	raw, err := d.Compose(m, now, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func TestAttachments(t *testing.T) {
 	if err := d.Attach(m, big, limits, now); !kernel.Is(err, kernel.Invalid) {
 		t.Errorf("total over the limit: %v", err)
 	}
-	raw, err := d.Compose(m, now, map[uuid.UUID][]byte{f.ID: f.Data})
+	raw, err := d.Compose(m, now, map[uuid.UUID][]byte{f.ID: f.Data}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestAttachments(t *testing.T) {
 			t.Errorf("missing %q in\n%s", want, msg)
 		}
 	}
-	if _, err := d.Compose(m, now, nil); err == nil {
+	if _, err := d.Compose(m, now, nil, nil); err == nil {
 		t.Error("a missing file must be an error, not a silent gap")
 	}
 	if err := d.Detach(m, f.ID, now); err != nil || len(d.Data().Attachments) != 0 {
@@ -235,7 +235,7 @@ func TestHTML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, _ := d.Compose(m, now, nil)
+	raw, _ := d.Compose(m, now, nil, nil)
 	msg := string(raw)
 	for _, want := range []string{"multipart/alternative", "Content-Type: text/plain; charset=utf-8", "Content-Type: text/html; charset=utf-8", "<b>there</b>"} {
 		if !strings.Contains(msg, want) {

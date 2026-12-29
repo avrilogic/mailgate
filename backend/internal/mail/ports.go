@@ -2,6 +2,7 @@ package mail
 
 import (
 	"context"
+	"io"
 	"time"
 	"uuid"
 
@@ -52,6 +53,10 @@ type Uploads interface {
 	// with (otherwise kernel.Conflict) and moves u to the new version.
 	// Pieces that no longer belong to it go in the same transaction.
 	SaveUpload(ctx context.Context, u *Upload) error
+	// ReserveUpload is SaveUpload for one that takes room for its file. If
+	// all files together would then take more than space, it is NoSpace. Two
+	// at the same time cannot both take the last room.
+	ReserveUpload(ctx context.Context, u *Upload, space int64, now time.Time) error
 	// AddChunk keeps piece n of the running transfer; kernel.Conflict if
 	// another one took its place.
 	AddChunk(ctx context.Context, u *Upload, n int, data []byte) error
@@ -62,6 +67,38 @@ type Uploads interface {
 	// DeleteExpiredUploads deletes what expired by now, except transfers
 	// that started after stalled.
 	DeleteExpiredUploads(ctx context.Context, now, stalled time.Time) (int64, error)
+}
+
+// SharedFiles keeps what is known about files behind links; Files has their
+// bytes.
+type SharedFiles interface {
+	// SaveDraftShared saves the draft, its new file f and the used upload,
+	// in one transaction; version checks as SaveDraft and SaveUpload.
+	SaveDraftShared(ctx context.Context, actor kernel.Actor, d *Draft, f *SharedFile, u *Upload) (*Draft, error)
+	// SharedByToken finds the file of an active account. The token is the
+	// right to it, so there is no actor.
+	SharedByToken(ctx context.Context, token string) (*SharedFile, error)
+	// SharedOf returns the files of these drafts.
+	SharedOf(ctx context.Context, actor kernel.Actor, drafts []uuid.UUID) ([]*SharedFile, error)
+	// SaveShared writes f if the stored version is still the one f was read
+	// with; otherwise kernel.Conflict.
+	SaveShared(ctx context.Context, f *SharedFile) error
+	// UsedSpace is what all files take, those on their way included.
+	UsedSpace(ctx context.Context, now time.Time) (int64, error)
+	// NeededFiles returns those of files that an upload or a file still
+	// available at that time names.
+	NeededFiles(ctx context.Context, files []uuid.UUID, at time.Time) ([]uuid.UUID, error)
+}
+
+// Files keeps bytes that are too many for the database.
+type Files interface {
+	// Create starts a new file. It is safe on the disk once Close returned
+	// no error.
+	Create(id uuid.UUID) (io.WriteCloser, error)
+	Open(id uuid.UUID) (io.ReadSeekCloser, error)
+	// Delete is content if there is no such file.
+	Delete(id uuid.UUID) error
+	List() ([]uuid.UUID, error)
 }
 
 // Operator tells what the operator set. It may change at any time.

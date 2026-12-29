@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mailgate/v1/admin.proto.
  */
 export const file_mailgate_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChdtYWlsZ2F0ZS92MS9hZG1pbi5wcm90bxILbWFpbGdhdGUudjEiQAoIU2V0dGluZ3MSHgoRbWF4X2F0dGFjaG1lbnRfbWIYASABKAVIAIgBAUIUChJfbWF4X2F0dGFjaG1lbnRfbWIiUQoVVXBkYXRlU2V0dGluZ3NSZXF1ZXN0Eg8KB3ZlcnNpb24YASABKAMSJwoIc2V0dGluZ3MYAiABKAsyFS5tYWlsZ2F0ZS52MS5TZXR0aW5ncyJSChZVcGRhdGVTZXR0aW5nc1Jlc3BvbnNlEicKCHNldHRpbmdzGAEgASgLMhUubWFpbGdhdGUudjEuU2V0dGluZ3MSDwoHdmVyc2lvbhgCIAEoAyIUChJHZXRQbGF0Zm9ybVJlcXVlc3QioQMKE0dldFBsYXRmb3JtUmVzcG9uc2USEgoKcHVibGljX3VybBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEhQKDG9wZW5fc2lnbl91cBgDIAEoCBIWCg5nb29nbGVfc2lnbl9pbhgEIAEoCBIMCgRwdXNoGAUgASgIEhQKDHBvc3RnYXRlX3VybBgGIAEoCRIYChB1cHN0cmVhbV9yZXBvcnRzGAcgASgIEhoKEnVwc3RyZWFtX3JlcG9ydGVycxgIIAEoCRIVCg11cHN0cmVhbV9pbmZvGAkgAygJEhIKCm1haWxfcG9ydHMYCiADKAUSHQoVbWFpbF9wcml2YXRlX25ldHdvcmtzGAsgASgIEg0KBXBhZ2VzGAwgAygJEhAKCGFjY291bnRzGA0gASgFEicKCHNldHRpbmdzGA4gASgLMhUubWFpbGdhdGUudjEuU2V0dGluZ3MSGAoQc2V0dGluZ3NfdmVyc2lvbhgPIAEoAxIvChBkZWZhdWx0X3NldHRpbmdzGBAgASgLMhUubWFpbGdhdGUudjEuU2V0dGluZ3MyuwEKDEFkbWluU2VydmljZRJQCgtHZXRQbGF0Zm9ybRIfLm1haWxnYXRlLnYxLkdldFBsYXRmb3JtUmVxdWVzdBogLm1haWxnYXRlLnYxLkdldFBsYXRmb3JtUmVzcG9uc2USWQoOVXBkYXRlU2V0dGluZ3MSIi5tYWlsZ2F0ZS52MS5VcGRhdGVTZXR0aW5nc1JlcXVlc3QaIy5tYWlsZ2F0ZS52MS5VcGRhdGVTZXR0aW5nc1Jlc3BvbnNlQo8BCg9jb20ubWFpbGdhdGUudjFCCkFkbWluUHJvdG9QAVojbWFpbGdhdGUvZ2VuL21haWxnYXRlL3YxO21haWxnYXRldjGiAgNNWFiqAgtNYWlsZ2F0ZS5WMcoCC01haWxnYXRlXFYx4gIXTWFpbGdhdGVcVjFcR1BCTWV0YWRhdGHqAgxNYWlsZ2F0ZTo6VjFiBnByb3RvMw");
+  fileDesc("ChdtYWlsZ2F0ZS92MS9hZG1pbi5wcm90bxILbWFpbGdhdGUudjEi+wEKCFNldHRpbmdzEh4KEW1heF9hdHRhY2htZW50X21iGAEgASgFSACIAQESEwoLc2hhcmVfbGlua3MYAiABKAgSGAoLbWF4X2xpbmtfZ2IYAyABKAVIAYgBARIWCglrZWVwX2RheXMYBCABKAVIAogBARIcCg9rZWVwX2FmdGVyX2RheXMYBSABKAVIA4gBARIVCghzcGFjZV9nYhgGIAEoBUgEiAEBQhQKEl9tYXhfYXR0YWNobWVudF9tYkIOCgxfbWF4X2xpbmtfZ2JCDAoKX2tlZXBfZGF5c0ISChBfa2VlcF9hZnRlcl9kYXlzQgsKCV9zcGFjZV9nYiJRChVVcGRhdGVTZXR0aW5nc1JlcXVlc3QSDwoHdmVyc2lvbhgBIAEoAxInCghzZXR0aW5ncxgCIAEoCzIVLm1haWxnYXRlLnYxLlNldHRpbmdzIlIKFlVwZGF0ZVNldHRpbmdzUmVzcG9uc2USJwoIc2V0dGluZ3MYASABKAsyFS5tYWlsZ2F0ZS52MS5TZXR0aW5ncxIPCgd2ZXJzaW9uGAIgASgDIhQKEkdldFBsYXRmb3JtUmVxdWVzdCLOAwoTR2V0UGxhdGZvcm1SZXNwb25zZRISCgpwdWJsaWNfdXJsGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSFAoMb3Blbl9zaWduX3VwGAMgASgIEhYKDmdvb2dsZV9zaWduX2luGAQgASgIEgwKBHB1c2gYBSABKAgSFAoMcG9zdGdhdGVfdXJsGAYgASgJEhgKEHVwc3RyZWFtX3JlcG9ydHMYByABKAgSGgoSdXBzdHJlYW1fcmVwb3J0ZXJzGAggASgJEhUKDXVwc3RyZWFtX2luZm8YCSADKAkSEgoKbWFpbF9wb3J0cxgKIAMoBRIdChVtYWlsX3ByaXZhdGVfbmV0d29ya3MYCyABKAgSDQoFcGFnZXMYDCADKAkSEAoIYWNjb3VudHMYDSABKAUSJwoIc2V0dGluZ3MYDiABKAsyFS5tYWlsZ2F0ZS52MS5TZXR0aW5ncxIYChBzZXR0aW5nc192ZXJzaW9uGA8gASgDEi8KEGRlZmF1bHRfc2V0dGluZ3MYECABKAsyFS5tYWlsZ2F0ZS52MS5TZXR0aW5ncxIXCg9jYW5fc2hhcmVfbGlua3MYESABKAgSEgoKdXNlZF9zcGFjZRgSIAEoAzK7AQoMQWRtaW5TZXJ2aWNlElAKC0dldFBsYXRmb3JtEh8ubWFpbGdhdGUudjEuR2V0UGxhdGZvcm1SZXF1ZXN0GiAubWFpbGdhdGUudjEuR2V0UGxhdGZvcm1SZXNwb25zZRJZCg5VcGRhdGVTZXR0aW5ncxIiLm1haWxnYXRlLnYxLlVwZGF0ZVNldHRpbmdzUmVxdWVzdBojLm1haWxnYXRlLnYxLlVwZGF0ZVNldHRpbmdzUmVzcG9uc2VCjwEKD2NvbS5tYWlsZ2F0ZS52MUIKQWRtaW5Qcm90b1ABWiNtYWlsZ2F0ZS9nZW4vbWFpbGdhdGUvdjE7bWFpbGdhdGV2MaICA01YWKoCC01haWxnYXRlLlYxygILTWFpbGdhdGVcVjHiAhdNYWlsZ2F0ZVxWMVxHUEJNZXRhZGF0YeoCDE1haWxnYXRlOjpWMWIGcHJvdG8z");
 
 /**
  * Settings an admin may change. One that is not set leaves it to the
@@ -20,11 +20,43 @@ export const file_mailgate_v1_admin: GenFile = /*@__PURE__*/
  */
 export type Settings = Message<"mailgate.v1.Settings"> & {
   /**
-   * The largest file on a draft.
+   * The largest file inside a mail.
    *
    * @generated from field: optional int32 max_attachment_mb = 1;
    */
   maxAttachmentMb?: number | undefined;
+
+  /**
+   * Larger files go out as a download link. The rest counts for them.
+   *
+   * @generated from field: bool share_links = 2;
+   */
+  shareLinks: boolean;
+
+  /**
+   * @generated from field: optional int32 max_link_gb = 3;
+   */
+  maxLinkGb?: number | undefined;
+
+  /**
+   * How many days a file is there after sending, and how many after its
+   * first complete download.
+   *
+   * @generated from field: optional int32 keep_days = 4;
+   */
+  keepDays?: number | undefined;
+
+  /**
+   * @generated from field: optional int32 keep_after_days = 5;
+   */
+  keepAfterDays?: number | undefined;
+
+  /**
+   * What all these files may take together.
+   *
+   * @generated from field: optional int32 space_gb = 6;
+   */
+  spaceGb?: number | undefined;
 };
 
 /**
@@ -184,6 +216,21 @@ export type GetPlatformResponse = Message<"mailgate.v1.GetPlatformResponse"> & {
    * @generated from field: mailgate.v1.Settings default_settings = 16;
    */
   defaultSettings?: Settings | undefined;
+
+  /**
+   * The server has a folder for files (MAILGATE_FILES_DIR); without one
+   * share_links cannot be set.
+   *
+   * @generated from field: bool can_share_links = 17;
+   */
+  canShareLinks: boolean;
+
+  /**
+   * What the files behind links take now, in bytes.
+   *
+   * @generated from field: int64 used_space = 18;
+   */
+  usedSpace: bigint;
 };
 
 /**

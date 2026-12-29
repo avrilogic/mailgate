@@ -29,6 +29,9 @@ type Config struct {
 	// MaxAttachmentMB is the largest file on a draft, unless an admin sets
 	// another one in the web app.
 	MaxAttachmentMB int
+	// FilesDir is a folder for files that go out as a download link; empty
+	// if there are none.
+	FilesDir string
 	// OpenSignUp lets anybody sign up without an invitation.
 	OpenSignUp bool
 	// GoogleClientID and GoogleSecret turn on Google sign-in.
@@ -77,6 +80,7 @@ func Load(get func(string) string) (Config, error) {
 		VAPIDKeys:      secret(get, "MAILGATE_VAPID_KEYS"),
 		VAPIDSubject:   get("MAILGATE_VAPID_SUBJECT"),
 		PagesDir:       get("MAILGATE_PAGES_DIR"),
+		FilesDir:       get("MAILGATE_FILES_DIR"),
 		PostgateURL:    strings.TrimSpace(get("MAILGATE_POSTGATE_URL")),
 		PostgateKey:    secret(get, "MAILGATE_POSTGATE_KEY"),
 	}

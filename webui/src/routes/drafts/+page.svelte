@@ -11,8 +11,8 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { connections, drafts, errorText, isStale, mailboxes } from '#lib/api.js';
 	import { live, Topic } from '#lib/live.svelte.js';
-	import { when } from '#lib/format.js';
-	import { DraftState, type Draft } from '#lib/gen/mailgate/v1/draft_pb.js';
+	import { day, size, when } from '#lib/format.js';
+	import { DraftState, type Draft, type DraftAttachment } from '#lib/gen/mailgate/v1/draft_pb.js';
 
 	let waiting = $state<Draft[]>([]);
 	let others = $state<Draft[]>([]);
@@ -119,9 +119,29 @@
 	}
 	let showHtml = $state<Record<string, boolean>>({});
 
-	function size(n: bigint) {
-		const b = Number(n);
-		return b < 1024 ? `${b} B` : b < 1 << 20 ? `${Math.round(b / 1024)} KB` : `${(b / (1 << 20)).toFixed(1)} MB`;
+	/** What became of a file that went out as a link. */
+	function linkState(a: DraftAttachment) {
+		const l = a.link!;
+		const times = l.downloads === 0 ? 'not downloaded yet' : l.downloads === 1 ? 'downloaded once' : `downloaded ${l.downloads} times`;
+		const until = l.available ? `link until ${day(l.lastDay)}` : l.endedAt ? 'no longer shared' : `link expired on ${day(l.lastDay)}`;
+		return `${until}, ${times}`;
+	}
+
+	let ending = $state<{ draft: Draft; file: DraftAttachment } | null>(null);
+	async function stopSharing(e: SubmitEvent) {
+		e.preventDefault();
+		const { draft, file } = ending!;
+		busy = draft.id;
+		try {
+			await drafts.stopSharing({ draftId: draft.id, attachmentId: file.id });
+			toast.success('The link no longer works.');
+			ending = null;
+		} catch (err) {
+			toast.error(errorText(err));
+		} finally {
+			busy = '';
+		}
+		await load();
 	}
 
 	// The file opens in a new tab or downloads, as the browser decides.
@@ -201,11 +221,22 @@
 					{#if d.attachments.length}
 						<div class="flex flex-wrap gap-2">
 							{#each d.attachments as a (a.id)}
-								<Button variant="outline" size="sm" onclick={() => openFile(d, a.id)}>
-									{a.name} <span class="text-muted-foreground">{size(a.size)}</span>
-								</Button>
+								{#if a.link}
+									<Button variant="outline" size="sm" href={a.link.url} target="_blank" rel="noreferrer">
+										{a.name} <span class="text-muted-foreground">{size(a.size)}, as a link</span>
+									</Button>
+								{:else}
+									<Button variant="outline" size="sm" onclick={() => openFile(d, a.id)}>
+										{a.name} <span class="text-muted-foreground">{size(a.size)}</span>
+									</Button>
+								{/if}
 							{/each}
 						</div>
+						{#if d.attachments.some((a) => a.link)}
+							<p class="text-sm text-muted-foreground">
+								The mail gets a download link for files that are too large for it. Whoever has the mail can download them.
+							</p>
+						{/if}
 					{/if}
 				</Card.Content>
 				<Card.Footer class="flex justify-end gap-2">
@@ -233,7 +264,8 @@
 			</Table.Header>
 			<Table.Body>
 				{#each others as d (d.id)}
-					<Table.Row>
+					{@const linked = d.attachments.filter((a) => a.link)}
+					<Table.Row class={linked.length ? 'border-b-0' : ''}>
 						<Table.Cell class="max-w-0">
 							<span class="block truncate font-medium">{d.subject || '(no subject)'}</span>
 							<span class="block truncate text-sm text-muted-foreground">
@@ -256,6 +288,23 @@
 							{/if}
 						</Table.Cell>
 					</Table.Row>
+					{#if linked.length}
+						<Table.Row>
+							<Table.Cell colspan={5} class="pt-0 text-sm whitespace-normal text-muted-foreground">
+								{#each linked as a (a.id)}
+									<div class="flex flex-wrap items-center gap-x-3">
+										<span class="min-w-0 py-1 wrap-anywhere">
+											{#if a.link?.available}<a class="underline underline-offset-4" href={a.link.url} target="_blank" rel="noreferrer">{a.name}</a
+												>{:else}{a.name}{/if} ({size(a.size)}): {linkState(a)}
+										</span>
+										{#if a.link?.available}
+											<Button size="sm" variant="outline" class="h-7 px-2" onclick={() => (ending = { draft: d, file: a })}>Stop sharing</Button>
+										{/if}
+									</div>
+								{/each}
+							</Table.Cell>
+						</Table.Row>
+					{/if}
 				{/each}
 			</Table.Body>
 		</Table.Root>
@@ -281,6 +330,20 @@
 			</Dialog.Header>
 			<Textarea rows={3} maxlength={500} bind:value={note} placeholder="Why, or what to change (optional)" />
 			<Dialog.Footer><Button type="submit" disabled={busy !== ''}>Reject</Button></Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
+
+<Dialog.Root open={ending !== null} onOpenChange={(o) => !o && (ending = null)}>
+	<Dialog.Content>
+		<form class="grid gap-4" onsubmit={stopSharing}>
+			<Dialog.Header>
+				<Dialog.Title class="break-all">Stop sharing “{ending?.file.name}”?</Dialog.Title>
+				<Dialog.Description>
+					The link in the mail stops working at once and mailgate deletes the file. This cannot be undone.
+				</Dialog.Description>
+			</Dialog.Header>
+			<Dialog.Footer><Button type="submit" variant="destructive" disabled={busy !== ''}>Stop sharing</Button></Dialog.Footer>
 		</form>
 	</Dialog.Content>
 </Dialog.Root>

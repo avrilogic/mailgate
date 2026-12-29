@@ -142,7 +142,7 @@ func serve(ctx context.Context) error {
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
-	go server.Housekeeping(ctx, pool)
+	go server.Housekeeping(ctx, cfg, pool)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
 	slog.Info("mailgate is listening", "addr", cfg.Addr, "version", version)

@@ -80,8 +80,8 @@ SELECT count(*) FROM uploads WHERE account_id = $1 AND state <> 'used' AND expir
 
 -- name: InsertUpload :exec
 INSERT INTO uploads (id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256,
-    size, sha256, state, attempt, receiving_since, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);
+    size, sha256, state, attempt, file, reserved, receiving_since, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18);
 
 -- name: UploadByToken :one
 -- The token of a disabled account opens nothing.
@@ -94,7 +94,7 @@ SELECT * FROM uploads WHERE id = $1 AND account_id = $2;
 -- name: SaveUpload :one
 -- Nothing comes back if somebody changed the upload since it was read.
 UPDATE uploads SET version = version + 1, name = @name, content_type = @content_type, size = @size, sha256 = @sha256,
-    state = @state, attempt = @attempt, receiving_since = @receiving_since, expires_at = @expires_at
+    state = @state, attempt = @attempt, file = @file, reserved = @reserved, receiving_since = @receiving_since, expires_at = @expires_at
 WHERE id = @id AND account_id = @account_id AND version = @version
 RETURNING *;
 
@@ -117,3 +117,40 @@ HAVING count(*) > 0;
 -- name: DeleteExpiredUploads :execrows
 -- A transfer that still runs is left to finish.
 DELETE FROM uploads WHERE expires_at <= @now AND (state <> 'receiving' OR receiving_since <= @stalled);
+
+-- name: LockSpace :exec
+-- One at a time takes room for a file, until its transaction ends.
+SELECT pg_advisory_xact_lock(hashtextextended('mailgate.files', 0));
+
+-- name: UsedSpace :one
+-- What all files take, those on their way included, but not the upload
+-- except.
+SELECT ((SELECT coalesce(sum(u.reserved), 0) FROM uploads u WHERE u.file IS NOT NULL AND u.id <> @except_upload)
+    + (SELECT coalesce(sum(f.size), 0) FROM shared_files f WHERE f.ended_at IS NULL AND f.expires_at > @now))::bigint;
+
+-- name: NeededFiles :many
+SELECT u.file::uuid AS file FROM uploads u WHERE u.file = ANY(@files::uuid[])
+UNION ALL
+SELECT f.file FROM shared_files f WHERE f.file = ANY(@files::uuid[]) AND f.ended_at IS NULL AND f.expires_at > @at;
+
+-- name: InsertSharedFile :exec
+INSERT INTO shared_files (id, draft_id, account_id, version, token, file, name, content_type, size, sha256,
+    keep_days, keep_after_days, expires_at, served, downloads, downloaded_at, ended_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17);
+
+-- name: SharedFileByToken :one
+-- The links of a disabled account lead nowhere.
+SELECT f.* FROM shared_files f JOIN accounts a ON a.id = f.account_id AND a.disabled_at IS NULL
+WHERE f.token = $1;
+
+-- name: SharedFilesOf :many
+SELECT * FROM shared_files WHERE account_id = @account_id AND draft_id = ANY(@drafts::uuid[]);
+
+-- name: SaveSharedFile :execrows
+-- Nothing happens if somebody changed the file since it was read.
+UPDATE shared_files SET version = version + 1, expires_at = @expires_at, served = @served, downloads = @downloads,
+    downloaded_at = @downloaded_at, ended_at = @ended_at
+WHERE id = @id AND account_id = @account_id AND version = @version;
+
+-- name: DeleteSharedFile :exec
+DELETE FROM shared_files WHERE id = $1 AND account_id = $2;

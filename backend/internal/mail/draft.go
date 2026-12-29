@@ -310,8 +310,18 @@ func (x *Draft) Copied(c Copy, failure error) {
 	}
 }
 
-// CheckDelete refuses to delete a draft that is on its way.
-func (x *Draft) CheckDelete(now time.Time) error {
+// CheckDelete refuses to delete a draft that is on its way, or whose
+// recipients still have a link to one of its files (shared): it would go
+// with the draft.
+func (x *Draft) CheckDelete(shared []*SharedFile, now time.Time) error {
+	if x.d.State == StateSent {
+		for _, f := range shared {
+			if f.Available(now) {
+				return kernel.Fail(kernel.Precondition, "the mail has a link to %q, which works until %s; the owner can stop sharing the file in the Outbox, then this can be deleted",
+					f.d.Name, f.d.LastDay().Format("2 January 2006"))
+			}
+		}
+	}
 	if x.d.State == StateSending && !x.Stalled(now) {
 		return kernel.Fail(kernel.Precondition, "the draft is being sent; wait for the result")
 	}
@@ -325,10 +335,16 @@ func (x *Draft) Stalled(now time.Time) bool {
 
 // Compose builds the message as it is sent and filed: plain text in UTF-8,
 // with the files as multipart/mixed. files are the bytes of the draft's
-// attachments; a missing one is an error, not a silent gap. Bcc is not
-// written; the server gets those addresses as recipients only.
-func (x *Draft) Compose(m *Mailbox, date time.Time, files map[uuid.UUID][]byte) ([]byte, error) {
+// attachments; a missing one is an error, not a silent gap. links are the
+// files the mail does not carry. Bcc is not written; the server gets those
+// addresses as recipients only.
+func (x *Draft) Compose(m *Mailbox, date time.Time, files map[uuid.UUID][]byte, links []Link) ([]byte, error) {
 	d := x.d
+	d.Text, d.HTML = withLinks(d.Content, links)
+	d.Attachments = slices.DeleteFunc(slices.Clone(d.Attachments), func(a AttachmentInfo) bool { return a.Link })
+	if len(links) != len(x.d.Attachments)-len(d.Attachments) {
+		return nil, fmt.Errorf("draft %s has %d files behind links, %d given", d.ID, len(x.d.Attachments)-len(d.Attachments), len(links))
+	}
 	var b bytes.Buffer
 	header := func(k, v string) {
 		if v != "" {

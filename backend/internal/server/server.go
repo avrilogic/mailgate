@@ -37,6 +37,7 @@ import (
 	liverpc "mailgate/internal/live/rpc"
 	"mailgate/internal/mail"
 	"mailgate/internal/mail/autoconfig"
+	mailfiles "mailgate/internal/mail/files"
 	mailimap "mailgate/internal/mail/imap"
 	mailmcp "mailgate/internal/mail/mcp"
 	mailpg "mailgate/internal/mail/pg"
@@ -123,7 +124,15 @@ func (o operator) Limits(ctx context.Context) (mail.Limits, error) {
 	if err != nil {
 		return mail.Limits{}, err
 	}
-	return mail.Limits{File: int64(s.Effective().MaxAttachmentMB) << 20}, nil
+	v := s.Effective()
+	l := mail.Limits{
+		File: int64(v.MaxAttachmentMB) << 20, Space: int64(v.SpaceGB) << 30,
+		KeepDays: v.KeepDays, KeepAfterDays: v.KeepAfterDays,
+	}
+	if v.ShareLinks {
+		l.Link = int64(v.MaxLinkGB) << 30
+	}
+	return l, nil
 }
 
 // toolbox holds the MCP server. Its descriptions name the limits, so it is
@@ -179,19 +188,35 @@ func followReports(reports *report.Service) {
 	}
 }
 
+// folder opens the folder for files behind links; nil if there is none.
+func folder(cfg config.Config) (mail.Files, error) {
+	if cfg.FilesDir == "" {
+		return nil, nil
+	}
+	f, err := mailfiles.Open(cfg.FilesDir)
+	if err != nil {
+		return nil, fmt.Errorf("MAILGATE_FILES_DIR: %w", err)
+	}
+	return f, nil
+}
+
 // Housekeeping runs until ctx ends, once at start and then every five
-// minutes: it deletes expired uploads and, once an hour, activity older than
-// a year.
-func Housekeeping(ctx context.Context, db *pgxpool.Pool) {
+// minutes: it deletes expired uploads and files and, once an hour, activity
+// older than a year.
+func Housekeeping(ctx context.Context, cfg config.Config, db *pgxpool.Pool) {
 	audits := &audit.Service{Store: auditpg.NewStore(db), Now: now, NewID: uuid.NewV7}
-	mails := &mail.Service{Uploads: mailpg.NewUploads(db), Now: now}
+	files, err := folder(cfg)
+	if err != nil {
+		slog.Error("expired files stay where they are", "err", err)
+	}
+	mails := &mail.Service{Uploads: mailpg.NewUploads(db), Shared: mailpg.NewShared(db), Files: files, Now: now}
 	tick := time.NewTicker(5 * time.Minute)
 	defer tick.Stop()
 	for i := 0; ; i++ {
-		if n, err := mails.SweepUploads(ctx); err != nil {
-			slog.Error("deleting expired uploads failed", "err", err)
-		} else if n > 0 {
-			slog.Info("expired uploads deleted", "uploads", n)
+		if uploads, files, err := mails.Sweep(ctx); err != nil {
+			slog.Error("deleting expired uploads and files failed", "err", err)
+		} else if uploads+files > 0 {
+			slog.Info("expired uploads and files deleted", "uploads", uploads, "files", files)
 		}
 		if i%12 == 0 {
 			if n, err := audits.Prune(ctx); err != nil {
@@ -237,7 +262,11 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 	audits := &audit.Service{Store: auditpg.NewStore(db), Now: now, NewID: uuid.NewV7,
 		Changed: func(account uuid.UUID) { hub.Changed(account, live.Audit, "") }}
 
-	sets, err := settings.New(settingspg.NewStore(db), audits, now, settings.Values{MaxAttachmentMB: cfg.MaxAttachmentMB})
+	files, err := folder(cfg)
+	if err != nil {
+		return nil, err
+	}
+	sets, err := settings.New(settingspg.NewStore(db), audits, now, settings.Values{MaxAttachmentMB: cfg.MaxAttachmentMB}, files != nil)
 	if err != nil {
 		return nil, fmt.Errorf("MAILGATE_MAX_ATTACHMENT_MB: %w", err)
 	}
@@ -268,7 +297,7 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		IMAP:      mailimap.Client{Guard: guard, TLS: extra.MailTLS},
 		SMTP:      mailsmtp.Client{Guard: guard, TLS: extra.MailTLS, Hello: hello},
 		Discovery: discovery, Audit: audits, Notifier: waiting{pushes}, Changes: changes{hub}, Now: now, NewID: uuid.NewV7,
-		Operator: operator{sets},
+		Operator: operator{sets}, Shared: mailpg.NewShared(db), Files: files, FilesURL: cfg.PublicURL + "/f/",
 	}
 	resource := cfg.PublicURL + "/mcp"
 	oauths := &oauth.Service{
@@ -292,7 +321,7 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		texts.Source = pagefiles.Folder{Dir: cfg.PagesDir}
 	}
 	mailgatev1connect.RegisterPageServiceHandler(rpc, pagesrpc.Handler{Service: texts})
-	mailgatev1connect.RegisterAdminServiceHandler(rpc, admin{cfg: cfg, accounts: accountService, pages: texts, push: pushes.Enabled(), settings: sets})
+	mailgatev1connect.RegisterAdminServiceHandler(rpc, admin{cfg: cfg, accounts: accountService, pages: texts, push: pushes.Enabled(), settings: sets, mail: mails})
 	reports := &report.Service{Version: Version, Now: now, NewID: uuid.NewV7, Store: reportstore.NewReports(db), Audit: audits,
 		Replied: func(account uuid.UUID, _ string) {
 			hub.Changed(account, live.Report, "")
@@ -344,6 +373,10 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 	}
 	// Outside the bearer check: an upload has a token of its own.
 	mux.Handle("/upload", mailweb.Handler{Service: mails})
+	// Whoever has a mail may have its files, without signing in.
+	links := mailweb.Links{Service: mails}
+	mux.HandleFunc("GET /f/{token}", links.Show)
+	mux.HandleFunc("GET /f/{token}/download", links.Download)
 	// Attachments of clients without a shell travel in base64: files of
 	// mail.MaxInline need room.
 	mux.Handle("/mcp", bodyLimit(bearer(agents), 24<<20))

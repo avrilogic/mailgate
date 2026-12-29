@@ -97,6 +97,20 @@ func (q *Queries) DeleteMailbox(ctx context.Context, arg DeleteMailboxParams) (i
 	return result.RowsAffected(), nil
 }
 
+const deleteSharedFile = `-- name: DeleteSharedFile :exec
+DELETE FROM shared_files WHERE id = $1 AND account_id = $2
+`
+
+type DeleteSharedFileParams struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+}
+
+func (q *Queries) DeleteSharedFile(ctx context.Context, arg DeleteSharedFileParams) error {
+	_, err := q.db.Exec(ctx, deleteSharedFile, arg.ID, arg.AccountID)
+	return err
+}
+
 const deleteUploadChunks = `-- name: DeleteUploadChunks :exec
 DELETE FROM upload_chunks WHERE upload_id = $1 AND attempt <> $2
 `
@@ -231,7 +245,7 @@ func (q *Queries) GetMailbox(ctx context.Context, arg GetMailboxParams) (Mailbox
 }
 
 const getUpload = `-- name: GetUpload :one
-SELECT id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256, size, sha256, state, attempt, receiving_since, created_at, expires_at FROM uploads WHERE id = $1 AND account_id = $2
+SELECT id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256, size, sha256, state, attempt, receiving_since, created_at, expires_at, file, reserved FROM uploads WHERE id = $1 AND account_id = $2
 `
 
 type GetUploadParams struct {
@@ -259,6 +273,8 @@ func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (Upload, e
 		&i.ReceivingSince,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.File,
+		&i.Reserved,
 	)
 	return i, err
 }
@@ -446,10 +462,59 @@ func (q *Queries) InsertMailbox(ctx context.Context, arg InsertMailboxParams) er
 	return err
 }
 
+const insertSharedFile = `-- name: InsertSharedFile :exec
+INSERT INTO shared_files (id, draft_id, account_id, version, token, file, name, content_type, size, sha256,
+    keep_days, keep_after_days, expires_at, served, downloads, downloaded_at, ended_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+`
+
+type InsertSharedFileParams struct {
+	ID            uuid.UUID
+	DraftID       uuid.UUID
+	AccountID     uuid.UUID
+	Version       int64
+	Token         string
+	File          uuid.UUID
+	Name          string
+	ContentType   string
+	Size          int64
+	Sha256        string
+	KeepDays      int32
+	KeepAfterDays int32
+	ExpiresAt     time.Time
+	Served        int64
+	Downloads     int32
+	DownloadedAt  *time.Time
+	EndedAt       *time.Time
+}
+
+func (q *Queries) InsertSharedFile(ctx context.Context, arg InsertSharedFileParams) error {
+	_, err := q.db.Exec(ctx, insertSharedFile,
+		arg.ID,
+		arg.DraftID,
+		arg.AccountID,
+		arg.Version,
+		arg.Token,
+		arg.File,
+		arg.Name,
+		arg.ContentType,
+		arg.Size,
+		arg.Sha256,
+		arg.KeepDays,
+		arg.KeepAfterDays,
+		arg.ExpiresAt,
+		arg.Served,
+		arg.Downloads,
+		arg.DownloadedAt,
+		arg.EndedAt,
+	)
+	return err
+}
+
 const insertUpload = `-- name: InsertUpload :exec
 INSERT INTO uploads (id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256,
-    size, sha256, state, attempt, receiving_since, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+    size, sha256, state, attempt, file, reserved, receiving_since, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 `
 
 type InsertUploadParams struct {
@@ -466,6 +531,8 @@ type InsertUploadParams struct {
 	Sha256         string
 	State          mail.UploadState
 	Attempt        int32
+	File           *uuid.UUID
+	Reserved       int64
 	ReceivingSince *time.Time
 	CreatedAt      time.Time
 	ExpiresAt      time.Time
@@ -486,6 +553,8 @@ func (q *Queries) InsertUpload(ctx context.Context, arg InsertUploadParams) erro
 		arg.Sha256,
 		arg.State,
 		arg.Attempt,
+		arg.File,
+		arg.Reserved,
 		arg.ReceivingSince,
 		arg.CreatedAt,
 		arg.ExpiresAt,
@@ -649,6 +718,47 @@ SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE
 func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockAccount, id)
 	return err
+}
+
+const lockSpace = `-- name: LockSpace :exec
+SELECT pg_advisory_xact_lock(hashtextextended('mailgate.files', 0))
+`
+
+// One at a time takes room for a file, until its transaction ends.
+func (q *Queries) LockSpace(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockSpace)
+	return err
+}
+
+const neededFiles = `-- name: NeededFiles :many
+SELECT u.file::uuid AS file FROM uploads u WHERE u.file = ANY($1::uuid[])
+UNION ALL
+SELECT f.file FROM shared_files f WHERE f.file = ANY($1::uuid[]) AND f.ended_at IS NULL AND f.expires_at > $2
+`
+
+type NeededFilesParams struct {
+	Files []uuid.UUID
+	At    time.Time
+}
+
+func (q *Queries) NeededFiles(ctx context.Context, arg NeededFilesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, neededFiles, arg.Files, arg.At)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var file uuid.UUID
+		if err := rows.Scan(&file); err != nil {
+			return nil, err
+		}
+		items = append(items, file)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const saveDraft = `-- name: SaveDraft :one
@@ -834,11 +944,46 @@ func (q *Queries) SaveMailbox(ctx context.Context, arg SaveMailboxParams) (Mailb
 	return i, err
 }
 
+const saveSharedFile = `-- name: SaveSharedFile :execrows
+UPDATE shared_files SET version = version + 1, expires_at = $1, served = $2, downloads = $3,
+    downloaded_at = $4, ended_at = $5
+WHERE id = $6 AND account_id = $7 AND version = $8
+`
+
+type SaveSharedFileParams struct {
+	ExpiresAt    time.Time
+	Served       int64
+	Downloads    int32
+	DownloadedAt *time.Time
+	EndedAt      *time.Time
+	ID           uuid.UUID
+	AccountID    uuid.UUID
+	Version      int64
+}
+
+// Nothing happens if somebody changed the file since it was read.
+func (q *Queries) SaveSharedFile(ctx context.Context, arg SaveSharedFileParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveSharedFile,
+		arg.ExpiresAt,
+		arg.Served,
+		arg.Downloads,
+		arg.DownloadedAt,
+		arg.EndedAt,
+		arg.ID,
+		arg.AccountID,
+		arg.Version,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const saveUpload = `-- name: SaveUpload :one
 UPDATE uploads SET version = version + 1, name = $1, content_type = $2, size = $3, sha256 = $4,
-    state = $5, attempt = $6, receiving_since = $7, expires_at = $8
-WHERE id = $9 AND account_id = $10 AND version = $11
-RETURNING id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256, size, sha256, state, attempt, receiving_since, created_at, expires_at
+    state = $5, attempt = $6, file = $7, reserved = $8, receiving_since = $9, expires_at = $10
+WHERE id = $11 AND account_id = $12 AND version = $13
+RETURNING id, account_id, connection_id, version, token_hash, name, content_type, want_size, want_sha256, size, sha256, state, attempt, receiving_since, created_at, expires_at, file, reserved
 `
 
 type SaveUploadParams struct {
@@ -848,6 +993,8 @@ type SaveUploadParams struct {
 	Sha256         string
 	State          mail.UploadState
 	Attempt        int32
+	File           *uuid.UUID
+	Reserved       int64
 	ReceivingSince *time.Time
 	ExpiresAt      time.Time
 	ID             uuid.UUID
@@ -864,6 +1011,8 @@ func (q *Queries) SaveUpload(ctx context.Context, arg SaveUploadParams) (Upload,
 		arg.Sha256,
 		arg.State,
 		arg.Attempt,
+		arg.File,
+		arg.Reserved,
 		arg.ReceivingSince,
 		arg.ExpiresAt,
 		arg.ID,
@@ -888,6 +1037,8 @@ func (q *Queries) SaveUpload(ctx context.Context, arg SaveUploadParams) (Upload,
 		&i.ReceivingSince,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.File,
+		&i.Reserved,
 	)
 	return i, err
 }
@@ -911,8 +1062,86 @@ func (q *Queries) SentWithoutApproval(ctx context.Context, arg SentWithoutApprov
 	return count, err
 }
 
+const sharedFileByToken = `-- name: SharedFileByToken :one
+SELECT f.id, f.draft_id, f.account_id, f.version, f.token, f.file, f.name, f.content_type, f.size, f.sha256, f.keep_days, f.keep_after_days, f.expires_at, f.served, f.downloads, f.downloaded_at, f.ended_at FROM shared_files f JOIN accounts a ON a.id = f.account_id AND a.disabled_at IS NULL
+WHERE f.token = $1
+`
+
+// The links of a disabled account lead nowhere.
+func (q *Queries) SharedFileByToken(ctx context.Context, token string) (SharedFile, error) {
+	row := q.db.QueryRow(ctx, sharedFileByToken, token)
+	var i SharedFile
+	err := row.Scan(
+		&i.ID,
+		&i.DraftID,
+		&i.AccountID,
+		&i.Version,
+		&i.Token,
+		&i.File,
+		&i.Name,
+		&i.ContentType,
+		&i.Size,
+		&i.Sha256,
+		&i.KeepDays,
+		&i.KeepAfterDays,
+		&i.ExpiresAt,
+		&i.Served,
+		&i.Downloads,
+		&i.DownloadedAt,
+		&i.EndedAt,
+	)
+	return i, err
+}
+
+const sharedFilesOf = `-- name: SharedFilesOf :many
+SELECT id, draft_id, account_id, version, token, file, name, content_type, size, sha256, keep_days, keep_after_days, expires_at, served, downloads, downloaded_at, ended_at FROM shared_files WHERE account_id = $1 AND draft_id = ANY($2::uuid[])
+`
+
+type SharedFilesOfParams struct {
+	AccountID uuid.UUID
+	Drafts    []uuid.UUID
+}
+
+func (q *Queries) SharedFilesOf(ctx context.Context, arg SharedFilesOfParams) ([]SharedFile, error) {
+	rows, err := q.db.Query(ctx, sharedFilesOf, arg.AccountID, arg.Drafts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SharedFile
+	for rows.Next() {
+		var i SharedFile
+		if err := rows.Scan(
+			&i.ID,
+			&i.DraftID,
+			&i.AccountID,
+			&i.Version,
+			&i.Token,
+			&i.File,
+			&i.Name,
+			&i.ContentType,
+			&i.Size,
+			&i.Sha256,
+			&i.KeepDays,
+			&i.KeepAfterDays,
+			&i.ExpiresAt,
+			&i.Served,
+			&i.Downloads,
+			&i.DownloadedAt,
+			&i.EndedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const uploadByToken = `-- name: UploadByToken :one
-SELECT u.id, u.account_id, u.connection_id, u.version, u.token_hash, u.name, u.content_type, u.want_size, u.want_sha256, u.size, u.sha256, u.state, u.attempt, u.receiving_since, u.created_at, u.expires_at FROM uploads u JOIN accounts a ON a.id = u.account_id AND a.disabled_at IS NULL
+SELECT u.id, u.account_id, u.connection_id, u.version, u.token_hash, u.name, u.content_type, u.want_size, u.want_sha256, u.size, u.sha256, u.state, u.attempt, u.receiving_since, u.created_at, u.expires_at, u.file, u.reserved FROM uploads u JOIN accounts a ON a.id = u.account_id AND a.disabled_at IS NULL
 WHERE u.token_hash = $1
 `
 
@@ -937,6 +1166,27 @@ func (q *Queries) UploadByToken(ctx context.Context, tokenHash []byte) (Upload, 
 		&i.ReceivingSince,
 		&i.CreatedAt,
 		&i.ExpiresAt,
+		&i.File,
+		&i.Reserved,
 	)
 	return i, err
+}
+
+const usedSpace = `-- name: UsedSpace :one
+SELECT ((SELECT coalesce(sum(u.reserved), 0) FROM uploads u WHERE u.file IS NOT NULL AND u.id <> $1)
+    + (SELECT coalesce(sum(f.size), 0) FROM shared_files f WHERE f.ended_at IS NULL AND f.expires_at > $2))::bigint
+`
+
+type UsedSpaceParams struct {
+	ExceptUpload uuid.UUID
+	Now          time.Time
+}
+
+// What all files take, those on their way included, but not the upload
+// except.
+func (q *Queries) UsedSpace(ctx context.Context, arg UsedSpaceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, usedSpace, arg.ExceptUpload, arg.Now)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }

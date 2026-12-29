@@ -24,6 +24,8 @@ services:
       MAILGATE_VAPID_SUBJECT: ${MAILGATE_VAPID_SUBJECT:-}
       MAILGATE_PAGES_DIR: /etc/mailgate/pages
       MAILGATE_MAX_ATTACHMENT_MB: ${MAILGATE_MAX_ATTACHMENT_MB:-15}
+      # Files sent as a download link, once an admin switches that on.
+      MAILGATE_FILES_DIR: /var/lib/mailgate/files
       MAILGATE_OPEN_SIGNUP: ${MAILGATE_OPEN_SIGNUP:-false}
       MAILGATE_GOOGLE_CLIENT_ID: ${MAILGATE_GOOGLE_CLIENT_ID:-}
       MAILGATE_GOOGLE_CLIENT_SECRET_FILE: ${MAILGATE_GOOGLE_CLIENT_SECRET_FILE:-}
@@ -36,6 +38,7 @@ services:
     volumes:
       - ./secrets:/run/mailgate:ro
       - ./pages:/etc/mailgate/pages:ro
+      - files:/var/lib/mailgate/files
     ports:
       - "127.0.0.1:8840:8840"
   db:
@@ -54,3 +57,4 @@ services:
       retries: 30
 volumes:
   db:
+  files:
