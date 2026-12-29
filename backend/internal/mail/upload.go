@@ -39,11 +39,8 @@ const (
 	uploadChunk = 1 << 20
 )
 
-// ErrTooLarge and ErrCut are refusals an edge answers in its own way.
-var (
-	ErrTooLarge = kernel.Fail(kernel.Invalid, "the file is larger than %d MB (%d bytes), the most mailgate takes", MaxAttachment>>20, MaxAttachment)
-	ErrCut      = kernel.Fail(kernel.Invalid, "the transfer broke off before the file was complete; send it again")
-)
+// ErrCut is a refusal an edge answers in its own way, like TooLarge.
+var ErrCut = kernel.Fail(kernel.Invalid, "the transfer broke off before the file was complete; send it again")
 
 // UploadData is what an upload consists of.
 type UploadData struct {
@@ -84,7 +81,7 @@ func (u *Upload) Data() UploadData {
 
 // NewUpload makes a ticket. size and sum are optional; when given, only that
 // very file is taken.
-func NewUpload(id uuid.UUID, actor kernel.Actor, tokenHash []byte, name, contentType string, size int64, sum string, now time.Time) (*Upload, error) {
+func NewUpload(id uuid.UUID, actor kernel.Actor, tokenHash []byte, name, contentType string, size int64, sum string, l Limits, now time.Time) (*Upload, error) {
 	name, err := FileName(name)
 	if err != nil {
 		return nil, err
@@ -92,8 +89,8 @@ func NewUpload(id uuid.UUID, actor kernel.Actor, tokenHash []byte, name, content
 	if size < 0 {
 		return nil, kernel.Fail(kernel.Invalid, "size must be the number of bytes of the file")
 	}
-	if size > MaxAttachment {
-		return nil, ErrTooLarge
+	if err := l.check(size); err != nil {
+		return nil, err
 	}
 	sum = strings.ToLower(strings.TrimSpace(sum))
 	if raw, err := hex.DecodeString(sum); sum != "" && (err != nil || len(raw) != 32) {
@@ -141,15 +138,15 @@ type Incoming struct {
 
 // Received ends a transfer that arrived complete. A file that is not the
 // announced one is refused.
-func (u *Upload) Received(in Incoming, size int64, sum string, now time.Time) error {
+func (u *Upload) Received(in Incoming, size int64, sum string, l Limits, now time.Time) error {
 	if u.d.State != UploadReceiving {
 		return kernel.Fail(kernel.Precondition, "this upload is not receiving a file")
 	}
 	if size == 0 {
 		return kernel.Fail(kernel.Invalid, "the file is empty")
 	}
-	if size > MaxAttachment {
-		return ErrTooLarge
+	if err := l.check(size); err != nil {
+		return err
 	}
 	if u.d.WantSize > 0 && size != u.d.WantSize {
 		return kernel.Fail(kernel.Invalid, "the size does not match: announced %d bytes, received %d", u.d.WantSize, size)

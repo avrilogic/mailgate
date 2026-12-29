@@ -64,6 +64,11 @@ type Uploads interface {
 	DeleteExpiredUploads(ctx context.Context, now, stalled time.Time) (int64, error)
 }
 
+// Operator tells what the operator set. It may change at any time.
+type Operator interface {
+	Limits(ctx context.Context) (Limits, error)
+}
+
 // Tokens makes random tokens. Only a token's hash is kept.
 type Tokens interface {
 	NewToken() string
@@ -135,8 +140,12 @@ type IMAP interface {
 type SMTP interface {
 	// Check logs in without sending anything.
 	Check(ctx context.Context, l Login) error
-	// Send hands a message to the server. A kernel.Precondition is the
-	// server's refusal; any other error leaves open whether it left.
+	// MaxMessage is the largest message the server says it takes, in bytes;
+	// 0 if it names no limit.
+	MaxMessage(ctx context.Context, l Login) (int64, error)
+	// Send hands a message to the server, unless it is larger than the
+	// server takes (FitsServer). A kernel.Precondition is a refusal; any
+	// other error leaves open whether it left.
 	Send(ctx context.Context, l Login, from string, to []string, msg []byte) error
 }
 

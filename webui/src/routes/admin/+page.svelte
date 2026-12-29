@@ -22,7 +22,7 @@
 {:else if p}
 	<div class="grid gap-4">
 		<p class="text-sm text-muted-foreground">
-			These settings come from the server's configuration and change there (MAILGATE_* variables; see
+			This page shows the server's configuration, which changes there (MAILGATE_* variables; see
 			docu/configuration.md in the repository).
 		</p>
 		{#snippet row(label: string, on: boolean, detail = '')}

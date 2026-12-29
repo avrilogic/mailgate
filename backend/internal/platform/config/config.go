@@ -26,6 +26,9 @@ type Config struct {
 	MailPorts []int
 	// MailAllowPrivate lets mailboxes use servers in private networks.
 	MailAllowPrivate bool
+	// MaxAttachmentMB is the largest file on a draft, unless an admin sets
+	// another one in the web app.
+	MaxAttachmentMB int
 	// OpenSignUp lets anybody sign up without an invitation.
 	OpenSignUp bool
 	// GoogleClientID and GoogleSecret turn on Google sign-in.
@@ -56,6 +59,10 @@ const (
 	DefaultUpstreamURL    = "https://postgate.jeanavril.com"
 	DefaultUpstreamAppKey = "pgo_mailgate_9a91ba013a259cd5545b5a05"
 )
+
+// defaultAttachmentMB: many mail servers take 20 to 25 MB per message, and a
+// file grows by a third in it.
+const defaultAttachmentMB = 15
 
 // Load reads MAILGATE_* variables through get, usually os.Getenv.
 func Load(get func(string) string) (Config, error) {
@@ -116,6 +123,12 @@ func Load(get func(string) string) (Config, error) {
 	case "guests", "users", "admins":
 	default:
 		return c, fmt.Errorf("MAILGATE_UPSTREAM_REPORTERS must be guests, users or admins, not %q", c.UpstreamReporters)
+	}
+	c.MaxAttachmentMB = defaultAttachmentMB
+	if v := strings.TrimSpace(get("MAILGATE_MAX_ATTACHMENT_MB")); v != "" {
+		if c.MaxAttachmentMB, err = strconv.Atoi(v); err != nil {
+			return c, fmt.Errorf("MAILGATE_MAX_ATTACHMENT_MB must be a whole number, not %q", v)
+		}
 	}
 	if c.UpstreamInfo == "" {
 		c.UpstreamInfo = "version"

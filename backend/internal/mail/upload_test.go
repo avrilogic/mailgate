@@ -17,7 +17,7 @@ var (
 
 func upload(t *testing.T, size int64, sum string) *Upload {
 	t.Helper()
-	u, err := NewUpload(uuid.NewV7(), kernel.Actor{ID: uuid.NewV7()}, []byte("hash"), "a.pdf", "", size, sum, uploadStart)
+	u, err := NewUpload(uuid.NewV7(), kernel.Actor{ID: uuid.NewV7()}, []byte("hash"), "a.pdf", "", size, sum, limits, uploadStart)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +29,7 @@ func TestUploadStates(t *testing.T) {
 	now := uploadStart.Add(time.Minute)
 	actions := map[string]func(*Upload) error{
 		"receive":  func(u *Upload) error { return u.Receive(now) },
-		"received": func(u *Upload) error { return u.Received(Incoming{}, 5, someSum, now) },
+		"received": func(u *Upload) error { return u.Received(Incoming{}, 5, someSum, limits, now) },
 		"failed":   func(u *Upload) error { u.Failed(); return nil },
 		"use":      func(u *Upload) error { _, err := u.Use(uuid.NewV7(), "", now); return err },
 	}
@@ -78,7 +78,7 @@ func TestUploadTimes(t *testing.T) {
 	if err := u.Receive(late); err != nil || u.d.Attempt != 2 {
 		t.Fatalf("take over: %v, attempt %d", err, u.d.Attempt)
 	}
-	if err := u.Received(Incoming{}, 5, someSum, late); err != nil || !u.d.ExpiresAt.Equal(late.Add(uploadStoredFor)) {
+	if err := u.Received(Incoming{}, 5, someSum, limits, late); err != nil || !u.d.ExpiresAt.Equal(late.Add(uploadStoredFor)) {
 		t.Errorf("stored until %v: %v", u.d.ExpiresAt, err)
 	}
 	if _, err := u.Use(uuid.NewV7(), "", late.Add(uploadStoredFor)); !kernel.Is(err, kernel.NotFound) {
@@ -93,14 +93,14 @@ func TestUploadChecksTheFile(t *testing.T) {
 	}{"size": {6, someSum}, "sum": {5, strings.Repeat("ab", 32)}, "empty": {0, someSum}} {
 		u := upload(t, 5, someSum)
 		_ = u.Receive(uploadStart)
-		if err := u.Received(Incoming{}, c.size, c.sum, uploadStart); !kernel.Is(err, kernel.Invalid) || u.d.State != UploadReceiving {
+		if err := u.Received(Incoming{}, c.size, c.sum, limits, uploadStart); !kernel.Is(err, kernel.Invalid) || u.d.State != UploadReceiving {
 			t.Errorf("%s: %v, %s", name, err, u.d.State)
 		}
 	}
 	// What a person picks brings its own name; add_attachment may change it.
 	u := upload(t, 0, "")
 	_ = u.Receive(uploadStart)
-	if err := u.Received(Incoming{Name: "IMG_1.jpg", Type: "image/jpeg"}, 5, someSum, uploadStart); err != nil {
+	if err := u.Received(Incoming{Name: "IMG_1.jpg", Type: "image/jpeg"}, 5, someSum, limits, uploadStart); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := u.Use(uuid.NewV7(), "../x", uploadStart); !kernel.Is(err, kernel.Invalid) || u.d.State != UploadStored {
@@ -114,7 +114,7 @@ func TestUploadChecksTheFile(t *testing.T) {
 func TestNewUploadAndNames(t *testing.T) {
 	actor := kernel.Actor{ID: uuid.NewV7()}
 	try := func(name, typ string, size int64, sum string) (*Upload, error) {
-		return NewUpload(uuid.NewV7(), actor, nil, name, typ, size, sum, uploadStart)
+		return NewUpload(uuid.NewV7(), actor, nil, name, typ, size, sum, limits, uploadStart)
 	}
 	for _, n := range []string{"", ".", "..", "../x", `a\b`, "a\r\nBcc: x", "gnp\u202efdp.exe", "a\xff", strings.Repeat("a", 201)} {
 		if _, err := try(n, "", 0, ""); !kernel.Is(err, kernel.Invalid) {
@@ -126,7 +126,7 @@ func TestNewUploadAndNames(t *testing.T) {
 			t.Errorf("sum %q is allowed: %v", sum, err)
 		}
 	}
-	if _, err := try("a", "", MaxAttachment+1, ""); err != ErrTooLarge {
+	if _, err := try("a", "", limits.File+1, ""); !kernel.Is(err, kernel.Invalid) || !strings.Contains(err.Error(), "15 MB (15728640 bytes)") {
 		t.Errorf("too large: %v", err)
 	}
 	if _, err := try("a", "", -1, ""); !kernel.Is(err, kernel.Invalid) {
@@ -137,7 +137,7 @@ func TestNewUploadAndNames(t *testing.T) {
 		{"a.unknownext", "", "application/octet-stream"}, {"a.zip", "application/zip", "application/zip"},
 		{"a.zip", "application/zip\r\nBcc: x", "application/octet-stream"},
 	} {
-		if u, err := try(c[0], c[1], MaxAttachment, strings.ToUpper(strings.Repeat("ab", 32))); err != nil || u.d.Type != c[2] {
+		if u, err := try(c[0], c[1], limits.File, strings.ToUpper(strings.Repeat("ab", 32))); err != nil || u.d.Type != c[2] {
 			// Windows knows more endings than the container.
 			if err != nil || c[0] != "a.zip" || strings.ContainsAny(u.d.Type, "\r\n") {
 				t.Errorf("%v: %+v %v", c, u, err)
@@ -148,7 +148,7 @@ func TestNewUploadAndNames(t *testing.T) {
 
 // Received mail may bring disguised names; they are cleaned, not refused.
 func TestNewAttachmentCleansNames(t *testing.T) {
-	f, err := NewAttachment(uuid.NewV7(), "C:\\x\\gnp\u202e\".exe", "", []byte("abc"))
+	f, err := NewAttachment(uuid.NewV7(), "C:\\x\\gnp\u202e\".exe", "", []byte("abc"), limits.File)
 	if err != nil || f.Name != "gnp.exe" || f.SHA256 != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
 		t.Errorf("%+v %v", f.AttachmentInfo, err)
 	}

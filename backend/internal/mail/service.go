@@ -29,6 +29,7 @@ type Service struct {
 	SMTP      SMTP
 	Discovery Discovery
 	Audit     Audit
+	Operator  Operator
 	// Notifier and Changes are optional.
 	Notifier Notifier
 	Changes  Changes

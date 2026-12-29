@@ -16,7 +16,13 @@ import (
 	"mailgate/internal/platform/netguard"
 )
 
-const callTimeout = 60 * time.Second
+const (
+	callTimeout = 60 * time.Second
+	// slowest is the least a server should take per second. With it the
+	// largest message (config: 100 MB of files) is through before the draft
+	// counts as stalled (mail.StallAfter).
+	slowest = 640 << 10
+)
 
 // Client implements mail.SMTP.
 type Client struct {
@@ -29,12 +35,13 @@ type Client struct {
 
 var _ mail.SMTP = Client{}
 
-func (cl Client) open(ctx context.Context, l mail.Login) (*gosmtp.Client, func(), error) {
+// open connects and logs in; size is how much is to be sent.
+func (cl Client) open(ctx context.Context, l mail.Login, size int) (*gosmtp.Client, func(), error) {
 	conn, err := cl.Guard.Dial(ctx, l.SMTP.Host, l.SMTP.Port)
 	if err != nil {
 		return nil, nil, err
 	}
-	_ = conn.SetDeadline(time.Now().Add(callTimeout))
+	_ = conn.SetDeadline(time.Now().Add(callTimeout + time.Duration(size/slowest)*time.Second))
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	cfg := &tls.Config{MinVersion: tls.VersionTLS12}
 	if cl.TLS != nil {
@@ -85,24 +92,37 @@ func text(err error) string {
 
 // Check logs in without sending.
 func (cl Client) Check(ctx context.Context, l mail.Login) error {
-	c, done, err := cl.open(ctx, l)
-	if err != nil {
-		return err
-	}
-	defer done()
-	_ = c.Quit()
-	return nil
+	_, err := cl.MaxMessage(ctx, l)
+	return err
 }
 
-// Send hands one message to the server. A refusal of the server is a
-// kernel.Precondition with its words; anything else is unknown: the message
-// may or may not have left.
+// MaxMessage logs in and returns the limit the server announces (SIZE, RFC
+// 1870); 0 if it names none.
+func (cl Client) MaxMessage(ctx context.Context, l mail.Login) (int64, error) {
+	c, done, err := cl.open(ctx, l, 0)
+	if err != nil {
+		return 0, err
+	}
+	defer done()
+	most, _ := c.MaxMessageSize()
+	_ = c.Quit()
+	return int64(most), nil
+}
+
+// Send hands one message to the server, unless it is larger than the server
+// takes. A refusal of the server is a kernel.Precondition with its words;
+// anything else is unknown: the message may or may not have left.
 func (cl Client) Send(ctx context.Context, l mail.Login, from string, to []string, msg []byte) error {
-	c, done, err := cl.open(ctx, l)
+	c, done, err := cl.open(ctx, l, len(msg))
 	if err != nil {
 		return err
 	}
 	defer done()
+	most, _ := c.MaxMessageSize()
+	if err := mail.FitsServer(len(msg), int64(most)); err != nil {
+		_ = c.Quit()
+		return err
+	}
 	if err := c.SendMail(from, to, bytes.NewReader(msg)); err != nil {
 		var se *gosmtp.SMTPError
 		if errors.As(err, &se) {

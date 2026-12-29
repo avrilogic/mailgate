@@ -59,7 +59,7 @@ More in the [user guide](docu/user-guide.md).
 | `list_mailboxes`, `list_folders`, `search_messages`, `get_message` | read: folders, search, messages with their text and attachments |
 | `move_message`, `mark_message`, `delete_message` | organise: move, mark read, starred or answered, delete into the Trash (never for good) |
 | `create_draft`, `update_draft`, `get_draft`, `list_drafts`, `delete_draft` | write drafts, also as replies and with HTML; they are filed in the mailbox's Drafts folder |
-| `get_attachment`, `create_upload`, `add_attachment`, `forward_attachment`, `remove_attachment` | read attachments (images, text, PDFs), attach files from disk (up to 15 MB, past the model) or ones from received mail |
+| `get_attachment`, `create_upload`, `add_attachment`, `forward_attachment`, `remove_attachment` | read attachments (images, text, PDFs), attach files from disk (up to 15 MB unless you change it, past the model) or ones from received mail |
 | `send_draft` | send, as far as the mailbox allows; otherwise it waits for you |
 | `report_issue` | tell the operator when a tool of mailgate fails, if the operator takes reports |
 

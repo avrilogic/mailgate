@@ -62,6 +62,7 @@ push that a draft waits).
 | `account` | `Account` (active or disabled), sessions, invitations, Google identities | `pg`, `rpc`, `google` (sign-in redirect flow) |
 | `audit` | entries | `pg`, `rpc` |
 | `push` | subscriptions | `pg`, `rpc`, `webpush` |
+| `settings` | `Settings` (what an admin sets for the installation; the configuration gives the defaults) | `pg`; served by `AdminService` in `server` |
 | `report` | reports of people and agents, answers | `pg`, `rpc`, `mcp` (`report_issue`), `postgate` |
 | `platform` | config, db, password, rpcx, seal (AES-GCM), netguard, mcpx, recheck, mailtest, testdb, webui | |
 
@@ -149,6 +150,9 @@ stateDiagram-v2
   talk to SMTP, save the result. A draft `sending` for more than five
   minutes is *stalled*; only the owner may send it again, because nobody
   knows whether it left.
+- A message larger than the mail server takes (`SIZE` in its greeting) is not
+  sent: before the owner is asked, `send_draft` refuses it; otherwise the draft
+  is `failed` with both sizes.
 - After sending, the same bytes go to the Sent folder (unless the server
   files them itself) and the copy leaves the Drafts folder.
 
@@ -174,7 +178,8 @@ sequenceDiagram
     M-->>A: draft with the sha256 of each attachment
 ```
 
-- The token is worth one file of at most 15 MB within 30 minutes; the
+- The token is worth one file of at most 15 MB (or what the admin set) within
+  30 minutes; the
   database holds only its hash. It stands in a header or after the `#`, never
   in an address that a server or proxy logs.
 - `Upload` goes open → receiving → stored → used. Of several transfers or
@@ -217,6 +222,6 @@ notifications cover that time. The stream answers with
 Mailboxes, Outbox (waiting drafts first), Agents (connections and how to
 connect), Activity (audit), the consent page `/oauth/consent`, sign-up and
 sign-in. Admins find Platform (the configuration, read-only), Accounts (add,
-disable, enable) and Invitations under Administration (`/admin`, in the user menu), never in the
+disable, enable), Attachments (the largest file) and Invitations under Administration (`/admin`, in the user menu), never in the
 main navigation. `src/service-worker.ts` shows push notifications with
 "Approve and send" and caches nothing.

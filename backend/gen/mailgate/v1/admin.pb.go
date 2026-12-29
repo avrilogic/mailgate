@@ -21,6 +21,158 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Settings an admin may change. One that is not set leaves it to the
+// server's configuration.
+type Settings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The largest file on a draft.
+	MaxAttachmentMb *int32 `protobuf:"varint,1,opt,name=max_attachment_mb,json=maxAttachmentMb,proto3,oneof" json:"max_attachment_mb,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *Settings) Reset() {
+	*x = Settings{}
+	mi := &file_mailgate_v1_admin_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Settings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Settings) ProtoMessage() {}
+
+func (x *Settings) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_admin_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Settings.ProtoReflect.Descriptor instead.
+func (*Settings) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_admin_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Settings) GetMaxAttachmentMb() int32 {
+	if x != nil && x.MaxAttachmentMb != nil {
+		return *x.MaxAttachmentMb
+	}
+	return 0
+}
+
+type UpdateSettingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// GetPlatformResponse.settings_version.
+	Version       int64     `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	Settings      *Settings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateSettingsRequest) Reset() {
+	*x = UpdateSettingsRequest{}
+	mi := &file_mailgate_v1_admin_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSettingsRequest) ProtoMessage() {}
+
+func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_admin_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSettingsRequest.ProtoReflect.Descriptor instead.
+func (*UpdateSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_admin_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *UpdateSettingsRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *UpdateSettingsRequest) GetSettings() *Settings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+type UpdateSettingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Settings      *Settings              `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	Version       int64                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateSettingsResponse) Reset() {
+	*x = UpdateSettingsResponse{}
+	mi := &file_mailgate_v1_admin_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSettingsResponse) ProtoMessage() {}
+
+func (x *UpdateSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mailgate_v1_admin_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSettingsResponse.ProtoReflect.Descriptor instead.
+func (*UpdateSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_mailgate_v1_admin_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UpdateSettingsResponse) GetSettings() *Settings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *UpdateSettingsResponse) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
 type GetPlatformRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -29,7 +181,7 @@ type GetPlatformRequest struct {
 
 func (x *GetPlatformRequest) Reset() {
 	*x = GetPlatformRequest{}
-	mi := &file_mailgate_v1_admin_proto_msgTypes[0]
+	mi := &file_mailgate_v1_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41,7 +193,7 @@ func (x *GetPlatformRequest) String() string {
 func (*GetPlatformRequest) ProtoMessage() {}
 
 func (x *GetPlatformRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_admin_proto_msgTypes[0]
+	mi := &file_mailgate_v1_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -54,7 +206,7 @@ func (x *GetPlatformRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlatformRequest.ProtoReflect.Descriptor instead.
 func (*GetPlatformRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_admin_proto_rawDescGZIP(), []int{0}
+	return file_mailgate_v1_admin_proto_rawDescGZIP(), []int{3}
 }
 
 type GetPlatformResponse struct {
@@ -73,15 +225,19 @@ type GetPlatformResponse struct {
 	MailPorts           []int32  `protobuf:"varint,10,rep,packed,name=mail_ports,json=mailPorts,proto3" json:"mail_ports,omitempty"`
 	MailPrivateNetworks bool     `protobuf:"varint,11,opt,name=mail_private_networks,json=mailPrivateNetworks,proto3" json:"mail_private_networks,omitempty"`
 	// Markdown pages shown in the footer.
-	Pages         []string `protobuf:"bytes,12,rep,name=pages,proto3" json:"pages,omitempty"`
-	Accounts      int32    `protobuf:"varint,13,opt,name=accounts,proto3" json:"accounts,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Pages           []string  `protobuf:"bytes,12,rep,name=pages,proto3" json:"pages,omitempty"`
+	Accounts        int32     `protobuf:"varint,13,opt,name=accounts,proto3" json:"accounts,omitempty"`
+	Settings        *Settings `protobuf:"bytes,14,opt,name=settings,proto3" json:"settings,omitempty"`
+	SettingsVersion int64     `protobuf:"varint,15,opt,name=settings_version,json=settingsVersion,proto3" json:"settings_version,omitempty"`
+	// What counts for settings that are not set.
+	DefaultSettings *Settings `protobuf:"bytes,16,opt,name=default_settings,json=defaultSettings,proto3" json:"default_settings,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetPlatformResponse) Reset() {
 	*x = GetPlatformResponse{}
-	mi := &file_mailgate_v1_admin_proto_msgTypes[1]
+	mi := &file_mailgate_v1_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -93,7 +249,7 @@ func (x *GetPlatformResponse) String() string {
 func (*GetPlatformResponse) ProtoMessage() {}
 
 func (x *GetPlatformResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_v1_admin_proto_msgTypes[1]
+	mi := &file_mailgate_v1_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -106,7 +262,7 @@ func (x *GetPlatformResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlatformResponse.ProtoReflect.Descriptor instead.
 func (*GetPlatformResponse) Descriptor() ([]byte, []int) {
-	return file_mailgate_v1_admin_proto_rawDescGZIP(), []int{1}
+	return file_mailgate_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetPlatformResponse) GetPublicUrl() string {
@@ -200,12 +356,42 @@ func (x *GetPlatformResponse) GetAccounts() int32 {
 	return 0
 }
 
+func (x *GetPlatformResponse) GetSettings() *Settings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *GetPlatformResponse) GetSettingsVersion() int64 {
+	if x != nil {
+		return x.SettingsVersion
+	}
+	return 0
+}
+
+func (x *GetPlatformResponse) GetDefaultSettings() *Settings {
+	if x != nil {
+		return x.DefaultSettings
+	}
+	return nil
+}
+
 var File_mailgate_v1_admin_proto protoreflect.FileDescriptor
 
 const file_mailgate_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x17mailgate/v1/admin.proto\x12\vmailgate.v1\"\x14\n" +
-	"\x12GetPlatformRequest\"\xd1\x03\n" +
+	"\x17mailgate/v1/admin.proto\x12\vmailgate.v1\"Q\n" +
+	"\bSettings\x12/\n" +
+	"\x11max_attachment_mb\x18\x01 \x01(\x05H\x00R\x0fmaxAttachmentMb\x88\x01\x01B\x14\n" +
+	"\x12_max_attachment_mb\"d\n" +
+	"\x15UpdateSettingsRequest\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x121\n" +
+	"\bsettings\x18\x02 \x01(\v2\x15.mailgate.v1.SettingsR\bsettings\"e\n" +
+	"\x16UpdateSettingsResponse\x121\n" +
+	"\bsettings\x18\x01 \x01(\v2\x15.mailgate.v1.SettingsR\bsettings\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"\x14\n" +
+	"\x12GetPlatformRequest\"\xf1\x04\n" +
 	"\x13GetPlatformResponse\x12\x1d\n" +
 	"\n" +
 	"public_url\x18\x01 \x01(\tR\tpublicUrl\x12\x18\n" +
@@ -223,9 +409,13 @@ const file_mailgate_v1_admin_proto_rawDesc = "" +
 	" \x03(\x05R\tmailPorts\x122\n" +
 	"\x15mail_private_networks\x18\v \x01(\bR\x13mailPrivateNetworks\x12\x14\n" +
 	"\x05pages\x18\f \x03(\tR\x05pages\x12\x1a\n" +
-	"\baccounts\x18\r \x01(\x05R\baccounts2`\n" +
+	"\baccounts\x18\r \x01(\x05R\baccounts\x121\n" +
+	"\bsettings\x18\x0e \x01(\v2\x15.mailgate.v1.SettingsR\bsettings\x12)\n" +
+	"\x10settings_version\x18\x0f \x01(\x03R\x0fsettingsVersion\x12@\n" +
+	"\x10default_settings\x18\x10 \x01(\v2\x15.mailgate.v1.SettingsR\x0fdefaultSettings2\xbb\x01\n" +
 	"\fAdminService\x12P\n" +
-	"\vGetPlatform\x12\x1f.mailgate.v1.GetPlatformRequest\x1a .mailgate.v1.GetPlatformResponseB\x8f\x01\n" +
+	"\vGetPlatform\x12\x1f.mailgate.v1.GetPlatformRequest\x1a .mailgate.v1.GetPlatformResponse\x12Y\n" +
+	"\x0eUpdateSettings\x12\".mailgate.v1.UpdateSettingsRequest\x1a#.mailgate.v1.UpdateSettingsResponseB\x8f\x01\n" +
 	"\x0fcom.mailgate.v1B\n" +
 	"AdminProtoP\x01Z#mailgate/gen/mailgate/v1;mailgatev1\xa2\x02\x03MXX\xaa\x02\vMailgate.V1\xca\x02\vMailgate\\V1\xe2\x02\x17Mailgate\\V1\\GPBMetadata\xea\x02\fMailgate::V1b\x06proto3"
 
@@ -241,19 +431,28 @@ func file_mailgate_v1_admin_proto_rawDescGZIP() []byte {
 	return file_mailgate_v1_admin_proto_rawDescData
 }
 
-var file_mailgate_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_mailgate_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_mailgate_v1_admin_proto_goTypes = []any{
-	(*GetPlatformRequest)(nil),  // 0: mailgate.v1.GetPlatformRequest
-	(*GetPlatformResponse)(nil), // 1: mailgate.v1.GetPlatformResponse
+	(*Settings)(nil),               // 0: mailgate.v1.Settings
+	(*UpdateSettingsRequest)(nil),  // 1: mailgate.v1.UpdateSettingsRequest
+	(*UpdateSettingsResponse)(nil), // 2: mailgate.v1.UpdateSettingsResponse
+	(*GetPlatformRequest)(nil),     // 3: mailgate.v1.GetPlatformRequest
+	(*GetPlatformResponse)(nil),    // 4: mailgate.v1.GetPlatformResponse
 }
 var file_mailgate_v1_admin_proto_depIdxs = []int32{
-	0, // 0: mailgate.v1.AdminService.GetPlatform:input_type -> mailgate.v1.GetPlatformRequest
-	1, // 1: mailgate.v1.AdminService.GetPlatform:output_type -> mailgate.v1.GetPlatformResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: mailgate.v1.UpdateSettingsRequest.settings:type_name -> mailgate.v1.Settings
+	0, // 1: mailgate.v1.UpdateSettingsResponse.settings:type_name -> mailgate.v1.Settings
+	0, // 2: mailgate.v1.GetPlatformResponse.settings:type_name -> mailgate.v1.Settings
+	0, // 3: mailgate.v1.GetPlatformResponse.default_settings:type_name -> mailgate.v1.Settings
+	3, // 4: mailgate.v1.AdminService.GetPlatform:input_type -> mailgate.v1.GetPlatformRequest
+	1, // 5: mailgate.v1.AdminService.UpdateSettings:input_type -> mailgate.v1.UpdateSettingsRequest
+	4, // 6: mailgate.v1.AdminService.GetPlatform:output_type -> mailgate.v1.GetPlatformResponse
+	2, // 7: mailgate.v1.AdminService.UpdateSettings:output_type -> mailgate.v1.UpdateSettingsResponse
+	6, // [6:8] is the sub-list for method output_type
+	4, // [4:6] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_mailgate_v1_admin_proto_init() }
@@ -261,13 +460,14 @@ func file_mailgate_v1_admin_proto_init() {
 	if File_mailgate_v1_admin_proto != nil {
 		return
 	}
+	file_mailgate_v1_admin_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mailgate_v1_admin_proto_rawDesc), len(file_mailgate_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -2,11 +2,31 @@ syntax = "proto3";
 
 package mailgate.v1;
 
-// AdminService shows admins how this installation is set up. The values
-// come from the server's configuration (docu/configuration.md); they are
-// shown here, not changed. Admins only.
+// AdminService shows admins how this installation is set up. Most values
+// come from the server's configuration (docu/configuration.md) and are only
+// shown here; Settings can be changed. Admins only.
 service AdminService {
   rpc GetPlatform(GetPlatformRequest) returns (GetPlatformResponse);
+  // UpdateSettings replaces the settings; they count at once.
+  rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
+}
+
+// Settings an admin may change. One that is not set leaves it to the
+// server's configuration.
+message Settings {
+  // The largest file on a draft.
+  optional int32 max_attachment_mb = 1;
+}
+
+message UpdateSettingsRequest {
+  // GetPlatformResponse.settings_version.
+  int64 version = 1;
+  Settings settings = 2;
+}
+
+message UpdateSettingsResponse {
+  Settings settings = 1;
+  int64 version = 2;
 }
 
 message GetPlatformRequest {}
@@ -28,4 +48,8 @@ message GetPlatformResponse {
   // Markdown pages shown in the footer.
   repeated string pages = 12;
   int32 accounts = 13;
+  Settings settings = 14;
+  int64 settings_version = 15;
+  // What counts for settings that are not set.
+  Settings default_settings = 16;
 }

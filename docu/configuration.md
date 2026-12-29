@@ -14,6 +14,7 @@ the start instead of being ignored.
 | `MAILGATE_TRUST_PROXY` | `false` | take the client's address from the last `X-Forwarded-For` entry; only behind a proxy that sets it (edgegate) |
 | `MAILGATE_MAIL_PORTS` | `143,465,587,993` | ports mail servers may use |
 | `MAILGATE_MAIL_ALLOW_PRIVATE` | `false` | allow mail servers in private networks (also loopback); `true` only if all users are trusted |
+| `MAILGATE_MAX_ATTACHMENT_MB` | `15` | the largest file on a draft, 1 to 100. Only the default: an admin may set another value under Administration → Attachments. A file grows by a third in a mail, and many mail servers take only 20 to 25 MB per mail |
 | `MAILGATE_OPEN_SIGNUP` | `false` | anybody may sign up; otherwise only with an invitation |
 | `MAILGATE_GOOGLE_CLIENT_ID` | empty | turns on Google sign-in, with the next one |
 | `MAILGATE_GOOGLE_CLIENT_SECRET` / `_FILE` | empty | the OAuth client secret. Redirect URI in the Google console: `<public url>/auth/google/callback` |

@@ -27,7 +27,7 @@ func TestAppAndAPITogether(t *testing.T) {
 	if err := os.WriteFile(key, make([]byte, 32), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cfg := config.Config{PublicURL: "https://mail.example.test", SecretKey: config.Secret{File: key}}
+	cfg := config.Config{PublicURL: "https://mail.example.test", SecretKey: config.Secret{File: key}, MaxAttachmentMB: 15}
 	h, err := server.Handler(cfg, db, fstest.MapFS{"index.html": {Data: []byte("the app")}}, server.Extra{})
 	if err != nil {
 		t.Fatal(err)

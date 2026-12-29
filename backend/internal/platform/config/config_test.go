@@ -23,7 +23,7 @@ func TestLoad(t *testing.T) {
 	want := Config{
 		DatabaseURL: "postgres://x", Addr: ":8840", CookieSecure: true,
 		PublicURL: "https://mail.example.test", SecretKey: Secret{Name: "MAILGATE_SECRET_KEY", File: "/run/key"},
-		MailPorts: []int{143, 465, 587, 993}, VAPIDSubject: "https://mail.example.test",
+		MailPorts: []int{143, 465, 587, 993}, MaxAttachmentMB: 15, VAPIDSubject: "https://mail.example.test",
 		GoogleSecret: Secret{Name: "MAILGATE_GOOGLE_CLIENT_SECRET"}, VAPIDKeys: Secret{Name: "MAILGATE_VAPID_KEYS"},
 		PostgateKey:       Secret{Name: "MAILGATE_POSTGATE_KEY"},
 		UpstreamReporters: "admins", UpstreamInfo: "version", UpstreamURL: DefaultUpstreamURL, UpstreamAppKey: DefaultUpstreamAppKey,
@@ -34,13 +34,15 @@ func TestLoad(t *testing.T) {
 	env["MAILGATE_MAIL_PORTS"] = "993, 2525"
 	env["MAILGATE_COOKIE_SECURE"] = "false"
 	env["MAILGATE_MAIL_ALLOW_PRIVATE"] = "true"
-	if c, err := Load(get); err != nil || c.CookieSecure || !c.MailAllowPrivate || !reflect.DeepEqual(c.MailPorts, []int{993, 2525}) {
+	env["MAILGATE_MAX_ATTACHMENT_MB"] = "40"
+	if c, err := Load(get); err != nil || c.CookieSecure || !c.MailAllowPrivate || c.MaxAttachmentMB != 40 || !reflect.DeepEqual(c.MailPorts, []int{993, 2525}) {
 		t.Errorf("settings: %+v %v", c, err)
 	}
 	for k, v := range map[string]string{
-		"MAILGATE_COOKIE_SECURE": "maybe",
-		"MAILGATE_MAIL_PORTS":    "993,x",
-		"MAILGATE_PUBLIC_URL":    "https://mail.example.test/app",
+		"MAILGATE_COOKIE_SECURE":     "maybe",
+		"MAILGATE_MAIL_PORTS":        "993,x",
+		"MAILGATE_PUBLIC_URL":        "https://mail.example.test/app",
+		"MAILGATE_MAX_ATTACHMENT_MB": "25 MB",
 	} {
 		old := env[k]
 		env[k] = v

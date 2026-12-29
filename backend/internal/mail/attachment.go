@@ -15,11 +15,7 @@ import (
 )
 
 const (
-	// MaxAttachment is the largest single file, read or attached.
-	MaxAttachment = 15 << 20
-	// MaxAttachments are the most files and bytes on one draft.
 	maxAttachmentCount = 20
-	maxAttachmentTotal = 20 << 20
 	maxAttachmentName  = 200
 )
 
@@ -71,8 +67,9 @@ func fileType(name, contentType string) string {
 }
 
 // NewAttachment checks a file before it goes on a draft. Names come from
-// received mail too, so what does not belong into one is taken out.
-func NewAttachment(id uuid.UUID, name, contentType string, data []byte) (AttachmentFile, error) {
+// received mail too, so what does not belong into one is taken out. max is
+// the most bytes on this way (Limits).
+func NewAttachment(id uuid.UUID, name, contentType string, data []byte, max int64) (AttachmentFile, error) {
 	name = strings.TrimSpace(path.Base(strings.ReplaceAll(name, "\\", "/")))
 	name = strings.Map(func(r rune) rune {
 		if unsafeInName(r) || r == '"' {
@@ -89,8 +86,8 @@ func NewAttachment(id uuid.UUID, name, contentType string, data []byte) (Attachm
 	if len(data) == 0 {
 		return AttachmentFile{}, kernel.Fail(kernel.Invalid, "the attachment %q is empty", name)
 	}
-	if len(data) > MaxAttachment {
-		return AttachmentFile{}, kernel.Fail(kernel.Invalid, "the attachment %q is larger than %d MB", name, MaxAttachment>>20)
+	if int64(len(data)) > max {
+		return AttachmentFile{}, kernel.Fail(kernel.Invalid, "the attachment %q is larger than %d MB", name, max>>20)
 	}
 	sum := sha256.Sum256(data)
 	return AttachmentFile{AttachmentInfo: AttachmentInfo{
@@ -108,7 +105,7 @@ func (x *Draft) mayChangeFiles() error {
 
 // Attach adds a file. Like any change, it takes a waiting draft back: the
 // owner approves exactly what is sent, files included.
-func (x *Draft) Attach(m *Mailbox, f AttachmentInfo, now time.Time) error {
+func (x *Draft) Attach(m *Mailbox, f AttachmentInfo, l Limits, now time.Time) error {
 	if err := m.MayDraft(); err != nil {
 		return err
 	}
@@ -122,8 +119,8 @@ func (x *Draft) Attach(m *Mailbox, f AttachmentInfo, now time.Time) error {
 	for _, a := range x.d.Attachments {
 		total += a.Size
 	}
-	if total+f.Size > maxAttachmentTotal {
-		return kernel.Fail(kernel.Invalid, "the attachments of a draft may have at most %d MB together", maxAttachmentTotal>>20)
+	if total+f.Size > l.Draft() {
+		return kernel.Fail(kernel.Invalid, "the attachments of a draft may have at most %d MB together", l.Draft()>>20)
 	}
 	x.d.Attachments = append(x.d.Attachments, f)
 	x.changed(now)

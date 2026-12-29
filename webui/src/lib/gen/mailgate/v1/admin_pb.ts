@@ -10,7 +10,75 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mailgate/v1/admin.proto.
  */
 export const file_mailgate_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChdtYWlsZ2F0ZS92MS9hZG1pbi5wcm90bxILbWFpbGdhdGUudjEiFAoSR2V0UGxhdGZvcm1SZXF1ZXN0Iq0CChNHZXRQbGF0Zm9ybVJlc3BvbnNlEhIKCnB1YmxpY191cmwYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIUCgxvcGVuX3NpZ25fdXAYAyABKAgSFgoOZ29vZ2xlX3NpZ25faW4YBCABKAgSDAoEcHVzaBgFIAEoCBIUCgxwb3N0Z2F0ZV91cmwYBiABKAkSGAoQdXBzdHJlYW1fcmVwb3J0cxgHIAEoCBIaChJ1cHN0cmVhbV9yZXBvcnRlcnMYCCABKAkSFQoNdXBzdHJlYW1faW5mbxgJIAMoCRISCgptYWlsX3BvcnRzGAogAygFEh0KFW1haWxfcHJpdmF0ZV9uZXR3b3JrcxgLIAEoCBINCgVwYWdlcxgMIAMoCRIQCghhY2NvdW50cxgNIAEoBTJgCgxBZG1pblNlcnZpY2USUAoLR2V0UGxhdGZvcm0SHy5tYWlsZ2F0ZS52MS5HZXRQbGF0Zm9ybVJlcXVlc3QaIC5tYWlsZ2F0ZS52MS5HZXRQbGF0Zm9ybVJlc3BvbnNlQo8BCg9jb20ubWFpbGdhdGUudjFCCkFkbWluUHJvdG9QAVojbWFpbGdhdGUvZ2VuL21haWxnYXRlL3YxO21haWxnYXRldjGiAgNNWFiqAgtNYWlsZ2F0ZS5WMcoCC01haWxnYXRlXFYx4gIXTWFpbGdhdGVcVjFcR1BCTWV0YWRhdGHqAgxNYWlsZ2F0ZTo6VjFiBnByb3RvMw");
+  fileDesc("ChdtYWlsZ2F0ZS92MS9hZG1pbi5wcm90bxILbWFpbGdhdGUudjEiQAoIU2V0dGluZ3MSHgoRbWF4X2F0dGFjaG1lbnRfbWIYASABKAVIAIgBAUIUChJfbWF4X2F0dGFjaG1lbnRfbWIiUQoVVXBkYXRlU2V0dGluZ3NSZXF1ZXN0Eg8KB3ZlcnNpb24YASABKAMSJwoIc2V0dGluZ3MYAiABKAsyFS5tYWlsZ2F0ZS52MS5TZXR0aW5ncyJSChZVcGRhdGVTZXR0aW5nc1Jlc3BvbnNlEicKCHNldHRpbmdzGAEgASgLMhUubWFpbGdhdGUudjEuU2V0dGluZ3MSDwoHdmVyc2lvbhgCIAEoAyIUChJHZXRQbGF0Zm9ybVJlcXVlc3QioQMKE0dldFBsYXRmb3JtUmVzcG9uc2USEgoKcHVibGljX3VybBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEhQKDG9wZW5fc2lnbl91cBgDIAEoCBIWCg5nb29nbGVfc2lnbl9pbhgEIAEoCBIMCgRwdXNoGAUgASgIEhQKDHBvc3RnYXRlX3VybBgGIAEoCRIYChB1cHN0cmVhbV9yZXBvcnRzGAcgASgIEhoKEnVwc3RyZWFtX3JlcG9ydGVycxgIIAEoCRIVCg11cHN0cmVhbV9pbmZvGAkgAygJEhIKCm1haWxfcG9ydHMYCiADKAUSHQoVbWFpbF9wcml2YXRlX25ldHdvcmtzGAsgASgIEg0KBXBhZ2VzGAwgAygJEhAKCGFjY291bnRzGA0gASgFEicKCHNldHRpbmdzGA4gASgLMhUubWFpbGdhdGUudjEuU2V0dGluZ3MSGAoQc2V0dGluZ3NfdmVyc2lvbhgPIAEoAxIvChBkZWZhdWx0X3NldHRpbmdzGBAgASgLMhUubWFpbGdhdGUudjEuU2V0dGluZ3MyuwEKDEFkbWluU2VydmljZRJQCgtHZXRQbGF0Zm9ybRIfLm1haWxnYXRlLnYxLkdldFBsYXRmb3JtUmVxdWVzdBogLm1haWxnYXRlLnYxLkdldFBsYXRmb3JtUmVzcG9uc2USWQoOVXBkYXRlU2V0dGluZ3MSIi5tYWlsZ2F0ZS52MS5VcGRhdGVTZXR0aW5nc1JlcXVlc3QaIy5tYWlsZ2F0ZS52MS5VcGRhdGVTZXR0aW5nc1Jlc3BvbnNlQo8BCg9jb20ubWFpbGdhdGUudjFCCkFkbWluUHJvdG9QAVojbWFpbGdhdGUvZ2VuL21haWxnYXRlL3YxO21haWxnYXRldjGiAgNNWFiqAgtNYWlsZ2F0ZS5WMcoCC01haWxnYXRlXFYx4gIXTWFpbGdhdGVcVjFcR1BCTWV0YWRhdGHqAgxNYWlsZ2F0ZTo6VjFiBnByb3RvMw");
+
+/**
+ * Settings an admin may change. One that is not set leaves it to the
+ * server's configuration.
+ *
+ * @generated from message mailgate.v1.Settings
+ */
+export type Settings = Message<"mailgate.v1.Settings"> & {
+  /**
+   * The largest file on a draft.
+   *
+   * @generated from field: optional int32 max_attachment_mb = 1;
+   */
+  maxAttachmentMb?: number | undefined;
+};
+
+/**
+ * Describes the message mailgate.v1.Settings.
+ * Use `create(SettingsSchema)` to create a new message.
+ */
+export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_admin, 0);
+
+/**
+ * @generated from message mailgate.v1.UpdateSettingsRequest
+ */
+export type UpdateSettingsRequest = Message<"mailgate.v1.UpdateSettingsRequest"> & {
+  /**
+   * GetPlatformResponse.settings_version.
+   *
+   * @generated from field: int64 version = 1;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: mailgate.v1.Settings settings = 2;
+   */
+  settings?: Settings | undefined;
+};
+
+/**
+ * Describes the message mailgate.v1.UpdateSettingsRequest.
+ * Use `create(UpdateSettingsRequestSchema)` to create a new message.
+ */
+export const UpdateSettingsRequestSchema: GenMessage<UpdateSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_admin, 1);
+
+/**
+ * @generated from message mailgate.v1.UpdateSettingsResponse
+ */
+export type UpdateSettingsResponse = Message<"mailgate.v1.UpdateSettingsResponse"> & {
+  /**
+   * @generated from field: mailgate.v1.Settings settings = 1;
+   */
+  settings?: Settings | undefined;
+
+  /**
+   * @generated from field: int64 version = 2;
+   */
+  version: bigint;
+};
+
+/**
+ * Describes the message mailgate.v1.UpdateSettingsResponse.
+ * Use `create(UpdateSettingsResponseSchema)` to create a new message.
+ */
+export const UpdateSettingsResponseSchema: GenMessage<UpdateSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_mailgate_v1_admin, 2);
 
 /**
  * @generated from message mailgate.v1.GetPlatformRequest
@@ -23,7 +91,7 @@ export type GetPlatformRequest = Message<"mailgate.v1.GetPlatformRequest"> & {
  * Use `create(GetPlatformRequestSchema)` to create a new message.
  */
 export const GetPlatformRequestSchema: GenMessage<GetPlatformRequest> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_admin, 0);
+  messageDesc(file_mailgate_v1_admin, 3);
 
 /**
  * @generated from message mailgate.v1.GetPlatformResponse
@@ -99,6 +167,23 @@ export type GetPlatformResponse = Message<"mailgate.v1.GetPlatformResponse"> & {
    * @generated from field: int32 accounts = 13;
    */
   accounts: number;
+
+  /**
+   * @generated from field: mailgate.v1.Settings settings = 14;
+   */
+  settings?: Settings | undefined;
+
+  /**
+   * @generated from field: int64 settings_version = 15;
+   */
+  settingsVersion: bigint;
+
+  /**
+   * What counts for settings that are not set.
+   *
+   * @generated from field: mailgate.v1.Settings default_settings = 16;
+   */
+  defaultSettings?: Settings | undefined;
 };
 
 /**
@@ -106,12 +191,12 @@ export type GetPlatformResponse = Message<"mailgate.v1.GetPlatformResponse"> & {
  * Use `create(GetPlatformResponseSchema)` to create a new message.
  */
 export const GetPlatformResponseSchema: GenMessage<GetPlatformResponse> = /*@__PURE__*/
-  messageDesc(file_mailgate_v1_admin, 1);
+  messageDesc(file_mailgate_v1_admin, 4);
 
 /**
- * AdminService shows admins how this installation is set up. The values
- * come from the server's configuration (docu/configuration.md); they are
- * shown here, not changed. Admins only.
+ * AdminService shows admins how this installation is set up. Most values
+ * come from the server's configuration (docu/configuration.md) and are only
+ * shown here; Settings can be changed. Admins only.
  *
  * @generated from service mailgate.v1.AdminService
  */
@@ -123,6 +208,16 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof GetPlatformRequestSchema;
     output: typeof GetPlatformResponseSchema;
+  },
+  /**
+   * UpdateSettings replaces the settings; they count at once.
+   *
+   * @generated from rpc mailgate.v1.AdminService.UpdateSettings
+   */
+  updateSettings: {
+    methodKind: "unary";
+    input: typeof UpdateSettingsRequestSchema;
+    output: typeof UpdateSettingsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_mailgate_v1_admin, 0);

@@ -41,7 +41,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPut:
 		h.put(w, r)
 	case http.MethodGet, http.MethodHead:
-		show(w)
+		h.show(w, r)
 	default:
 		w.Header().Set("Allow", "GET, HEAD, PUT")
 		answer(w, http.StatusMethodNotAllowed, map[string]any{"error": "use PUT to send a file"})
@@ -50,13 +50,19 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // show writes the page. Script and style are inline and run by a nonce, so
 // nothing is loaded from anywhere.
-func show(w http.ResponseWriter) {
+func (h Handler) show(w http.ResponseWriter, r *http.Request) {
+	limits, err := h.Service.Operator.Limits(r.Context())
+	if err != nil {
+		slog.Error("reading the limits failed", "err", err)
+		http.Error(w, "internal error; try again later", http.StatusInternalServerError)
+		return
+	}
 	nonce := rand.Text()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'none'; script-src 'nonce-%[1]s'; style-src 'nonce-%[1]s'; "+
 		"connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", nonce))
-	_, _ = strings.NewReplacer("{{nonce}}", nonce, "{{max}}", strconv.Itoa(mail.MaxAttachment)).WriteString(w, page)
+	_, _ = strings.NewReplacer("{{nonce}}", nonce, "{{max}}", strconv.FormatInt(limits.File, 10)).WriteString(w, page)
 }
 
 func (h Handler) put(w http.ResponseWriter, r *http.Request) {
@@ -82,9 +88,10 @@ func (h Handler) put(w http.ResponseWriter, r *http.Request) {
 }
 
 func refusal(err error) (int, string) {
-	switch {
-	case errors.Is(err, mail.ErrTooLarge):
+	if _, ok := errors.AsType[*mail.TooLarge](err); ok {
 		return http.StatusRequestEntityTooLarge, err.Error()
+	}
+	switch {
 	case errors.Is(err, mail.ErrCut):
 		return http.StatusBadRequest, err.Error()
 	case kernel.Is(err, kernel.NotFound):

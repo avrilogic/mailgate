@@ -231,6 +231,13 @@ func (s *Service) SendDraft(ctx context.Context, actor kernel.Actor, id uuid.UUI
 	if err != nil {
 		return d, err
 	}
+	if decision == NeedsApproval {
+		// Nobody should approve what the mail server then refuses. Without
+		// approval it is asked while sending.
+		if err := s.fitsServer(ctx, actor, m, l, d); err != nil {
+			return d, err
+		}
+	}
 	if d, err = s.Drafts.SaveDraft(ctx, actor, d); err != nil {
 		return d, err
 	}
@@ -241,6 +248,29 @@ func (s *Service) SendDraft(ctx context.Context, actor kernel.Actor, id uuid.UUI
 		return d, nil
 	}
 	return s.deliver(ctx, actor, m, l, d, false)
+}
+
+// fitsServer refuses a draft with files that is larger than the mail server
+// takes.
+func (s *Service) fitsServer(ctx context.Context, actor kernel.Actor, m *Mailbox, l Login, d *Draft) error {
+	if len(d.d.Attachments) == 0 {
+		return nil
+	}
+	most, err := s.SMTP.MaxMessage(ctx, l)
+	if err != nil {
+		// Asking the owner need not wait for the mail server; it is asked
+		// again when the draft is sent.
+		slog.Warn("size limit of the mail server not known", "draft", d.d.ID, "err", err)
+		return nil
+	}
+	if most == 0 {
+		return nil
+	}
+	msg, err := s.compose(ctx, actor, m, d)
+	if err != nil {
+		return err
+	}
+	return FitsServer(len(msg), most)
 }
 
 // Approve lets a waiting draft go and sends it. Only the owner may.
@@ -347,8 +377,13 @@ func (s *Service) deliver(ctx context.Context, actor kernel.Actor, m *Mailbox, l
 	return d, nil
 }
 
-// ReadAttachment returns one attachment of a received message.
-func (s *Service) ReadAttachment(ctx context.Context, actor kernel.Actor, mailbox uuid.UUID, folder string, uid uint32, id string) (f AttachmentFile, err error) {
+// ReadAttachment returns one attachment of a received message, for an agent
+// to look at.
+func (s *Service) ReadAttachment(ctx context.Context, actor kernel.Actor, mailbox uuid.UUID, folder string, uid uint32, id string) (AttachmentFile, error) {
+	return s.readAttachment(ctx, actor, mailbox, folder, uid, id, MaxInline)
+}
+
+func (s *Service) readAttachment(ctx context.Context, actor kernel.Actor, mailbox uuid.UUID, folder string, uid uint32, id string, max int64) (f AttachmentFile, err error) {
 	folder = strings.TrimSpace(folder)
 	if folder == "" {
 		folder = "INBOX"
@@ -363,7 +398,7 @@ func (s *Service) ReadAttachment(ctx context.Context, actor kernel.Actor, mailbo
 	if err != nil {
 		return f, err
 	}
-	return s.IMAP.Attachment(ctx, l, folder, uid, id, MaxAttachment)
+	return s.IMAP.Attachment(ctx, l, folder, uid, id, max)
 }
 
 // Attach puts a file on a draft and refreshes its copy in Drafts.
@@ -372,7 +407,11 @@ func (s *Service) Attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 		s.draftChanged(actor, d)
 		s.Audit.Record(ctx, actor, "add_attachment", mailboxOf(d), id.String(), err)
 	}()
-	f, err := NewAttachment(s.NewID(), name, contentType, data)
+	limits, err := s.Operator.Limits(ctx)
+	if err != nil {
+		return nil, err
+	}
+	f, err := NewAttachment(s.NewID(), name, contentType, data, limits.Inline())
 	if err != nil {
 		return nil, err
 	}
@@ -381,7 +420,11 @@ func (s *Service) Attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 
 // ForwardAttachment puts an attachment of a received message on a draft.
 func (s *Service) ForwardAttachment(ctx context.Context, actor kernel.Actor, id uuid.UUID, version int64, from uuid.UUID, folder string, uid uint32, attachment string) (d *Draft, err error) {
-	src, err := s.ReadAttachment(ctx, actor, from, folder, uid, attachment)
+	limits, err := s.Operator.Limits(ctx)
+	if err != nil {
+		return nil, err
+	}
+	src, err := s.readAttachment(ctx, actor, from, folder, uid, attachment, limits.File)
 	if err != nil {
 		return nil, err
 	}
@@ -389,7 +432,7 @@ func (s *Service) ForwardAttachment(ctx context.Context, actor kernel.Actor, id 
 		s.draftChanged(actor, d)
 		s.Audit.Record(ctx, actor, "forward_attachment", mailboxOf(d), id.String(), err)
 	}()
-	f, err := NewAttachment(s.NewID(), src.Name, src.Type, src.Data)
+	f, err := NewAttachment(s.NewID(), src.Name, src.Type, src.Data, limits.File)
 	if err != nil {
 		return nil, err
 	}
@@ -413,8 +456,12 @@ func (s *Service) attach(ctx context.Context, actor kernel.Actor, id uuid.UUID, 
 	if err != nil {
 		return d, err
 	}
+	limits, err := s.Operator.Limits(ctx)
+	if err != nil {
+		return d, err
+	}
 	old := d.d.Copy
-	if err := d.Attach(m, f, s.Now()); err != nil {
+	if err := d.Attach(m, f, limits, s.Now()); err != nil {
 		return d, err
 	}
 	if d, err = save(d); err != nil {

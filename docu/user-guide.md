@@ -62,7 +62,8 @@ use. Here you change that later, or disconnect it: its access ends at once.
 ## Let an agent attach files
 
 Ask for it ("send me the PDF"). An agent with a shell, like Claude, sends the
-file to mailgate itself, up to 15 MB.
+file to mailgate itself, up to 15 MB unless an admin set another limit under
+**Administration → Attachments**.
 
 - **claude.ai** may only reach hosts you allow: **Settings → Capabilities**,
   add the host of your mailgate to the allowed domains.

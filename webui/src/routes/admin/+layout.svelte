@@ -8,6 +8,7 @@
 
 	const tabs = [
 		{ href: '/admin', label: 'Platform' },
+		{ href: '/admin/attachments', label: 'Attachments' },
 		{ href: '/admin/accounts', label: 'Accounts' },
 		{ href: '/admin/invitations', label: 'Invitations' }
 	];
@@ -23,7 +24,7 @@
 	<Alert.Root variant="destructive"><Alert.Description>Only admins can see this.</Alert.Description></Alert.Root>
 {:else}
 	<div class="flex flex-wrap gap-8">
-		<nav class="flex w-full flex-row gap-1 text-sm sm:w-44 sm:flex-col" aria-label="Administration">
+		<nav class="flex w-full flex-row flex-wrap gap-1 text-sm sm:w-44 sm:flex-col" aria-label="Administration">
 			{#each tabs as t (t.href)}
 				<a
 					href={t.href}

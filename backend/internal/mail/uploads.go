@@ -17,8 +17,12 @@ import (
 func (s *Service) CreateUpload(ctx context.Context, actor kernel.Actor, name, contentType string, size int64, sum string) (d UploadData, token string, err error) {
 	id := s.NewID()
 	defer func() { s.Audit.Record(ctx, actor, "create_upload", uuid.Nil(), id.String(), err) }()
+	limits, err := s.Operator.Limits(ctx)
+	if err != nil {
+		return d, "", err
+	}
 	token = s.Tokens.NewToken()
-	u, err := NewUpload(id, actor, s.Tokens.HashToken(token), name, contentType, size, sum, s.Now())
+	u, err := NewUpload(id, actor, s.Tokens.HashToken(token), name, contentType, size, sum, limits, s.Now())
 	if err != nil {
 		return d, "", err
 	}
@@ -41,8 +45,12 @@ func (s *Service) ReceiveUpload(ctx context.Context, token string, in Incoming, 
 	if err := u.Receive(s.Now()); err != nil {
 		return d, err
 	}
-	if in.Size > MaxAttachment {
-		return d, ErrTooLarge
+	limits, err := s.Operator.Limits(ctx)
+	if err != nil {
+		return d, err
+	}
+	if err := limits.check(in.Size); err != nil {
+		return d, err
 	}
 	if err := s.Uploads.SaveUpload(ctx, u); err != nil {
 		return d, err
@@ -50,9 +58,9 @@ func (s *Service) ReceiveUpload(ctx context.Context, token string, in Incoming, 
 	// A sender that goes away ends the body; what follows still has to be
 	// written down.
 	ctx = context.WithoutCancel(ctx)
-	size, sum, err := s.keepBody(ctx, u, body)
+	size, sum, err := s.keepBody(ctx, u, body, limits)
 	if err == nil {
-		err = u.Received(in, size, sum, s.Now())
+		err = u.Received(in, size, sum, limits, s.Now())
 	}
 	if err != nil {
 		u.Failed()
@@ -68,7 +76,7 @@ func (s *Service) ReceiveUpload(ctx context.Context, token string, in Incoming, 
 }
 
 // keepBody writes the body to the store piece by piece.
-func (s *Service) keepBody(ctx context.Context, u *Upload, body io.Reader) (int64, string, error) {
+func (s *Service) keepBody(ctx context.Context, u *Upload, body io.Reader, limits Limits) (int64, string, error) {
 	hash := sha256.New()
 	buf := make([]byte, uploadChunk)
 	var size int64
@@ -84,8 +92,9 @@ func (s *Service) keepBody(ctx context.Context, u *Upload, body io.Reader) (int6
 		if end != nil && !errors.Is(end, io.EOF) {
 			return 0, "", ErrCut
 		}
-		if size += int64(k); size > MaxAttachment {
-			return 0, "", ErrTooLarge
+		size += int64(k)
+		if err := limits.check(size); err != nil {
+			return 0, "", err
 		}
 		if k > 0 {
 			hash.Write(buf[:k])

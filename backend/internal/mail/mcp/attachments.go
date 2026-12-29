@@ -16,24 +16,25 @@ import (
 	"mailgate/internal/platform/mcpx"
 )
 
-func registerAttachments(s *mcp.Server, t tools) {
+func registerAttachments(s *mcp.Server, t tools, limits mail.Limits) {
 	no := false
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "get_attachment",
-		Description: "Fetch one attachment of a message by the id get_message lists. Images come back as images, text as text, PDFs and other files as an embedded resource (base64). At most 15 MB." +
+		Description: fmt.Sprintf("Fetch one attachment of a message by the id get_message lists. Images come back as images, text as text, PDFs and other files as an embedded resource (base64). At most %d MB.", mail.MaxInline>>20) +
 			Untrusted,
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, t.getAttachment)
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "create_upload",
-		Description: "Start here to attach any file that exists on disk (PDF, image, ZIP, up to 15 MB). Returns a one-time curl command: run it in your shell with the real path, then call add_attachment with upload_id. " +
+		Description: fmt.Sprintf("Start here to attach any file that exists on disk (PDF, image, ZIP, up to %d MB). ", limits.File>>20) +
+			"Returns a one-time curl command: run it in your shell with the real path, then call add_attachment with upload_id. " +
 			"Pass size and sha256 so the server verifies the bytes. Never paste file contents as base64. If the shell cannot reach the host, give the user browser_url to pick the file themselves, " +
 			"and tell them to allow the host under Settings > Capabilities on claude.ai.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &no},
 	}, t.createUpload)
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "add_attachment",
-		Description: "Attach a file to a draft (at most 15 MB, 20 MB per draft): a file you sent with create_upload by its upload_id, or a tiny one as data. Give exactly one of the two. " +
+		Description: fmt.Sprintf("Attach a file to a draft (at most %d MB, %d MB per draft)", limits.File>>20, limits.Draft()>>20) + ": a file you sent with create_upload by its upload_id, or a tiny one as data. Give exactly one of the two. " +
 			"Like any change, it takes a waiting draft back to draft. Returns the draft with its new version; each attachment has its sha256, so there is no need to fetch it back for a check. " +
 			"If the draft changed meanwhile, read it again and use the same upload_id.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &no},
@@ -108,8 +109,13 @@ func (t tools) createUpload(ctx context.Context, _ *mcp.CallToolRequest, in crea
 	if err != nil {
 		return nil, createUploadOut{}, mcpx.Error("create_upload", err)
 	}
+	// The description may be older than the limit.
+	limits, err := t.svc.Operator.Limits(ctx)
+	if err != nil {
+		return nil, createUploadOut{}, mcpx.Error("create_upload", err)
+	}
 	return nil, createUploadOut{
-		UploadID: u.ID.String(), ExpiresAt: u.ExpiresAt.Format(time.RFC3339), MaxBytes: mail.MaxAttachment,
+		UploadID: u.ID.String(), ExpiresAt: u.ExpiresAt.Format(time.RFC3339), MaxBytes: limits.File,
 		// The name stays out of the command: it is not made for a shell.
 		// --fail-with-body shows why a file was refused; -f would hide it.
 		Curl:       fmt.Sprintf("curl -sS --fail-with-body -T 'FILE_PATH' -H 'X-Upload-Token: %s' %s", token, t.uploadURL),

@@ -11,8 +11,8 @@ the database.
 
 ## Technical Context
 
-Go 1.27, PostgreSQL 19; no new dependency. Migration `0012_uploads.sql`:
-`uploads`, `upload_chunks`.
+Go 1.27, PostgreSQL 19; no new dependency. Migrations `0012_uploads.sql`:
+`uploads`, `upload_chunks`; `0013_settings.sql`: `platform_settings`.
 
 ## Design
 
@@ -25,6 +25,8 @@ Go 1.27, PostgreSQL 19; no new dependency. Migration `0012_uploads.sql`:
 | Status codes, the page, its Content-Security-Policy | `mail/web` |
 | Tools `create_upload`, `add_attachment` | `mail/mcp` |
 | Delete what expired, every five minutes | `server.Housekeeping` |
+| The limit: default from the configuration, an admin's choice over it | `settings.Settings`; mail asks through its port `Operator` |
+| Is the message too large for the mail server? | `mail.FitsServer`, with the server's `SIZE` |
 
 `PUT /upload`, token in `X-Upload-Token`: 201 stored, 400 broken off, 404
 unknown or expired token, 409 used or another transfer runs, 413 too large,
@@ -45,6 +47,13 @@ themselves.
   still runs during a deployment.
 - **`--fail-with-body` in the command**, not `-f`: the agent has to read why
   a file was refused.
+
+- **The limit is read for every call**, not kept in memory: during a
+  deployment two containers run, and both have to follow it. The MCP server is
+  built again when it changes, because its tool descriptions name it. Clients
+  that keep the old list still read `max_bytes` in the answer.
+- **100 MB is the most an admin can set.** The whole message is in memory
+  while it is sent, and it has to be through before a draft counts as stalled.
 
 ## Constitution Check
 

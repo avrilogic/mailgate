@@ -26,6 +26,9 @@ const (
 const (
 	// AdminServiceGetPlatformProcedure is the procedure name of the AdminService's GetPlatform RPC.
 	AdminServiceGetPlatformProcedure = "/mailgate.v1.AdminService/GetPlatform"
+	// AdminServiceUpdateSettingsProcedure is the procedure name of the AdminService's UpdateSettings
+	// RPC.
+	AdminServiceUpdateSettingsProcedure = "/mailgate.v1.AdminService/UpdateSettings"
 )
 
 var (
@@ -36,11 +39,20 @@ var (
 			Procedure:  AdminServiceGetPlatformProcedure,
 		}
 	})
+	adminServiceUpdateSettingsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_mailgate_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("UpdateSettings"),
+			Procedure:  AdminServiceUpdateSettingsProcedure,
+		}
+	})
 )
 
 // AdminServiceClient is a client for the mailgate.v1.AdminService service.
 type AdminServiceClient interface {
 	GetPlatform(context.Context, *v1.GetPlatformRequest) (*v1.GetPlatformResponse, error)
+	// UpdateSettings replaces the settings; they count at once.
+	UpdateSettings(context.Context, *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error)
 }
 
 // NewAdminServiceClient constructs a client for the mailgate.v1.AdminService service. Multiple
@@ -52,6 +64,8 @@ func NewAdminServiceClient(client *connect.Client) AdminServiceClient {
 // AdminServiceHandler is an implementation of the mailgate.v1.AdminService service.
 type AdminServiceHandler interface {
 	GetPlatform(context.Context, *v1.GetPlatformRequest) (*v1.GetPlatformResponse, error)
+	// UpdateSettings replaces the settings; they count at once.
+	UpdateSettings(context.Context, *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error)
 }
 
 // RegisterAdminServiceHandler registers svc as the mailgate.v1.AdminService implementation on
@@ -60,6 +74,7 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 	adapter := adminServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: adminServiceGetPlatformSpec(), Handler: adapter.getPlatform},
+		connect.Method{Spec: adminServiceUpdateSettingsSpec(), Handler: adapter.updateSettings},
 	)
 }
 
@@ -68,6 +83,10 @@ type UnimplementedAdminServiceHandler struct{}
 
 func (UnimplementedAdminServiceHandler) GetPlatform(context.Context, *v1.GetPlatformRequest) (*v1.GetPlatformResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.AdminService.GetPlatform is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) UpdateSettings(context.Context, *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "mailgate.v1.AdminService.UpdateSettings is not implemented")
 }
 
 type adminServiceClient struct {
@@ -82,6 +101,14 @@ func (c *adminServiceClient) GetPlatform(ctx context.Context, req *v1.GetPlatfor
 	return &res, nil
 }
 
+func (c *adminServiceClient) UpdateSettings(ctx context.Context, req *v1.UpdateSettingsRequest) (*v1.UpdateSettingsResponse, error) {
+	var res v1.UpdateSettingsResponse
+	if err := c.client.CallUnary(ctx, adminServiceUpdateSettingsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 type adminServiceHandler struct{ svc AdminServiceHandler }
 
 func (h adminServiceHandler) getPlatform(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -90,6 +117,18 @@ func (h adminServiceHandler) getPlatform(ctx context.Context, _ connect.Spec, st
 		return err
 	}
 	res, err := h.svc.GetPlatform(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) updateSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateSettingsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateSettings(ctx, &req)
 	if err != nil {
 		return err
 	}

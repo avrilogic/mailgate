@@ -190,18 +190,18 @@ func TestCompose(t *testing.T) {
 func TestAttachments(t *testing.T) {
 	m := box(t, LevelApprove)
 	d := draftIn(t, m, StateWaiting)
-	f, err := NewAttachment(uuid.NewV7(), "C:\\Users\\x\\Rechnung \"Dez\".pdf", "", []byte("%PDF-1.7 data"))
+	f, err := NewAttachment(uuid.NewV7(), "C:\\Users\\x\\Rechnung \"Dez\".pdf", "", []byte("%PDF-1.7 data"), limits.File)
 	if err != nil || f.Name != "Rechnung Dez.pdf" || f.Type != "application/pdf" {
 		t.Fatalf("cleaned: %+v %v", f.AttachmentInfo, err)
 	}
-	if err := d.Attach(m, f.AttachmentInfo, now); err != nil || d.Data().State != StateDraft {
+	if err := d.Attach(m, f.AttachmentInfo, limits, now); err != nil || d.Data().State != StateDraft {
 		t.Errorf("attaching takes a waiting draft back: %v %s", err, d.Data().State)
 	}
-	if _, err := NewAttachment(uuid.NewV7(), "big.bin", "", make([]byte, MaxAttachment+1)); !kernel.Is(err, kernel.Invalid) {
+	if _, err := NewAttachment(uuid.NewV7(), "big.bin", "", make([]byte, limits.File+1), limits.File); !kernel.Is(err, kernel.Invalid) {
 		t.Errorf("too large: %v", err)
 	}
-	big := AttachmentInfo{ID: uuid.NewV7(), Name: "b", Type: "x/y", Size: maxAttachmentTotal}
-	if err := d.Attach(m, big, now); !kernel.Is(err, kernel.Invalid) {
+	big := AttachmentInfo{ID: uuid.NewV7(), Name: "b", Type: "x/y", Size: limits.Draft()}
+	if err := d.Attach(m, big, limits, now); !kernel.Is(err, kernel.Invalid) {
 		t.Errorf("total over the limit: %v", err)
 	}
 	raw, err := d.Compose(m, now, map[uuid.UUID][]byte{f.ID: f.Data})
@@ -221,7 +221,7 @@ func TestAttachments(t *testing.T) {
 		t.Errorf("detach: %v", err)
 	}
 	sent := draftIn(t, m, StateSent)
-	if err := sent.Attach(m, f.AttachmentInfo, now); !kernel.Is(err, kernel.Precondition) {
+	if err := sent.Attach(m, f.AttachmentInfo, limits, now); !kernel.Is(err, kernel.Precondition) {
 		t.Errorf("a sent draft takes no files: %v", err)
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 	"uuid"
 
@@ -65,6 +66,8 @@ import (
 	reportstore "mailgate/internal/report/pg"
 	reportpg "mailgate/internal/report/postgate"
 	reportrpc "mailgate/internal/report/rpc"
+	"mailgate/internal/settings"
+	settingspg "mailgate/internal/settings/pg"
 )
 
 // Version is the image tag; the command sets it.
@@ -110,6 +113,44 @@ type changes struct{ hub *live.Hub }
 func (c changes) DraftChanged(account, id uuid.UUID) { c.hub.Changed(account, live.Draft, id.String()) }
 func (c changes) MailboxChanged(account, id uuid.UUID) {
 	c.hub.Changed(account, live.Mailbox, id.String())
+}
+
+// operator tells the mail module what the admins set.
+type operator struct{ settings *settings.Service }
+
+func (o operator) Limits(ctx context.Context) (mail.Limits, error) {
+	s, err := o.settings.Get(ctx)
+	if err != nil {
+		return mail.Limits{}, err
+	}
+	return mail.Limits{File: int64(s.Effective().MaxAttachmentMB) << 20}, nil
+}
+
+// toolbox holds the MCP server. Its descriptions name the limits, so it is
+// built again when an admin changed them.
+type toolbox struct {
+	operator operator
+	build    func(mail.Limits) *mcp.Server
+
+	mu     sync.Mutex
+	limits mail.Limits
+	built  *mcp.Server
+}
+
+func (b *toolbox) server(ctx context.Context) *mcp.Server {
+	limits, err := b.operator.Limits(ctx)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if err != nil {
+		slog.Error("reading the limits for the tool descriptions failed", "err", err)
+		if b.built != nil {
+			return b.built
+		}
+	}
+	if b.built == nil || limits != b.limits {
+		b.built, b.limits = b.build(limits), limits
+	}
+	return b.built
 }
 
 // owned lets oauth check mailboxes through the mail module.
@@ -196,6 +237,11 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 	audits := &audit.Service{Store: auditpg.NewStore(db), Now: now, NewID: uuid.NewV7,
 		Changed: func(account uuid.UUID) { hub.Changed(account, live.Audit, "") }}
 
+	sets, err := settings.New(settingspg.NewStore(db), audits, now, settings.Values{MaxAttachmentMB: cfg.MaxAttachmentMB})
+	if err != nil {
+		return nil, fmt.Errorf("MAILGATE_MAX_ATTACHMENT_MB: %w", err)
+	}
+
 	guard := netguard.Guard{Ports: cfg.MailPorts, AllowPrivate: cfg.MailAllowPrivate}
 	pushes := &push.Service{Store: pushpg.NewStore(db), Accounts: accountService, Now: now, NewID: uuid.NewV7}
 	if cfg.VAPIDKeys.Set() {
@@ -222,6 +268,7 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		IMAP:      mailimap.Client{Guard: guard, TLS: extra.MailTLS},
 		SMTP:      mailsmtp.Client{Guard: guard, TLS: extra.MailTLS, Hello: hello},
 		Discovery: discovery, Audit: audits, Notifier: waiting{pushes}, Changes: changes{hub}, Now: now, NewID: uuid.NewV7,
+		Operator: operator{sets},
 	}
 	resource := cfg.PublicURL + "/mcp"
 	oauths := &oauth.Service{
@@ -245,7 +292,7 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 		texts.Source = pagefiles.Folder{Dir: cfg.PagesDir}
 	}
 	mailgatev1connect.RegisterPageServiceHandler(rpc, pagesrpc.Handler{Service: texts})
-	mailgatev1connect.RegisterAdminServiceHandler(rpc, admin{cfg: cfg, accounts: accountService, pages: texts, push: pushes.Enabled()})
+	mailgatev1connect.RegisterAdminServiceHandler(rpc, admin{cfg: cfg, accounts: accountService, pages: texts, push: pushes.Enabled(), settings: sets})
 	reports := &report.Service{Version: Version, Now: now, NewID: uuid.NewV7, Store: reportstore.NewReports(db), Audit: audits,
 		Replied: func(account uuid.UUID, _ string) {
 			hub.Changed(account, live.Report, "")
@@ -274,26 +321,31 @@ func Handler(cfg config.Config, db *pgxpool.Pool, app fs.FS, extra Extra) (http.
 	if reports.FromAgents() {
 		instructions += " " + reportmcp.Instruction
 	}
-	tools := mcp.NewServer(&mcp.Implementation{Name: "mailgate", Version: Version}, &mcp.ServerOptions{Instructions: instructions})
-	mailmcp.Register(tools, mails, cfg.PublicURL+"/upload")
-	reportmcp.Register(tools, reports)
-	tools.AddReceivingMiddleware(mcpx.CutEnded)
-	agents := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return tools },
+	tools := &toolbox{operator: operator{sets}, build: func(limits mail.Limits) *mcp.Server {
+		s := mcp.NewServer(&mcp.Implementation{Name: "mailgate", Version: Version}, &mcp.ServerOptions{Instructions: instructions})
+		mailmcp.Register(s, mails, cfg.PublicURL+"/upload", limits)
+		reportmcp.Register(s, reports)
+		s.AddReceivingMiddleware(mcpx.CutEnded)
+		return s
+	}}
+	agents := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server { return tools.server(r.Context()) },
 		&mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
 	bearer := auth.RequireBearerToken(web.Verifier(), &auth.RequireBearerTokenOptions{
 		ResourceMetadataURL: web.ResourceMetadataURL(), Scopes: []string{oauth.Scope},
 	})
 
 	mux := http.NewServeMux()
-	connecthttp.Mount(mux, rpc, connecthttp.WithReadMaxBytes(1<<20), connecthttp.WithSendMaxBytes(24<<20))
+	// The owner looks at a draft's files through the API. The largest one an
+	// admin can allow has 100 MB, a third more in base64.
+	connecthttp.Mount(mux, rpc, connecthttp.WithReadMaxBytes(1<<20), connecthttp.WithSendMaxBytes(140<<20))
 	web.Mount(mux)
 	if google != nil {
 		google.Mount(mux)
 	}
 	// Outside the bearer check: an upload has a token of its own.
 	mux.Handle("/upload", mailweb.Handler{Service: mails})
-	// Attachments of clients without a shell travel in base64: 15 MB files
-	// need room.
+	// Attachments of clients without a shell travel in base64: files of
+	// mail.MaxInline need room.
 	mux.Handle("/mcp", bodyLimit(bearer(agents), 24<<20))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {

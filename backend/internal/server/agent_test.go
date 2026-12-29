@@ -38,12 +38,11 @@ type world struct {
 	mail *mailtest.Servers
 }
 
-func start(t *testing.T) *world { return startWith(t, nil) }
+func start(t *testing.T) *world { return startWith(t, mailtest.Start(t), nil) }
 
-// startWith starts it with other settings.
-func startWith(t *testing.T, change func(*config.Config)) *world {
+// startWith starts it with these mail servers and other settings.
+func startWith(t *testing.T, mt *mailtest.Servers, change func(*config.Config)) *world {
 	db := testdb.New(t)
-	mt := mailtest.Start(t)
 	key := filepath.Join(t.TempDir(), "key")
 	if err := os.WriteFile(key, bytes.Repeat([]byte{1}, 32), 0o600); err != nil {
 		t.Fatal(err)
@@ -53,7 +52,7 @@ func startWith(t *testing.T, change func(*config.Config)) *world {
 		t.Fatal(err)
 	}
 	base := "http://" + ln.Addr().String()
-	cfg := config.Config{PublicURL: base, SecretKey: config.Secret{File: key}, MailPorts: mt.Ports(), MailAllowPrivate: true}
+	cfg := config.Config{PublicURL: base, SecretKey: config.Secret{File: key}, MailPorts: mt.Ports(), MailAllowPrivate: true, MaxAttachmentMB: 15}
 	if change != nil {
 		change(&cfg)
 	}

@@ -26,6 +26,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"mailgate/internal/platform/config"
+	"mailgate/internal/platform/mailtest"
 	"mailgate/internal/server"
 )
 
@@ -330,6 +331,131 @@ func TestUploadOnlyOnce(t *testing.T) {
 	}
 }
 
+// Another limit counts everywhere, and what the mail server does not take is
+// said before anybody approves it.
+func TestOtherLimits(t *testing.T) {
+	w := startWith(t, mailtest.StartWithLimit(t, 10<<20), nil)
+	jean := w.person("jean@example.test")
+	box := jean.mailbox("Work")
+	jean.levelLimit(box, "SEND_LEVEL_APPROVE", 0)
+	s, _ := jean.agent(box)
+
+	// The server says 15 MB; an admin sets 22 while the agent is connected.
+	set := func(version int, mb any) string {
+		err := jean.call("AdminService/UpdateSettings", map[string]any{"version": version, "settings": map[string]any{"maxAttachmentMb": mb}}, nil)
+		if err != nil {
+			return err.Error()
+		}
+		return ""
+	}
+	if msg := set(0, 22); !strings.Contains(msg, "permission_denied") {
+		t.Errorf("a person who is no admin changes settings: %q", msg)
+	}
+	w.sql(`UPDATE accounts SET is_admin = true`)
+	if msg := set(0, 101); !strings.Contains(msg, "1 to 100 MB") {
+		t.Errorf("out of range: %q", msg)
+	}
+	if msg := set(0, 22); msg != "" {
+		t.Fatalf("set: %s", msg)
+	}
+	for _, old := range []int{0, 7} {
+		if msg := set(old, 23); !strings.Contains(msg, "aborted") {
+			t.Errorf("version %d overwrites: %q", old, msg)
+		}
+	}
+	var platform struct {
+		Settings, DefaultSettings struct{ MaxAttachmentMb int }
+		SettingsVersion           string
+	}
+	jean.must("AdminService/GetPlatform", map[string]any{}, &platform)
+	if platform.Settings.MaxAttachmentMb != 22 || platform.DefaultSettings.MaxAttachmentMb != 15 || platform.SettingsVersion != "1" {
+		t.Errorf("platform: %+v", platform)
+	}
+
+	list, err := s.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	said := map[string]string{}
+	for _, x := range list.Tools {
+		said[x.Name] = x.Description
+	}
+	if !strings.Contains(said["create_upload"], "up to 22 MB") || !strings.Contains(said["add_attachment"], "at most 22 MB, 22 MB per draft") || !strings.Contains(said["get_attachment"], "At most 15 MB") {
+		t.Errorf("descriptions: %v", said)
+	}
+	resp, err := http.Get(w.base + "/upload")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if !strings.Contains(string(page), fmt.Sprintf("Number('%d')", 22<<20)) {
+		t.Error("the page does not know the limit")
+	}
+
+	upload := func(size int) ticket {
+		out, msg := tool(t, s, "create_upload", map[string]any{"name": "a.bin"})
+		if msg != "" || out["max_bytes"] != float64(22<<20) {
+			t.Fatalf("create_upload: %v %s", out, msg)
+		}
+		_, token, _ := strings.Cut(fmt.Sprint(out["browser_url"]), "#")
+		data, _ := blob(size)
+		code, answer := put(t, w, token, bytes.NewReader(data))
+		if size > 22<<20 {
+			if code != 413 || !strings.Contains(fmt.Sprint(answer["error"]), "22 MB") {
+				t.Errorf("over the limit: %d %v", code, answer)
+			}
+		} else if code != 201 {
+			t.Fatalf("%d bytes: %d %v", size, code, answer)
+		}
+		return ticket{ID: fmt.Sprint(out["upload_id"])}
+	}
+	upload(22<<20 + 1)
+
+	large := func() (draft, string) {
+		d, _ := draftOf(t, s, "create_draft", map[string]any{"mailbox_id": box, "to": []string{"tax@advisor.test"}, "subject": "x", "text": "x"})
+		out, msg := tool(t, s, "add_attachment", attach(d, upload(22<<20)))
+		if msg != "" {
+			t.Fatal(msg)
+		}
+		d, msg = draftOf(t, s, "send_draft", map[string]any{"draft_id": d.ID, "version": out["version"]})
+		return d, msg
+	}
+	// With approval: refused at once, and nothing waits for the owner.
+	if _, msg := large(); !strings.Contains(msg, "the mail server takes at most 10.0 MB") {
+		t.Errorf("with approval: %q", msg)
+	}
+	var waiting int
+	if err := w.db.QueryRow(ctx, "SELECT count(*) FROM drafts WHERE state <> 'draft'").Scan(&waiting); err != nil || waiting != 0 {
+		t.Errorf("%d drafts left the state draft: %v", waiting, err)
+	}
+	// Without: failed with the reason, and nothing left.
+	jean.levelLimit(box, "SEND_LEVEL_DIRECT", 0)
+	if d, msg := large(); d.State != "failed" || msg != "" {
+		t.Errorf("without approval: %+v %q", d, msg)
+	}
+	var reason string
+	if err := w.db.QueryRow(ctx, "SELECT last_error FROM drafts WHERE state = 'failed'").Scan(&reason); err != nil || !strings.Contains(reason, "the mail server takes at most 10.0 MB") {
+		t.Errorf("reason: %q %v", reason, err)
+	}
+	if n := len(w.mail.Sent()); n != 0 {
+		t.Errorf("%d messages left", n)
+	}
+	// What fits still goes.
+	d, _ := draftOf(t, s, "create_draft", map[string]any{"mailbox_id": box, "to": []string{"tax@advisor.test"}, "subject": "x", "text": "x"})
+	out, _ := tool(t, s, "add_attachment", attach(d, upload(5<<20)))
+	if d, msg := draftOf(t, s, "send_draft", map[string]any{"draft_id": d.ID, "version": out["version"]}); d.State != "sent" {
+		t.Errorf("5 MB: %+v %s", d, msg)
+	}
+	// Empty again: the server's default counts.
+	if msg := set(1, nil); msg != "" {
+		t.Fatalf("back to the default: %s", msg)
+	}
+	if out, msg := tool(t, s, "create_upload", map[string]any{"name": "a.bin"}); out["max_bytes"] != float64(maxFile) {
+		t.Errorf("after going back: %v %s", out, msg)
+	}
+}
+
 func TestUploadPage(t *testing.T) {
 	w := start(t)
 	jean := w.person("jean@example.test")
@@ -371,7 +497,7 @@ func TestReportIssue(t *testing.T) {
 		_, _ = w.Write([]byte(`{}`))
 	}))
 	defer postgate.Close()
-	w := startWith(t, func(c *config.Config) {
+	w := startWith(t, mailtest.Start(t), func(c *config.Config) {
 		c.PostgateURL, c.PostgateKey = postgate.URL, config.Secret{Value: "pgk_test"}
 	})
 	jean := w.person("jean@example.test")

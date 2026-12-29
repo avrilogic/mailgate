@@ -84,3 +84,9 @@ sql:
       go:
         <<: *go
         out: internal/report/pg
+  - <<: *module
+    queries: internal/settings/pg/query.sql
+    gen:
+      go:
+        <<: *go
+        out: internal/settings/pg

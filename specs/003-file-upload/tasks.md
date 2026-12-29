@@ -11,3 +11,5 @@
 - [x] T007 Housekeeping in backend/internal/server/server.go
 - [x] T008 Tests in backend/internal/server/upload_test.go
 - [x] T009 docu/, README.md, tool contract in specs/001
+- [x] T010 [US3] Module backend/internal/settings/, `AdminService.UpdateSettings`, page webui/src/routes/admin/attachments/
+- [x] T011 [US3] `Limits` and `FitsServer` in backend/internal/mail/limits.go; `SIZE` in backend/internal/mail/smtp/

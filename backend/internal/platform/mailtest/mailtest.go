@@ -56,7 +56,11 @@ type Sent struct {
 
 // Start runs both servers until the test ends. The mailbox has INBOX, Drafts,
 // Sent, Trash and Archive.
-func Start(t testing.TB) *Servers {
+func Start(t testing.TB) *Servers { return StartWithLimit(t, 0) }
+
+// StartWithLimit is Start with an SMTP server that takes messages of at most
+// so many bytes and says so; 0 for no limit.
+func StartWithLimit(t testing.TB, maxMessage int64) *Servers {
 	t.Helper()
 	cert, pool := certificate(t)
 	server := &tls.Config{Certificates: []tls.Certificate{cert}}
@@ -89,6 +93,7 @@ func Start(t testing.TB) *Servers {
 	ss.Domain = "localhost"
 	ss.TLSConfig = server
 	ss.ErrorLog = quiet{}
+	ss.MaxMessageBytes = maxMessage
 	sl, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

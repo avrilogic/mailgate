@@ -55,6 +55,25 @@ go on in the chat.
 3. **When** the link is incomplete, used or expired, **Then** the page says
    so and what to do.
 
+### User Story 3 - The operator chooses the limit (Priority: P3)
+
+Added on Jean's word, 2026-12-29: 15 MB was the limit of the first version,
+not of the technology.
+
+**Independent Test**: set another limit while an agent is connected, upload a
+file just below and one just above it.
+
+**Acceptance Scenarios**:
+
+1. **Given** nothing is set, **Then** `MAILGATE_MAX_ATTACHMENT_MB` counts, and
+   without it 15 MB.
+2. **When** an admin sets a limit under Administration → Attachments, **Then**
+   it counts at once: for uploads, drafts, the page and the tool descriptions.
+   Emptying the field goes back to the default.
+3. **Given** a message larger than the mail server takes, **When** it is to be
+   sent, **Then** the refusal names both sizes. If the owner has to approve,
+   it comes before they are asked.
+
 ### Edge Cases
 
 - A transfer that breaks off leaves the ticket usable and no bytes behind.
@@ -68,18 +87,20 @@ go on in the chat.
 
 ### Functional Requirements
 
-- **FR-001**: A ticket MUST take exactly one file of at most 15 MB, within
-  30 minutes; a file that is there waits 24 hours for its draft.
+- **FR-001**: A ticket MUST take exactly one file up to the limit (15 MB
+  unless changed, 1 to 100), within 30 minutes; a file that is there waits 24 hours for its draft.
 - **FR-002**: The token MUST be stored as a hash only, and MUST NOT appear in
   an address a server sees, in a log or in the activity log.
 - **FR-003**: Attaching and using up the upload MUST be one transaction. The
-  limit of 20 MB per draft stays.
+  limit per draft is 20 MB, or the limit of one file if that is more.
 - **FR-004**: An upload belongs to the account that asked for it; for others
   it does not exist. At most 20 wait per account.
 - **FR-005**: Expired and used uploads MUST be deleted without anybody asking.
 - **FR-006**: Drafts MUST name the SHA-256 of each attachment.
 - **FR-007**: The tool descriptions MUST lead an agent without prior
   knowledge to `create_upload`, not to base64.
+- **FR-008**: Files inside a tool call (base64) stay at 15 MB at most, whatever
+  the limit.
 
 ### Key Entities
 
@@ -99,4 +120,4 @@ go on in the chat.
 
 ## Later
 
-- Files larger than 15 MB, and transfers that go on where they broke off.
+- Files too large for any mail server, as a link; and transfers that go on where they broke off.

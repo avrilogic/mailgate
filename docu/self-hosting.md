@@ -26,8 +26,9 @@ mailgate.example.com {
 ```
 
 If your proxy limits the size of requests (nginx: 1 MB unless you change it),
-allow 15 MB: agents send attachments to `/upload`
-(`client_max_body_size 16m;`).
+allow the largest attachment: agents send files to `/upload`, 15 MB unless
+you change `MAILGATE_MAX_ATTACHMENT_MB` or the setting under Administration →
+Attachments (nginx: `client_max_body_size 24m;`, `/mcp` needs that much too).
 
 Sign in, change the password, add a mailbox, and connect Claude with
 `https://mailgate.example.com/mcp`.

@@ -31,7 +31,9 @@ import (
 )
 
 const (
-	callTimeout  = 30 * time.Second
+	callTimeout = 30 * time.Second
+	// slowest is the least a server should move per second.
+	slowest      = 640 << 10
 	maxFolders   = 200
 	snippetBytes = 1024
 	snippetLen   = 200
@@ -54,7 +56,13 @@ var decoder = &mime.WordDecoder{CharsetReader: charset.Reader}
 // session is one logged-in connection.
 type session struct {
 	c    *imapclient.Client
+	conn net.Conn
 	stop func() bool
+}
+
+// allow gives the call time for so many bytes.
+func (s *session) allow(size int64) {
+	_ = s.conn.SetDeadline(time.Now().Add(callTimeout + time.Duration(size/slowest)*time.Second))
 }
 
 func (s *session) close() {
@@ -103,7 +111,7 @@ func (cl Client) open(ctx context.Context, l mail.Login) (*session, error) {
 		stop()
 		return nil, kernel.Fail(kernel.Precondition, "the IMAP server refused the login for %s (%s); check the user name and the app password", l.Username, serverText(err))
 	}
-	return &session{c: c, stop: stop}, nil
+	return &session{c: c, conn: conn, stop: stop}, nil
 }
 
 // serverText is the server's own words for a refusal, never more.
@@ -530,6 +538,7 @@ func (cl Client) Append(ctx context.Context, l mail.Login, folder string, msg []
 	if draft {
 		flags = append(flags, imap.FlagDraft)
 	}
+	s.allow(int64(len(msg)))
 	cmd := s.c.Append(folder, int64(len(msg)), &imap.AppendOptions{Flags: flags, Time: time.Now()})
 	if _, err := cmd.Write(msg); err != nil {
 		_ = cmd.Close()
@@ -636,6 +645,7 @@ func (cl Client) Attachment(ctx context.Context, l mail.Login, folder string, ui
 	if int64(found.Size)*3/4 > max {
 		return mail.AttachmentFile{}, kernel.Fail(kernel.Invalid, "the attachment is larger than %d MB", max>>20)
 	}
+	s.allow(int64(found.Size))
 	sec := &imap.FetchItemBodySection{Part: path, Peek: true}
 	got, err := s.c.Fetch(imap.UIDSetNum(imap.UID(uid)), &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{sec}}).Collect()
 	if err != nil {
