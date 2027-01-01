@@ -76,6 +76,25 @@ it('gives a Google login back, but not the only way in', async () => {
 	await jean.accounts.unlinkGoogle({});
 });
 
+it('does not tell by the time it takes that an account has no password', async () => {
+	const { id, email } = await world.person();
+	await world.sql`UPDATE accounts SET password_hash = '' WHERE id = ${id}`;
+	/** The shortest of a few tries: what the work takes when nothing else holds it up. */
+	const shortest = async (email: string) => {
+		const took: number[] = [];
+		// The first is what the service checks for accounts that do not exist.
+		for (const password of ['decoy', '', 'x', 'y']) {
+			const start = performance.now();
+			const words = await refused(new Browser(world.url).accounts.signIn({ email, password }), Code.Unauthenticated);
+			took.push(performance.now() - start);
+			expect(words).toContain('e-mail or password is wrong');
+		}
+		return Math.min(...took);
+	};
+	const nobody = await shortest('nobody@example.test');
+	expect(await shortest(email)).toBeGreaterThan(nobody / 2);
+});
+
 it('comes back from Google with a code for what went wrong, never with a text', async () => {
 	const started = Buffer.from(JSON.stringify({ s: 'state' })).toString('base64url');
 	const back = async (query: string, cookie = `mailgate_google=${started}`) => {

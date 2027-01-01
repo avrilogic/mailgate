@@ -21,8 +21,8 @@ pub struct Service {
     /// Ends the connections of agents with a password change.
     pub connections: Option<Arc<dyn Connections>>,
     throttle: Arc<Throttle>,
-    /// Is checked for unknown e-mail addresses, so they take as long as a wrong
-    /// password.
+    /// Is checked where there is no password to check, so that it takes as long
+    /// as a wrong one.
     decoy: Arc<str>,
 }
 
@@ -148,25 +148,33 @@ impl Service {
             return Err(wrong()); // no account has it, and the throttle need not remember it
         }
         let key = format!("{email} {client}");
-        if self.throttle.blocked(&key, (self.now)()) {
+        let start = (self.now)();
+        if !self.throttle.start(&key, start) {
             return Err(refusal(
                 Kind::Exhausted,
                 "too many failed sign-ins; try again in a few minutes",
             ));
         }
-        let found = match self.store.by_email(&email).await {
-            Err(e) if e.is(Kind::NotFound) => None,
-            found => Some(found?),
-        };
-        let hash = found.as_ref().map_or(&*self.decoy, |a| &a.password_hash);
-        let right = self.secrets.verify_password(hash, password).await?;
-        let Some(a) = found.filter(|_| right) else {
-            self.throttle.failed(&key, (self.now)());
-            return Err(wrong());
-        };
+        let found = self.with_password(&email, password).await;
+        let found = found.inspect_err(|_| self.throttle.take_back(&key, start))?;
+        let a = found.ok_or_else(wrong)?;
         self.throttle.succeeded(&key);
         let token = self.start_session(&a).await?;
         Ok((a, token))
+    }
+
+    /// The account with this e-mail address and password. An account made with
+    /// Google may have no password; then none is right, as for an unknown
+    /// address.
+    async fn with_password(&self, email: &str, password: &str) -> Result<Option<Account>> {
+        let found = match self.store.by_email(email).await {
+            Err(e) if e.is(Kind::NotFound) => None,
+            found => Some(found?),
+        };
+        let found = found.filter(|a| !a.password_hash.is_empty());
+        let hash = found.as_ref().map_or(&*self.decoy, |a| &a.password_hash);
+        let right = self.secrets.verify_password(hash, password).await?;
+        Ok(found.filter(|_| right))
     }
 
     pub(super) fn new_session(&self, account_id: Uuid) -> (String, Session) {

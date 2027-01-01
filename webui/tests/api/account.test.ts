@@ -1,4 +1,4 @@
-import { Code } from '@connectrpc/connect';
+import { Code, ConnectError } from '@connectrpc/connect';
 import { describe, expect, inject, it } from 'vitest';
 import { Browser, newPerson, refused, signedIn } from './client.js';
 
@@ -30,6 +30,14 @@ describe('signing in', () => {
 		const b = new Browser();
 		for (let i = 0; i < 10; i++) await refused(b.accounts.signIn({ email, password: 'x' }), Code.Unauthenticated);
 		await refused(b.accounts.signIn({ email, password }), Code.ResourceExhausted);
+	});
+
+	it('stops guessing at the same number when all guesses come at once', async () => {
+		const { email } = await newPerson();
+		const guesses = Array.from({ length: 30 }, () => new Browser().accounts.signIn({ email, password: 'x' }));
+		const answers = (await Promise.allSettled(guesses)).map((a) => (a.status === 'rejected' ? ConnectError.from(a.reason).code : 0));
+		const count = (code: Code) => answers.filter((a) => a === code).length;
+		expect([count(Code.Unauthenticated), count(Code.ResourceExhausted)]).toEqual([10, 20]);
 	});
 
 	it('ends with signing out', async () => {
