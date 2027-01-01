@@ -29,3 +29,17 @@ Tell Claude Code: "fix the vulnerabilities". The skill
 `.claude/skills/deps-update` knows the way from the finding to a tested
 change. What cannot be updated yet is written down in
 [versions.md](versions.md).
+
+## From the first version
+
+Until the end of 2026 the backend was written in Go. Its tables are the same,
+and so are the calls, the sessions, the tokens of agents, the sealed passwords
+and the keys. The change is a new image and nothing else:
+
+- **The first start takes over** what the other one had done to the database
+  (`take_over` in `server/src/db.rs`) and then applies what is new. The old
+  list, `schema_migrations`, stays.
+- **The way back is the old image.** It finds its list and its tables; what
+  came since, it does not look at. Tried with a copy of a real database in
+  both directions.
+- `take_over` and the old table can go once nobody wants to go back.

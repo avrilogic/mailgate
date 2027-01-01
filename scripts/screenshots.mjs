@@ -1,7 +1,7 @@
 // Screenshots for README and docu/images, taken from the demo
-// (backend/internal/server/demo_test.go). Run from the repository root:
+// (webui/tests/demo.ts). Run from the repository root:
 //
-//   MAILGATE_DEMO=<dir> go test ./internal/server/ -run TestDemo -timeout 40m   (in backend/, leave it running)
+//   MAILGATE_BIN=<program with the web app> node webui/tests/demo.ts <dir>   (leave it running)
 //   node scripts/screenshots.mjs <dir>      (needs playwright-core and a local Chrome)
 //
 // It signs in with <dir>/signin, writes docu/images/*.png and then the file

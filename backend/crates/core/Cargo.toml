@@ -1,0 +1,25 @@
+[package]
+name = "mailgate-core"
+description = "The core: rules, use cases and ports; no SQL, no HTTP, no protobuf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# A short list on purpose (constitution, principle II): nothing that does
+# input or output. crates/server/tests/architecture.rs checks it.
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+sha2.workspace = true
+time.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+time = { workspace = true, features = ["macros"] }
+tokio.workspace = true
+
+[lints]
+workspace = true

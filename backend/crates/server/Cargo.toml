@@ -1,0 +1,63 @@
+[package]
+name = "mailgate-server"
+description = "The service: adapters around the core, the Connect API, the web app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "mailgate"
+path = "src/main.rs"
+
+[dependencies]
+mailgate-api.workspace = true
+mailgate-core.workspace = true
+
+aes-gcm.workspace = true
+argon2.workspace = true
+aws-lc-rs.workspace = true
+axum.workspace = true
+base64.workspace = true
+buffa.workspace = true
+buffa-types.workspace = true
+bytes.workspace = true
+comrak.workspace = true
+connectrpc.workspace = true
+futures-util.workspace = true
+getrandom.workspace = true
+hickory-resolver.workspace = true
+http.workspace = true
+http-body.workspace = true
+http-body-util.workspace = true
+mail-parser.workspace = true
+psl.workspace = true
+quick-xml.workspace = true
+reqwest.workspace = true
+rmcp.workspace = true
+rust-embed.workspace = true
+rustls.workspace = true
+rustls-native-certs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+subtle.workspace = true
+time.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+tokio-stream.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+time = { workspace = true, features = ["macros"] }
+tokio = { workspace = true, features = ["test-util"] }
+tower.workspace = true
+
+[lints]
+workspace = true

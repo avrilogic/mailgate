@@ -100,7 +100,7 @@ You sign in to mailgate, choose the mailboxes, and the agent shows up under
 | Part | What |
 |---|---|
 | `proto/` | the contract: Connect services, source of all generated code |
-| `backend/` | Go: the MCP server, the OAuth server and the web app's API, with the web app built in |
+| `backend/` | Rust: the MCP server, the OAuth server and the web app's API, with the web app built in |
 | `webui/` | SvelteKit 3 and Svelte 5 |
 | `docu/` | [user guide](docu/user-guide.md), [architecture](docu/architecture.md), [development](docu/development.md), [configuration](docu/configuration.md), [self-hosting](docu/self-hosting.md), [updates](docu/updates.md), [versions](docu/versions.md) |
 | `specs/` | features, written with Spec Kit; [001: mail access for agents](specs/001-mail-agent-access/spec.md), [002: disable an account](specs/002-disable-accounts/spec.md), [003: files from disk](specs/003-file-upload/spec.md), [004: reports by agents](specs/004-agent-reports/spec.md) |

@@ -20,10 +20,9 @@ technology). How the parts fit: `docu/architecture.md`.
 - If the architecture test fails, move the code. Do not widen the test.
 - A rule belongs into the aggregate, not into a handler and not into SQL. A
   port method is named after what the module needs, not one per screen.
-- Generated code (`webui/src/lib/gen`,
-  `backend/gen`, `query.sql.go` and `sqlc_*.go` in the `pg` packages) is
-  never edited; `npm run gen` writes it.
-- SQL is written in `pg/query.sql`, never as a string in Go.
+- Generated code (`webui/src/lib/gen`, `backend/crates/api/mailgate.binpb`)
+  is never edited; `npm run gen` writes it.
+- SQL stays in the `pg` files, with bound parameters only.
 - After `npx shadcn-svelte add`, compare `git diff webui/package.json`: the
   tool writes older versions.
 - Vulnerabilities and updates: skill `deps-update`, `docu/updates.md`.
@@ -33,9 +32,9 @@ technology). How the parts fit: `docu/architecture.md`.
 ```sh
 cd webui && npm run gen                       # changes nothing that is checked in
 npm run check && npm test && npm run build
-cd ../backend && gofmt -l . && go vet ./... && MAILGATE_TEST_REQUIRE_DB=1 go test ./...
-go build -o bin/mailgate ./cmd/mailgate
-cd ../webui && MAILGATE_BIN=../backend/bin/mailgate npm run test:api
+cd ../backend && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
+MAILGATE_TEST_REQUIRE_DB=1 cargo test --workspace && cargo build
+cd ../webui && MAILGATE_BIN=../backend/target/debug/mailgate npm run test:api
 node scripts/deps.mjs audit                   # from the root
 ```
 

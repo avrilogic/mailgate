@@ -1,7 +1,7 @@
 # User guide
 
 What you see in mailgate and how to use it. The pictures come from the demo
-(`backend/internal/server/demo_test.go`); `scripts/screenshots.mjs` takes
+(`webui/tests/demo.ts`); `scripts/screenshots.mjs` takes
 them again.
 
 ## Sign in

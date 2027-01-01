@@ -20,8 +20,10 @@ protobuf are adapters around it. `docu/architecture.md` shows the parts.
 1. **A change of state is decided by a method of the aggregate.** SQL stores
    the result and nothing more: no `UPDATE … WHERE state = 'draft'` that
    replaces a rule, no rule in a handler.
-2. **The core uses the standard library and the kernel only.** The
-   architecture test checks it. If it fails, the code is in the wrong place.
+2. **The core uses the standard library and the kernel only**, and the few
+   crates without input or output that Rust's library leaves out (times, ids,
+   addresses, encodings). The architecture test checks it. If it fails, the
+   code is in the wrong place.
    Widening its lists is an amendment of this document, never a fix on the
    way.
 3. **A port exists only for what leaves the process or is not predictable**:
@@ -89,11 +91,9 @@ work (`docu/updates.md`).
 
 ## Technical Guardrails
 
-- Go 1.27, `connectrpc.com/connect/v2`, PostgreSQL 19 through
-  `github.com/jackc/pgx/v5`, plain SQL files as migrations. Queries are
-  written as SQL in each module's `pg/query.sql`; sqlc checks them against the
-  migrations and writes the Go code. No SQL in Go strings. Module in
-  `backend/`.
+- Rust (edition 2024), axum, `connectrpc` with `buffa`, PostgreSQL 19 through
+  `sqlx`, plain SQL files as migrations. SQL stays in each module's `pg`
+  files, with bound parameters only. Workspace in `backend/`.
 - SvelteKit 3 as a static SPA (`adapter-static`, `ssr = false`), Svelte 5
   runes, Tailwind CSS 4, shadcn-svelte, Connect-Web. App in `webui/`.
 - Times are stored as `timestamptz` and shown in the browser's zone.
@@ -118,4 +118,4 @@ says why under *Complexity Tracking*. Amendments change the version (MAJOR: a
 principle removed or redefined; MINOR: one added; PATCH: wording) and the
 date below.
 
-**Version**: 1.0.2 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-24
+**Version**: 1.0.3 | **Ratified**: 2026-12-15 | **Last Amended**: 2027-01-01

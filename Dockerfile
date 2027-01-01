@@ -14,30 +14,28 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY webui/ ./
 RUN npm run build
 
-# --- Backend: static Go binary with the web app embedded ---------------------
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build-go
-ARG TARGETOS
-ARG TARGETARCH
-ARG VERSION=dev
-# local: an image older than go.mod asks for fails here, and nothing is
-# downloaded behind its back.
-ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off
+# --- Backend: Rust binary with the web app embedded --------------------------
+FROM rust:1.100-trixie AS build-rust
 WORKDIR /src/backend
-COPY backend/go.mod backend/go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY backend/ ./
-COPY --from=webui /src/webui/build/ ./internal/platform/webui/dist/
-RUN --mount=type=cache,target=/go/pkg/mod \
-    --mount=type=cache,target=/root/.cache/go-build \
-    GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/mailgate ./cmd/mailgate
+COPY --from=webui /src/webui/build/ ./crates/server/dist/
+ARG VERSION=dev
+# The caches keep crates and compiled dependencies between builds. target/ is
+# a cache mount and not part of the layer, so the binary is copied out. The mount
+# has a name, or it would be shared with other projects that build in the same
+# folder. cargo looks at the time of a file only: without `touch`, an older commit
+# would get the program of a newer one.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=mailgate-target,target=/src/backend/target,sharing=locked \
+    find . -path ./target -prune -o -type f -exec touch {} + && \
+    VERSION=$VERSION cargo build --release --locked && cp target/release/mailgate /mailgate
 # The folder for MAILGATE_FILES_DIR. A new named volume takes over its owner.
 RUN mkdir -p /out/var/files
 
 # --- Runtime -----------------------------------------------------------------
-FROM gcr.io/distroless/static-debian13:nonroot AS go
-COPY --from=build-go /out/mailgate /mailgate
-COPY --from=build-go --chown=65532:65532 /out/var/ /var/lib/mailgate/
+FROM gcr.io/distroless/cc-debian13:nonroot AS rust
+COPY --from=build-rust /mailgate /mailgate
+COPY --from=build-rust --chown=65532:65532 /out/var/ /var/lib/mailgate/
 USER nonroot:nonroot
 EXPOSE 8840
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["/mailgate", "healthcheck"]

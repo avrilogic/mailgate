@@ -5,15 +5,13 @@ name: CI
 
 on:
   push:
+    # Renovate's branches are checked as pull requests; not twice.
+    branches-ignore: ['renovate/**']
   pull_request:
 
 env:
-  GO_VERSION: '1.27.5'
-  # Never download a toolchain behind our back.
-  GOTOOLCHAIN: local
-  # The checkout is not owned by the running user, so leave the VCS stamp out.
-  GOFLAGS: -buildvcs=false
-  CGO_ENABLED: '0'
+  RUST_VERSION: '1.100.1'
+  CARGO_TERM_COLOR: never
   POSTGRES_PASSWORD: mailgate
 
 jobs:
@@ -24,10 +22,6 @@ jobs:
     container: node:26-bookworm
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: backend/go.sum
       - run: npm ci
         working-directory: webui
       - name: buf lint and generate
@@ -50,7 +44,7 @@ jobs:
         working-directory: webui
 
   backend:
-    name: Go backend
+    name: Rust backend
     runs-on: ubuntu-latest
     container: node:26-bookworm
     services:
@@ -65,34 +59,30 @@ jobs:
       MAILGATE_TEST_REQUIRE_DB: '1'
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - name: Install Rust
+        run: |
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal \
+            -c clippy -c rustfmt --default-toolchain "$RUST_VERSION"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
         with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: backend/go.sum
-      - name: gofmt
+          path: |
+            ~/.cargo/registry
+            backend/target
+          key: cargo-${{ env.RUST_VERSION }}-${{ hashFiles('backend/Cargo.lock') }}
+          restore-keys: cargo-${{ env.RUST_VERSION }}-
+      - run: cargo fmt --all --check
         working-directory: backend
-        run: |
-          out=$(gofmt -l .)
-          if [ -n "$out" ]; then echo "::error::gofmt needed:"; echo "$out"; exit 1; fi
-      - run: go vet ./...
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
         working-directory: backend
-      # The database's image only listens on TCP once it is set up.
-      - name: Wait for PostgreSQL
-        shell: bash
-        run: |
-          for i in $(seq 60); do
-            (echo > /dev/tcp/postgres/5432) 2>/dev/null && exit 0
-            sleep 1
-          done
-          echo "::error::PostgreSQL did not come up"; exit 1
-      - run: go test ./...
+      - run: cargo test --workspace --locked
         working-directory: backend
-      - run: go build -o bin/mailgate ./cmd/mailgate
+      - run: cargo build --locked
         working-directory: backend
       - run: npm ci
         working-directory: webui
       - name: API tests against the built service
         working-directory: webui
         env:
-          MAILGATE_BIN: ../backend/bin/mailgate
+          MAILGATE_BIN: ../backend/target/debug/mailgate
         run: npm run test:api

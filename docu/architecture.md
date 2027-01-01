@@ -48,12 +48,17 @@ flowchart LR
 ```
 
 Arrows of use point inwards: adapters know their core, cores know nobody.
-`internal/server` is the only package that knows everything; it also adapts
+`server/src/lib.rs` is the only file that knows everything; it also adapts
 one module to another's port (oauth asks mail whether mailboxes belong to a
 person; oauth and push ask account whether a person is active; mail tells
 push that a draft waits).
 
-## Modules (Go, `backend/internal`)
+## Modules (Rust, `backend/crates`)
+
+`core` holds the rules and the use cases, a folder per module; its
+`Cargo.toml` names nothing that does input or output. `server` holds the
+adapters under the same names and the service itself. `api` holds the types of
+the contract.
 
 | Module | Core | Adapters |
 |---|---|---|
@@ -62,21 +67,22 @@ push that a draft waits).
 | `account` | `Account` (active or disabled), sessions, invitations, Google identities | `pg`, `rpc`, `google` (sign-in redirect flow) |
 | `audit` | entries | `pg`, `rpc` |
 | `push` | subscriptions | `pg`, `rpc`, `webpush` |
-| `settings` | `Settings` (what an admin sets for the installation; the configuration gives the defaults) | `pg`; served by `AdminService` in `server` |
-| `report` | reports of people and agents, answers | `pg`, `rpc`, `mcp` (`report_issue`), `postgate` |
-| `platform` | config, db, password, rpcx, seal (AES-GCM), netguard, mcpx, recheck, mailtest, testdb, webui | |
+| `settings` | `Settings` (what an admin sets for the installation; the configuration gives the defaults) | `pg`; served by `AdminService` in `server/src/admin.rs` |
+| `report` | reports of people and agents, answers | `pg`, `rpc`, `mcp` (`report_issue`), `postgate` (the operator's), `outpost` (the author's) |
+| beside them in `server/src` | | `config`, `db`, `password`, `rpcx`, `seal` (AES-GCM), `netguard`, `mcpx`, `recheck`, `webui` |
 
 Mailbox and draft are one module because a draft's rules need the mailbox's
-send level, and a module never reaches into another (`internal/arch_test.go`).
+send level, and a module never reaches into another
+(`server/tests/architecture.rs`).
 
 ## Who is calling: the actor
 
-Every store method over owned data takes a `kernel.Actor` and filters by
+Every store method over owned data takes a `kernel::Actor` and filters by
 it; what belongs to someone else is "not found".
 
-- A person in the web app: `Actor{ID, Admin}`.
-- An agent: `Actor{ID, Connection, Mailboxes}`, made from its access token.
-  `MayUse(mailbox)` keeps it inside the mailboxes the person granted; only
+- A person in the web app: `Actor { id, admin }`.
+- An agent: `Actor { id, connection, mailboxes }`, made from its access token.
+  `may_use(mailbox)` keeps it inside the mailboxes the person granted; only
   a person approves, rejects, retries, adds mailboxes or changes
   connections.
 
@@ -92,7 +98,7 @@ it; what belongs to someone else is "not found".
 Two things keep the promise, and neither relies on the other. The rows are
 deleted, and every check of a session or a token also asks whether the account
 is active. A call that already runs, such as the live stream or a slow tool of
-an agent, is checked again every two seconds and cut (`platform/recheck`);
+an agent, is checked again every two seconds and cut (`recheck.rs`);
 only a mail that is already on its way out is sent to the end. Enabling an
 account brings back mailboxes, drafts and grants, but no old session and no
 old token.
@@ -230,7 +236,7 @@ sequenceDiagram
 
 One IMAP or SMTP connection per call, logged in with the app password, which
 is sealed with AES-256-GCM (key from a file, the mailbox id bound in).
-`platform/netguard` dials only allowed ports and refuses private addresses
+`netguard.rs` dials only allowed ports and refuses private addresses
 unless the operator allows them. Messages are read part by part from the
 body structure, so attachments are never downloaded; HTML becomes plain
 text. Server settings for a new address come from the domain's autoconfig
@@ -245,7 +251,7 @@ says, sending is decided by the mailbox's send level and the owner.
 ## Live updates
 
 `LiveService.Watch` is a server stream per open tab while the page is in the
-foreground. `internal/live` is a hub in memory (one process, no broker); the
+foreground. `live` is a hub in memory (one process, no broker); the
 mail, oauth and audit modules tell it what changed, and pages read again on a
 hint (`webui/src/lib/live.svelte.ts`). A hidden tab closes its stream; push
 notifications cover that time. The stream answers with
