@@ -102,6 +102,11 @@ it('sends a link that works until the owner ends it', { timeout: 60_000 }, async
 	expect(first.headers.get('content-disposition')).toMatch(/^attachment; filename\*=utf-8''B%C3%BCro/);
 	const etag = first.headers.get('etag')!;
 	expect(etag).toBe(`"${sum}"`);
+	// What went out is noted after the answer. The end noted before the beginning would count nothing.
+	await world.until(
+		'the first part is noted',
+		async () => (await world.sql`SELECT 1 FROM shared_files WHERE served = ${2_000_000 + 10}`).length === 1
+	);
 	const rest = await get(link + '/download', { Range: 'bytes=2000000-', 'If-Range': etag });
 	expect(rest.status).toBe(206);
 	expect(sha256(Buffer.concat([first.data, rest.data]))).toBe(sum);
