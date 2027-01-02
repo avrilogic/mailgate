@@ -33,6 +33,11 @@ const VERSION: &str = match option_env!("VERSION") {
     None => "dev",
 };
 
+/// How long a connection may wait for its next request. Longer than the 60
+/// seconds a proxy such as nginx keeps one open: whoever closes first must be
+/// the proxy, or a request now and then meets a closed door (502).
+const IDLE: Duration = Duration::from_secs(120);
+
 #[tokio::main]
 async fn main() -> ExitCode {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
@@ -114,10 +119,12 @@ async fn serve() -> Result<()> {
 
     let (stop, mut stopping) = tokio::sync::watch::channel(false);
     let chores = tokio::spawn(app.chores);
-    let server = connectrpc::axum::serve(listener, app.router).with_graceful_shutdown(async move {
-        stop_signal().await;
-        let _ = stop.send(true);
-    });
+    let server = connectrpc::axum::serve(listener, app.router)
+        .with_header_read_timeout(IDLE)
+        .with_graceful_shutdown(async move {
+            stop_signal().await;
+            let _ = stop.send(true);
+        });
     // After the signal: long enough for a delivery that is under way, also one
     // whose caller has left.
     let patience = async {
